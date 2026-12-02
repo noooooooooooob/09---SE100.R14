@@ -1,0 +1,15 @@
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: nhom09-database
+    environment:
+      POSTGRES_DB: nhom09
+      POSTGRES_USER: nhom09_dev
+      POSTGRES_PASSWORD: nhom09_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - nhom09-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  nhom09-postgres-data:
