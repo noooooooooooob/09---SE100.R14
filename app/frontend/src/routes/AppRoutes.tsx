@@ -3,6 +3,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import RoleLayout from "../components/layout/RoleLayout";
 import { useAuth } from "../hooks/useAuth";
 import CitizenDashboardPage from "../modules/citizen/pages/CitizenDashboardPage";
+import CitizenLayout from "../modules/citizen/CitizenLayout";
+import PackageCatalogPage from "../modules/citizen/pages/PackageCatalogPage";
+import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
@@ -59,8 +62,10 @@ export default function AppRoutes() {
 
       {/* CITIZEN AREA (A1) */}
       <Route element={<RoleRoute allowedRoles={["NGUOI_DAN"]} />}>
-        <Route element={<RoleLayout panelTitle="Người dân" />}>
+        <Route element={<CitizenLayout />}>
           <Route path="/citizen/dashboard" element={<CitizenDashboardPage />} />
+          <Route path="/citizen/packages" element={<PackageCatalogPage />} />
+          <Route path="/citizen/packages/:code" element={<PackageDetailPage />} />
         </Route>
       </Route>
 

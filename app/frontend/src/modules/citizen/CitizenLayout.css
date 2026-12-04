@@ -1,0 +1,33 @@
+.citizen-shell { --catalog-blue: #2463eb; --catalog-ink: #193158; --catalog-muted: #687fa2; --catalog-line: #e0e9f5; min-height: 100vh; color: var(--catalog-ink); background: #fff; font-size: 14px; display: grid; grid-template: 76px 1fr / 230px minmax(0, 1fr); }
+.citizen-shell a { text-decoration: none; }
+.citizen-shell button, .citizen-shell input, .citizen-shell select { font: inherit; }
+.citizen-shell :is(a, button, input, select, summary):focus-visible { outline: 3px solid #84adff; outline-offset: 3px; }
+.citizen-header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--catalog-line); }
+.citizen-brand, .citizen-account { display: flex; align-items: center; gap: 12px; }
+.citizen-brand { font-weight: 800; font-size: 17px; letter-spacing: -.3px; }
+.citizen-brand svg { color: var(--catalog-blue); }
+.citizen-account { font-size: 12px; }
+.citizen-avatar { background: #eaf2ff; color: var(--catalog-blue); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; font-weight: 700; }
+.citizen-account-name small { display: block; color: var(--catalog-muted); margin-top: 3px; }
+.citizen-icon-button { border: 0; background: transparent; color: var(--catalog-muted); display: grid; place-items: center; padding: 10px; border-radius: 8px; }
+.citizen-icon-button:hover { background: #edf3fd; color: var(--catalog-blue); }
+.citizen-sidebar { background: #f7f9fc; padding: 24px 14px; display: flex; flex-direction: column; min-height: calc(100vh - 76px); }
+.citizen-sidebar nav { display: grid; gap: 8px; }
+.citizen-sidebar :is(nav a, nav button, .citizen-support > a, summary) { width: 100%; display: flex; align-items: center; gap: 16px; padding: 13px 18px; background: transparent; border: 0; text-align: left; border-radius: 10px; color: inherit; font-size: 13px; }
+.citizen-sidebar nav a.active { background: #eaf1ff; color: var(--catalog-blue); font-weight: 700; }
+.citizen-sidebar nav button:disabled { color: #8290a8; }
+.citizen-sidebar nav svg { flex-shrink: 0; }
+.citizen-sidebar nav a:hover, .citizen-support > a:hover { background: #edf3fd; }
+.citizen-support { margin: 60px 6px 0; padding-top: 18px; border-top: 1px solid var(--catalog-line); }
+.citizen-support > span { display: block; margin: 0 12px 10px; color: var(--catalog-muted); font-size: 12px; font-weight: 700; }
+.citizen-support summary { padding-left: 12px; cursor: pointer; font-size: 12px; }
+.citizen-support details p { font-size: 12px; line-height: 1.8; padding: 0 12px; color: var(--catalog-muted); }
+.citizen-support > a { font-size: 12px !important; padding-left: 12px !important; }
+.citizen-sidebar-footer { margin: auto 14px 8px; padding-top: 60px; color: var(--catalog-muted); font-size: 10px; }
+.citizen-main { padding: 28px 24px 32px; min-width: 0; outline: none; }
+.citizen-skip { position: fixed; top: -80px; left: 16px; z-index: 10; background: #fff; padding: 12px; border: 1px solid var(--catalog-blue); }
+.citizen-skip:focus { top: 10px; }
+.citizen-main .role-hero-card { max-width: 1000px; margin: 20px auto; }
+.citizen-dashboard-link { display: inline-flex; align-items: center; gap: 10px; background: var(--catalog-blue); color: #fff !important; padding: 13px 20px; border-radius: 10px; margin-top: 24px; font-weight: 600; }
+@media (max-width: 1000px) { .citizen-shell { grid-template-columns: 200px minmax(0, 1fr); } .citizen-main { padding: 24px 20px; } .citizen-sidebar :is(nav a, nav button) { gap: 12px; padding-left: 14px; } }
+@media (max-width: 720px) { .citizen-shell { grid-template: 68px auto 1fr / minmax(0, 1fr); } .citizen-header { padding: 0 16px; gap: 8px; } .citizen-brand { font-size: 14px; gap: 8px; } .citizen-account-name { display: none; } .citizen-account { gap: 2px; } .citizen-sidebar { min-height: auto; padding: 10px 12px; } .citizen-sidebar nav { display: flex; overflow-x: auto; gap: 6px; } .citizen-sidebar :is(nav a, nav button) { width: auto; white-space: nowrap; padding: 10px 12px; font-size: 12px; gap: 7px; } .citizen-support, .citizen-sidebar-footer { display: none; } .citizen-main { padding: 24px 16px; } }
