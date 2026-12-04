@@ -1,0 +1,363 @@
+.auth-shell {
+  width: min(1440px, calc(100% - 24px));
+  min-height: calc(100vh - 24px);
+  margin: 12px auto;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #dbe5f1;
+  border-radius: 18px;
+}
+
+.screen-header {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: #edf3fa;
+  color: #1d3155;
+}
+
+.auth-layout {
+  display: grid;
+  min-height: calc(100vh - 24px);
+  grid-template-columns: 41% 59%;
+}
+
+.intro-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 42px;
+  padding: 56px clamp(28px, 5vw, 76px);
+  background: #eef8f7;
+}
+
+.eyebrow {
+  margin: 0 0 20px;
+  color: #009b86;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.intro-copy h1 {
+  max-width: 490px;
+  margin: 0;
+  color: #1d3155;
+  font-size: clamp(27px, 3vw, 38px);
+  line-height: 1.22;
+}
+
+.intro-description {
+  margin: 22px 0 0;
+  color: #7387a5;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.health-card {
+  max-width: 470px;
+  padding: 28px 26px;
+  background: #ffffff;
+  border: 1px solid #dbe9e8;
+  border-radius: 20px;
+}
+
+.health-card .eyebrow {
+  margin-bottom: 16px;
+}
+
+.health-card h2 {
+  max-width: 360px;
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+.feature-box {
+  margin-top: 24px;
+  padding: 16px;
+  background: #f1f9f7;
+  border-radius: 16px;
+}
+
+.feature-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.chip-green {
+  color: #009b78;
+  background: #e3f5ef;
+}
+
+.chip-blue {
+  color: #2463eb;
+  background: #e8f0ff;
+}
+
+.chip-orange {
+  color: #b96a00;
+  background: #fff3dc;
+}
+
+.feature-box p {
+  margin: 18px 0 0;
+  color: #7a8da8;
+  font-size: 11px;
+}
+
+.form-panel {
+  display: grid;
+  place-items: center;
+  padding: 40px clamp(24px, 4vw, 64px);
+}
+
+.auth-card {
+  width: min(100%, 680px);
+  padding: clamp(28px, 4vw, 48px);
+  border: 1px solid #dce6f2;
+  border-radius: 20px;
+}
+
+.auth-card > h2 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.card-subtitle {
+  margin: 10px 0 24px;
+  color: #7c8da9;
+  font-size: 13px;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 10px;
+}
+
+.tab {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #f1f4f8;
+  color: #7486a2;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tab.active {
+  background: #e8f0ff;
+  color: #2463eb;
+}
+
+.divider {
+  height: 1px;
+  margin: 20px 0 26px;
+  background: #dfe7f1;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #71839f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid #d8e2ef;
+  border-radius: 9px;
+  outline: none;
+  color: #1d3155;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.field input:focus {
+  border-color: #2463eb;
+  box-shadow: 0 0 0 3px rgb(36 99 235 / 10%);
+}
+
+.field input::placeholder {
+  color: #8a9ab2;
+}
+
+.field small {
+  margin-top: -4px;
+  color: #8293ad;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.forgot-button {
+  align-self: flex-end;
+  margin-top: -10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2463eb;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.primary-button {
+  width: 100%;
+  border: 0;
+  background: #2861e8;
+  color: #ffffff;
+}
+
+.primary-button:hover {
+  background: #174fda;
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.secondary-button {
+  width: 100%;
+  border: 1px solid #d8e2ef;
+  background: #ffffff;
+  color: #1d3155;
+}
+
+.secondary-button:hover {
+  border-color: #2463eb;
+  color: #2463eb;
+}
+
+.form-message {
+  margin: -4px 0 0;
+  color: #008c70;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.form-message.error {
+  color: #c34242;
+}
+
+.register-prompt {
+  margin-top: 22px;
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+  color: #8b9ab0;
+}
+
+.or-divider span {
+  height: 1px;
+  flex: 1;
+  background: #dfe7f1;
+}
+
+.or-divider small {
+  font-size: 11px;
+}
+
+.register-prompt h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.register-prompt > p {
+  margin: 10px 0 20px;
+  color: #7c8da9;
+  font-size: 12px;
+}
+
+.privacy-note {
+  display: block;
+  margin-top: 22px;
+  color: #8293ad;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.register-note {
+  margin-bottom: 0;
+}
+
+.reset-back-button {
+  margin-top: 22px;
+}
+
+@media (max-width: 900px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .intro-panel {
+    gap: 26px;
+    padding: 42px 30px;
+  }
+
+  .health-card {
+    max-width: none;
+  }
+
+  .form-panel {
+    padding: 30px 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-shell {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .intro-panel {
+    padding: 34px 22px;
+  }
+
+  .form-panel {
+    padding: 20px 14px 34px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+  .health-card h2 {
+    font-size: 20px;
+  }
+}

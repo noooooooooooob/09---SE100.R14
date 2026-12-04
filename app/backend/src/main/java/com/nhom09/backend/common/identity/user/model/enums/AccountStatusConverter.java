@@ -22,6 +22,8 @@ public class AccountStatusConverter implements AttributeConverter<AccountStatus,
         if (value == null) return null;
         String normalized = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
                 .toUpperCase(Locale.ROOT)
                 .replace(' ', '_');
         return switch (normalized) {
