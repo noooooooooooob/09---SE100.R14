@@ -19,7 +19,7 @@ export default function CitizenLayout() {
       <nav>
         <NavLink to="/citizen/dashboard"><Home size={18} />Tổng quan</NavLink>
         <NavLink to="/citizen/packages"><ClipboardList size={18} />Gói khám</NavLink>
-        <button disabled title="Chức năng đang được phát triển"><CalendarDays size={18} />Lịch hẹn</button>
+        <NavLink to="/citizen/appointments"><CalendarDays size={18} />Lịch hẹn</NavLink>
         <button disabled title="Chức năng đang được phát triển"><Heart size={18} />Sổ sức khỏe</button>
         <button disabled title="Chức năng đang được phát triển"><Share2 size={18} />Chia sẻ hồ sơ</button>
       </nav>
