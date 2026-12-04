@@ -12,16 +12,20 @@ import java.util.UUID;
 
 public class AccountPrincipal implements UserDetails {
     private final UUID accountId;
+    private final UUID nguoiDungId;
     private final String identifier;
     private final String fullName;
+    private final String phoneNumber;
     private final String passwordHash;
     private final Role role;
     private final boolean active;
 
     public AccountPrincipal(Account account) {
         this.accountId = account.getId();
+        this.nguoiDungId = account.getNguoiDung() != null ? account.getNguoiDung().getIdNguoiDung() : null;
         this.identifier = account.getIdentifier();
         this.fullName = account.getFullName();
+        this.phoneNumber = account.getNguoiDung() != null ? account.getNguoiDung().getSoDienThoai() : null;
         this.passwordHash = account.getPasswordHash();
         this.role = account.getRole();
         this.active = account.isActive();
@@ -36,10 +40,12 @@ public class AccountPrincipal implements UserDetails {
     @Override public String getUsername() { return identifier; }
     @Override public boolean isEnabled() { return active; }
     @Override public boolean isAccountNonExpired() { return true; }
-    @Override public boolean isAccountNonLocked() { return true; }
+    @Override public boolean isAccountNonLocked() { return active; }
     @Override public boolean isCredentialsNonExpired() { return true; }
 
     public UUID getAccountId() { return accountId; }
+    public UUID getNguoiDungId() { return nguoiDungId; }
     public String getFullName() { return fullName; }
+    public String getPhoneNumber() { return phoneNumber; }
     public Role getRole() { return role; }
 }

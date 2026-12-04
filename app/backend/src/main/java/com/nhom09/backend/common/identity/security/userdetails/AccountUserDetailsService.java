@@ -18,9 +18,28 @@ public class AccountUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
-        String normalizedIdentifier = identifier.trim().toLowerCase(Locale.ROOT);
-        return accountRepository.findByIdentifier(normalizedIdentifier)
+        String raw = identifier.trim();
+        String normalized = raw.toLowerCase(Locale.ROOT);
+        String phone = toLocalPhone(raw);
+        String altPhone = toIntlPhone(phone);
+
+        return accountRepository.findByLoginIdentifier(normalized, phone, altPhone)
                 .map(AccountPrincipal::new)
-                .orElseThrow(() -> new UsernameNotFoundException("Account not found"));
+                .orElseThrow(() -> new UsernameNotFoundException("Tài khoản không tồn tại"));
+    }
+
+    public static String toLocalPhone(String value) {
+        String cleaned = value.trim().replaceAll("\\s+", "");
+        if (cleaned.startsWith("+84")) {
+            return "0" + cleaned.substring(3);
+        }
+        return cleaned;
+    }
+
+    public static String toIntlPhone(String localPhone) {
+        if (localPhone.matches("^0\\d{9,10}$")) {
+            return "+84" + localPhone.substring(1);
+        }
+        return localPhone;
     }
 }

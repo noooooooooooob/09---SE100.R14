@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" agent="Codex" version="24.7.17" type="device">
+  <diagram id="package-code-layout" name="Package Diagram">
+    <mxGraphModel dx="1160" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="850" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="presentation" value="Presentation (GUI)&#xa;&#xa;NguoiDanUI (modules/citizen)&#xa;BacSiUI (modules/doctor)&#xa;QuanLyUI (modules/manager)" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="425" y="8" width="300" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="business" value="Business Logic&#xa;&#xa;common/identity/auth&#xa;AuthController, AuthService&#xa;&#xa;modules/citizen, doctor, manager, system&#xa;UC03–UC30; each UC has dto, service, repository&#xa;controller is at module level (folders are placeholders)" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="405" y="190" width="340" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="data" value="Entities (DTO)" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="0" y="445" width="840" height="395" as="geometry" />
+        </mxCell>
+        <mxCell id="user_package" value="common/identity/user&#xa;&#xa;model/Account, Role, AccountStatus&#xa;repository/AccountRepository" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;align=left;verticalAlign=middle;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="500" width="325" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_package" value="common/model/entity&#xa;&#xa;29 JPA entities, including NguoiDung, NguoiDan,&#xa;BacSi, QuanLy, CaKham, PhieuKham, ThamSo" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;align=left;verticalAlign=middle;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="425" y="500" width="355" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="dto_package" value="common/identity/auth/dto&#xa;&#xa;request: LoginRequest, RegisterRequest&#xa;response: AccountResponse, AuthResponse" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;align=left;verticalAlign=middle;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="55" y="665" width="325" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="enum_package" value="common/model/enums&#xa;&#xa;Gender, GenderConverter" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=11;align=left;verticalAlign=middle;spacingLeft=15;" vertex="1" parent="1">
+          <mxGeometry x="425" y="665" width="355" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="external" value="External Integrations&#xa;&#xa;BHYT Gateway (S1) — chưa có package trong code&#xa;Bệnh viện tuyến trên / HIS (S2) — chưa có package trong code" style="shape=umlPackage;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="900" y="445" width="255" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="presentation_business" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="presentation" target="business">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="business_data" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="business" target="data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="business_external" value="«use» (dự kiến)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="business" target="external">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dto_user" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dto_package" target="user_package">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="user_entity" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user_package" target="entity_package">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_user" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="entity_package" target="user_package">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="entity_enum" value="«use»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="entity_package" target="enum_package">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,602 @@
+Mô hình UsecaseHệ thống quản lý Sổ sức khỏe điện tử và khám sàng lọc định kỳ toàn dân
+Version 1.0
+Sinh viên thực hiện:
+24520165 – Nguyễn Đỗ Gia Bảo
+24520001– Lý Thế An
+24520161 - Lương Xuân Bảo
+…
+Bảng ghi nhận thay đổi tài liệu
+Ngày | Phiên bản | Mô tả | Tác giả
+03/10/2026 | 1.0 | Khởi tạo tài liệu Mô hình Use case: sơ đồ, danh sách Actor, danh sách Use case và đặc tả 30 Use case. | Nhóm 09
+ |  |  | 
+ |  |  | 
+ |  |  | 
+Mục lục
+Sơ đồ Use-case
+Anh/Chị hãy trình bày hình vẽ sơ đồ Use-case trong phần này
+Sơ đồ Use-case được trình bày theo hai mức: Hình 1 là sơ đồ tổng quan theo nhóm chức năng; Hình 2 – 4 là sơ đồ chi tiết theo từng nhóm Actor chính. Các use case «include» (UC25 – UC30) là chức năng hệ thống dùng chung.
+Hình 1 – Sơ đồ Use-case tổng quan (theo nhóm chức năng)
+Hình 2 – Sơ đồ Use-case nhóm chức năng Người dân
+Hình 3 – Sơ đồ Use-case nhóm chức năng Bác sĩ / Cán bộ y tế cơ sở
+Hình 4 – Sơ đồ Use-case nhóm chức năng Cán bộ Giám định / Quản lý Trạm y tế
+Danh sách các Actor
+STT | Tên Actor | Ý nghĩa/Ghi chú
+1 | A1 – Người dân (Citizen) | Chủ thể thụ hưởng dịch vụ và sở hữu Sổ sức khỏe điện tử: đăng ký khám, quản lý lịch hẹn, xem Sổ sức khỏe, chia sẻ và xuất dữ liệu sức khỏe. Tác nhân chính.
+2 | A2 – Bác sĩ / Cán bộ Y tế Cơ sở | Thao tác chuyên môn tại Trạm y tế: tiếp nhận người dân, nhập kết quả khám, xác nhận mức độ nguy cơ, kê đơn thuốc BHYT, lập hồ sơ chuyển tuyến. Tác nhân chính.
+3 | A3 – Cán bộ Giám định / Quản lý Trạm y tế | Quản lý tài khoản, gói khám, chỉ tiêu, điều phối lịch; giám định hồ sơ, phê duyệt quyết toán; xem danh sách nguy cơ và báo cáo thống kê. Tác nhân chính.
+4 | S1 – Hệ thống BHYT | Hệ thống bên ngoài: đối soát thông tin thẻ BHYT, điều kiện hưởng và tiếp nhận hồ sơ quyết toán. Tác nhân phụ.
+5 | S2 – Bệnh viện tuyến trên | Hệ thống bên ngoài: nhận hồ sơ chuyển tuyến điện tử và dữ liệu khám ban đầu của người dân. Tác nhân phụ.
+Danh sách các Use-case
+STT | Tên Use-case | Ý nghĩa/Ghi chú | 
+1 | UC01 – Đăng ký / Đăng nhập | A1, A2, A3 | Đăng ký tài khoản (người dân) và đăng nhập bằng CCCD/SĐT; xác thực, phân quyền theo vai trò. FR-01, FR-02.
+2 | UC02 – Đổi mật khẩu / Đăng xuất | A1, A2, A3 | Đổi mật khẩu sau khi xác thực mật khẩu hiện tại; đăng xuất khỏi hệ thống. FR-03, FR-06.
+3 | UC03 – Cập nhật thông tin cá nhân | A1 | Cập nhật số điện thoại, địa chỉ thường trú/tạm trú và thông tin liên hệ. FR-04.
+4 | UC04 – Xem danh mục gói khám | A1 | Xem các gói khám sàng lọc phù hợp độ tuổi, giới tính, nhóm đối tượng. FR-07.
+5 | UC05 – Đăng ký lịch khám | A1 | Chọn gói khám, trạm y tế, ngày, khung giờ; hệ thống tạo phiếu đăng ký và mã QR hẹn khám. FR-09, FR-10, FR-12.
+6 | UC06 – Hủy / Dời lịch khám | A1 | Hủy hoặc dời lịch hẹn, chỉ thực hiện được trước giờ hẹn tối thiểu 24 giờ. FR-11.
+7 | UC07 – Xem Sổ sức khỏe điện tử | A1 | Xem nhân khẩu học, tiền sử, tiêm chủng, lịch sử khám, đơn thuốc và biểu đồ sức khỏe. FR-21.
+8 | UC08 – Chia sẻ Sổ sức khỏe (QR/OTP) | A1 | Tạo mã QR/OTP tạm thời (hiệu lực 30 phút) để cấp quyền truy cập dữ liệu. FR-22.
+9 | UC09 – Xuất Sổ sức khỏe PDF | A1, A2 | Xuất tóm tắt Sổ sức khỏe điện tử theo vòng đời dưới dạng PDF. FR-33.
+10 | UC10 – Tiếp nhận người dân (quét QR/CCCD) | A2 | Quét mã QR hoặc CCCD để mở đúng hồ sơ và lịch hẹn; cấp số thứ tự khám. FR-13.
+11 | UC11 – Xem tiền sử bệnh, dị ứng | A2 | Xem nhóm máu, dị ứng, bệnh mạn tính, tiêm chủng và lịch sử khám. FR-14.
+12 | UC12 – Nhập chỉ số sinh hiệu & cận lâm sàng | A2 | Nhập sinh hiệu và kết quả cận lâm sàng nhanh vào phiếu khám. FR-15, FR-16.
+13 | UC13 – Xác nhận mức độ nguy cơ & kết luận khám | A2 | Xem gợi ý phân loại tự động, xác nhận hoặc điều chỉnh mức nguy cơ (1–4) và kết luận khám. FR-17.
+14 | UC14 – Kê đơn thuốc BHYT | A2 | Kê đơn thuốc thiết yếu BHYT cho bệnh mạn tính thuộc phạm vi điều trị tại trạm. FR-19.
+15 | UC15 – Lập hồ sơ chuyển tuyến điện tử | A2, S2 | Lập hồ sơ chuyển tuyến khi ca bệnh vượt khả năng xử trí tại trạm. FR-20.
+16 | UC16 – Lập lịch tái khám & tư vấn | A2 | Tư vấn dinh dưỡng, lối sống và thiết lập lịch tái khám. FR-18.
+17 | UC17 – Quản lý tài khoản bác sĩ | A3 | Tạo, khóa, mở khóa tài khoản bác sĩ / cán bộ y tế. FR-05.
+18 | UC18 – Quản lý gói khám sàng lọc | A3 | Thêm, sửa, ngừng áp dụng gói khám. FR-08.
+19 | UC19 – Thiết lập chỉ tiêu khám | A3 | Thiết lập hạn ngạch khám miễn phí cho từng trạm / thôn / tổ dân phố theo tháng, quý. FR-23.
+20 | UC20 – Điều phối lịch khám | A3 | Theo dõi lưu lượng, điều chỉnh định mức (tối đa 50 lượt/bác sĩ/ngày), chuyển luồng lịch hẹn. FR-24.
+21 | UC21 – Giám định hồ sơ khám | A3 | Đối soát hồ sơ theo đợt, xử lý hồ sơ bị gắn cờ, đánh dấu hợp lệ hoặc xuất toán. FR-25.
+22 | UC22 – Phê duyệt quyết toán kinh phí | A3, S1 | Tính phần Quỹ BHYT và Ngân sách nhà nước, phê duyệt và xuất biên bản quyết toán. FR-26.
+23 | UC23 – Xem danh sách nguy cơ | A3 | Xem danh sách người dân ở mức nguy cơ 3 và 4 để quản lý bệnh mạn tính. FR-27.
+24 | UC24 – Báo cáo thống kê | A3 | Thống kê độ bao phủ, mô hình bệnh tật, quyết toán, chuyển tuyến, công suất trạm. FR-28 – FR-32.
+25 | UC25 – Kiểm tra quyền khám miễn phí | Hệ thống | Kiểm tra người dân đã dùng quyền khám miễn phí trong năm dương lịch chưa. «include» của UC05. FR-12.
+26 | UC26 – Đối soát thẻ BHYT | Hệ thống, S1 | Kiểm tra hiệu lực thẻ BHYT và điều kiện hưởng. «include» của UC05, UC10.
+27 | UC27 – Tính BMI & cảnh báo sức khỏe | Hệ thống | Tính BMI, so sánh ngưỡng y khoa, cảnh báo và gợi ý mức nguy cơ. «include» của UC12, UC13. FR-16.
+28 | UC28 – Cấp mã QR/OTP chia sẻ | Hệ thống | Sinh mã QR/OTP ngẫu nhiên, hiệu lực 30 phút. «include» của UC08. FR-22.
+29 | UC29 – Gửi hồ sơ chuyển tuyến | Hệ thống, S2 | Đóng gói và gửi hồ sơ chuyển tuyến sang bệnh viện tuyến trên. «include» của UC15. FR-20.
+30 | UC30 – Tự động phát hiện hồ sơ trùng | Hệ thống | Phát hiện hồ sơ khám trùng trong năm hoặc chỉ định sai gói và gắn cờ. «include» của UC21. FR-25.
+Đặc tả Use-case
+Ghi chú: Với mỗi Use-case, đặc tả nội dung của Use-case theo template sau:
+Mã Use Case: | UC01
+Tên Use Case: | Đăng ký / Đăng nhập
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân (đăng ký, đăng nhập); A2 – Bác sĩ, A3 – Quản lý (đăng nhập).
+Mô tả: | Người dùng đăng nhập bằng CCCD hoặc số điện thoại và mật khẩu. Người dân có thể đăng ký tài khoản mới. Hệ thống xác thực và phân quyền theo vai trò Người dân / Bác sĩ / Quản lý.
+Tiền điều kiện: | Người dân đăng ký: có CCCD hợp lệ hoặc số điện thoại. Bác sĩ, Quản lý: tài khoản đã được cấp (UC17) và không bị khóa.
+Hậu điều kiện: | Đăng nhập thành công, phiên làm việc được tạo, hiển thị trang chủ theo vai trò. Nếu đăng ký: tài khoản được tạo và liên kết với Sổ sức khỏe điện tử của người dân.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Rất cao (mỗi lần sử dụng hệ thống)
+Luồng chính: | 1. Người dùng chọn Đăng nhập. 2. Người dùng nhập CCCD/SĐT và mật khẩu. 3. Hệ thống xác thực thông tin đăng nhập. 4. Hệ thống xác định vai trò và hiển thị trang chủ tương ứng.
+Luồng thay thế: | 1a. Đăng ký tài khoản (A1): người dân chọn Đăng ký, nhập CCCD, họ tên, ngày sinh, giới tính, SĐT, mật khẩu; hệ thống kiểm tra CCCD chưa có tài khoản, tạo tài khoản, liên kết Sổ sức khỏe điện tử; quay lại bước 4.
+Ngoại lệ: | 3a. Thông tin đăng nhập sai: hệ thống báo lỗi và yêu cầu nhập lại. 3b. Tài khoản bị khóa: hệ thống từ chối đăng nhập và thông báo liên hệ quản lý. 1a.1. CCCD đã được đăng ký: hệ thống báo lỗi, không tạo tài khoản/hồ sơ trùng.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-01, NFR-01, NFR-03: mỗi CCCD chỉ có một tài khoản và một Sổ sức khỏe; mỗi vai trò chỉ truy cập chức năng được cấp quyền.
+Giả định: | Tài khoản bác sĩ, quản lý do Quản lý cấp (UC17), không tự đăng ký.
+Ghi chú: | FR-01, FR-02, FR-05.
+Mã Use Case: | UC02
+Tên Use Case: | Đổi mật khẩu / Đăng xuất
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1, A2, A3.
+Mô tả: | Người dùng đổi mật khẩu sau khi xác thực mật khẩu hiện tại, hoặc đăng xuất khỏi hệ thống.
+Tiền điều kiện: | Người dùng đã đăng nhập.
+Hậu điều kiện: | Mật khẩu mới được lưu và dùng được từ lần đăng nhập sau; hoặc phiên làm việc bị hủy sau khi đăng xuất.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Thấp
+Luồng chính: | 1. Người dùng chọn Đổi mật khẩu. 2. Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu mới. 3. Hệ thống xác thực mật khẩu hiện tại và kiểm tra mật khẩu mới. 4. Hệ thống lưu mật khẩu mới và thông báo thành công.
+Luồng thay thế: | 1a. Người dùng chọn Đăng xuất: hệ thống hủy phiên làm việc và quay về màn hình đăng nhập.
+Ngoại lệ: | 3a. Mật khẩu hiện tại sai: báo lỗi, yêu cầu nhập lại. 3b. Mật khẩu mới không hợp lệ hoặc xác nhận không khớp: báo lỗi, không lưu.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-01: sau đăng xuất không truy cập được chức năng yêu cầu xác thực.
+Giả định: | Không.
+Ghi chú: | FR-03, FR-06.
+Mã Use Case: | UC03
+Tên Use Case: | Cập nhật thông tin cá nhân
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân.
+Mô tả: | Người dân cập nhật số điện thoại, địa chỉ thường trú, tạm trú và thông tin liên hệ.
+Tiền điều kiện: | Đã đăng nhập với quyền Người dân.
+Hậu điều kiện: | Thông tin hợp lệ được lưu và hiển thị lại.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Thấp
+Luồng chính: | 1. Người dân chọn Thông tin cá nhân. 2. Hệ thống hiển thị thông tin hiện tại. 3. Người dân chỉnh sửa SĐT, địa chỉ thường trú/tạm trú. 4. Người dân chọn Lưu. 5. Hệ thống kiểm tra tính hợp lệ, lưu và hiển thị lại thông tin.
+Luồng thay thế: | Không.
+Ngoại lệ: | 4a. Dữ liệu không hợp lệ (SĐT sai định dạng, địa chỉ thường trú để trống): báo lỗi, không lưu. 3a. Người dân cố sửa CCCD / mã Sổ sức khỏe: hệ thống không cho phép chỉnh sửa.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-03: CCCD là định danh duy nhất, không được thay đổi.
+Giả định: | Họ tên, ngày sinh, giới tính do dữ liệu định danh quản lý, người dân không tự sửa.
+Ghi chú: | FR-04.
+Mã Use Case: | UC04
+Tên Use Case: | Xem danh mục gói khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân.
+Mô tả: | Người dân xem danh mục các gói khám sàng lọc miễn phí phù hợp với độ tuổi, giới tính và nhóm đối tượng ưu tiên của mình.
+Tiền điều kiện: | Đã đăng nhập.
+Hậu điều kiện: | Danh sách gói khám phù hợp được hiển thị cùng chi tiết từng gói.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình
+Luồng chính: | 1. Người dân chọn Gói khám. 2. Hệ thống xác định tuổi, giới tính, nhóm đối tượng ưu tiên của người dân. 3. Hệ thống lọc và hiển thị các gói phù hợp (tên gói, độ tuổi, giới tính, chu kỳ khám). 4. Người dân chọn một gói để xem chi tiết danh mục chỉ định.
+Luồng thay thế: | Không.
+Ngoại lệ: | 3a. Không có gói phù hợp: hệ thống hiển thị thông báo. 3b. Gói đã ngừng áp dụng: không hiển thị.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-03: người dân chỉ nhìn thấy và đăng ký các gói phù hợp.
+Giả định: | Danh mục gói khám do Quản lý cập nhật (UC18).
+Ghi chú: | FR-07.
+Mã Use Case: | UC05
+Tên Use Case: | Đăng ký lịch khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân. Tác nhân phụ: S1 – Hệ thống BHYT (qua UC26).
+Mô tả: | Người dân chọn gói khám, trạm y tế, ngày và khung giờ để đăng ký lịch khám sức khỏe định kỳ. Hệ thống kiểm tra quyền khám miễn phí, đối soát BHYT, kiểm tra chỉ tiêu và tạo phiếu đăng ký kèm mã QR.
+Tiền điều kiện: | Đã đăng nhập; CCCD hợp lệ; có thẻ BHYT hợp lệ hoặc thuộc diện được ngân sách nhà nước hỗ trợ.
+Hậu điều kiện: | Phiếu đăng ký được tạo, mã QR hẹn khám được cấp và thông báo xác nhận được gửi cho người dân; chỉ tiêu của trạm được trừ tương ứng.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (theo đợt, cao điểm đầu năm)
+Luồng chính: | 1. Người dân xem danh mục gói khám phù hợp (UC04). 2. Người dân chọn gói khám. 3. Người dân chọn trạm y tế, ngày khám và khung giờ còn trống (07h30–09h00, 09h00–10h30, 10h30–11h30, 13h30–15h00, 15h00–16h30). 4. Hệ thống kiểm tra quyền khám miễn phí trong năm (include UC25). 5. Hệ thống đối soát thẻ BHYT (include UC26). 6. Hệ thống kiểm tra chỉ tiêu còn trống và giới hạn 50 lượt/bác sĩ/ngày. 7. Hệ thống tạo Phiếu đăng ký và mã QR hẹn khám, gửi thông báo xác nhận.
+Luồng thay thế: | 3a. Đăng ký theo hộ gia đình: người dân chọn thêm thành viên trong hộ, lặp lại các bước 2–7 cho từng thành viên.
+Ngoại lệ: | 4a. Đã dùng quyền khám miễn phí trong năm: hệ thống từ chối tạo lịch hẹn. 5a. Thẻ BHYT không hợp lệ và không thuộc diện ngân sách hỗ trợ: từ chối, thông báo lý do. 3b. Khung giờ đã đầy hoặc vượt chỉ tiêu: hệ thống không cho chọn, yêu cầu chọn khung giờ/ngày/trạm khác. 5b. Lỗi kết nối BHYT: thông báo thử lại sau, không tạo phiếu.
+Includes: | UC25 – Kiểm tra quyền khám miễn phí; UC26 – Đối soát thẻ BHYT.
+Extends | Không
+Yêu cầu đặc biệt: | BR-02, BR-03, BR-04, BR-06; NFR-04 (phản hồi tra cứu không quá 3 giây).
+Giả định: | Người dân đăng ký trực tuyến; việc hỗ trợ đăng ký trực tiếp tại quầy cho người cao tuổi nằm ngoài phạm vi MVP.
+Ghi chú: | FR-07, FR-09, FR-10, FR-12.
+Mã Use Case: | UC06
+Tên Use Case: | Hủy / Dời lịch khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân.
+Mô tả: | Người dân hủy hoặc dời lịch hẹn khám sang ngày/khung giờ khác để giải phóng hạn ngạch cho người dân khác.
+Tiền điều kiện: | Đã đăng nhập; có phiếu đăng ký chưa thực hiện khám; thời điểm hiện tại cách giờ hẹn tối thiểu 24 giờ.
+Hậu điều kiện: | Phiếu đăng ký được chuyển trạng thái Đã hủy, hoặc cập nhật lịch mới và cấp lại mã QR; hạn ngạch của lịch cũ được hoàn trả.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình
+Luồng chính: | 1. Người dân chọn Lịch hẹn của tôi. 2. Người dân chọn phiếu đăng ký cần hủy hoặc dời. 3. Hệ thống kiểm tra thời điểm hẹn còn tối thiểu 24 giờ. 4. Người dân chọn Hủy lịch và xác nhận. 5. Hệ thống chuyển phiếu sang Đã hủy, vô hiệu hóa mã QR, hoàn trả hạn ngạch và thông báo kết quả.
+Luồng thay thế: | 4a. Dời lịch: người dân chọn ngày, khung giờ (và trạm) mới; hệ thống kiểm tra chỉ tiêu và giới hạn 50 lượt/bác sĩ/ngày, cập nhật phiếu, cấp lại mã QR.
+Ngoại lệ: | 3a. Còn dưới 24 giờ so với giờ hẹn: hệ thống từ chối hủy/dời. 4a.1. Khung giờ mới đã đầy: yêu cầu chọn khung giờ khác.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-04, BR-05.
+Giả định: | Dời lịch không làm phát sinh thêm lượt hưởng quyền khám miễn phí trong năm.
+Ghi chú: | FR-11.
+Mã Use Case: | UC07
+Tên Use Case: | Xem sổ sức khỏe điện tử
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân.
+Mô tả: | Người dân xem toàn bộ Sổ sức khỏe điện tử: nhân khẩu học, nhóm máu, dị ứng, bệnh mạn tính, tiêm chủng, lịch sử khám, đơn thuốc, lịch tái khám và biểu đồ diễn tiến sức khỏe.
+Tiền điều kiện: | Đã đăng nhập.
+Hậu điều kiện: | Thông tin sức khỏe theo vòng đời được hiển thị đầy đủ.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao
+Luồng chính: | 1. Người dân chọn Sổ sức khỏe. 2. Hệ thống truy xuất dữ liệu Sổ sức khỏe của người dân. 3. Hệ thống hiển thị nhân khẩu học, nhóm máu, tiền sử dị ứng, bệnh mạn tính, lịch sử tiêm chủng, lịch sử khám và đơn thuốc. 4. Hệ thống hiển thị biểu đồ diễn tiến huyết áp, đường huyết, BMI qua các năm.
+Luồng thay thế: | 3a. Người dân chọn một lần khám để xem chi tiết sinh hiệu, mức nguy cơ, kết luận, đơn thuốc.
+Ngoại lệ: | 2a. Chưa có dữ liệu khám: hiển thị nội dung trống kèm thông báo. 2b. Lỗi truy xuất: thông báo lỗi, không làm mất dữ liệu đã lưu.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-02, NFR-04 (hiển thị trong không quá 3 giây).
+Giả định: | Người dân chỉ xem được Sổ sức khỏe của chính mình.
+Ghi chú: | FR-21.
+Mã Use Case: | UC08
+Tên Use Case: | Chia sẻ Sổ sức khỏe (QR/OTP)
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân.
+Mô tả: | Người dân tạo mã QR hoặc OTP tạm thời để cấp quyền truy cập Sổ sức khỏe cho bác sĩ tại cơ sở khám chữa bệnh tuyến trên.
+Tiền điều kiện: | Đã đăng nhập.
+Hậu điều kiện: | Mã chia sẻ được tạo và có hiệu lực trong 30 phút.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Thấp
+Luồng chính: | 1. Người dân chọn Chia sẻ Sổ sức khỏe. 2. Người dân chọn hình thức QR hoặc OTP. 3. Hệ thống tạo mã chia sẻ (include UC28). 4. Hệ thống hiển thị mã và thời gian hiệu lực còn lại. 5. Người dân cung cấp mã cho bác sĩ tuyến trên.
+Luồng thay thế: | 4a. Người dân tạo lại mã mới khi mã cũ hết hạn.
+Ngoại lệ: | 3a. Hệ thống không tạo được mã: báo lỗi, yêu cầu thử lại.
+Includes: | UC28 – Cấp mã QR/OTP chia sẻ.
+Extends | Không
+Yêu cầu đặc biệt: | BR-12, NFR-02: dữ liệu chỉ được truy cập qua mã do người dân cấp.
+Giả định: | Cơ sở tuyến trên tra cứu dữ liệu bằng mã thông qua kênh liên thông; chức năng tra cứu phía tuyến trên nằm ngoài phạm vi hệ thống. Mỗi lần chỉ có một mã còn hiệu lực.
+Ghi chú: | FR-22.
+Mã Use Case: | UC09
+Tên Use Case: | Xuất Sổ sức khỏe PDF
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A1 – Người dân; A2 – Bác sĩ.
+Mô tả: | Xuất bản tóm tắt Sổ sức khỏe điện tử theo vòng đời (tiền sử, sinh hiệu qua các năm, kết quả cận lâm sàng, đơn thuốc, tiêm chủng, phác đồ) dưới dạng PDF.
+Tiền điều kiện: | Đã đăng nhập. Với A2: đã tiếp nhận hoặc đang xem hồ sơ của người dân (UC10).
+Hậu điều kiện: | Tệp PDF Sổ sức khỏe được tạo và có thể tải về hoặc in.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Thấp
+Luồng chính: | 1. Người dùng chọn Xuất Sổ sức khỏe PDF. 2. Hệ thống tổng hợp dữ liệu Sổ sức khỏe của người dân. 3. Hệ thống tạo tệp PDF theo mẫu chuẩn y tế. 4. Người dùng tải về hoặc in tệp.
+Luồng thay thế: | Không.
+Ngoại lệ: | 2a. Chưa có dữ liệu: PDF chỉ chứa thông tin hành chính, hệ thống thông báo. 3a. Lỗi tạo tệp: báo lỗi, cho phép thử lại.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-02: A2 chỉ xuất hồ sơ của người dân đang tiếp nhận.
+Giả định: | Không.
+Ghi chú: | FR-33.
+Mã Use Case: | UC10
+Tên Use Case: | Tiếp nhận người dân (quét QR/CCCD)
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế. Tác nhân phụ: S1 – Hệ thống BHYT (qua UC26).
+Mô tả: | Bác sĩ quét mã QR hẹn khám hoặc CCCD gắn chip để mở đúng hồ sơ và lịch hẹn của người dân; hệ thống đối soát BHYT, xác thực điều kiện khám miễn phí và cấp số thứ tự.
+Tiền điều kiện: | Đã đăng nhập với quyền Bác sĩ; người dân có phiếu đăng ký hợp lệ trong ngày.
+Hậu điều kiện: | Hồ sơ và lịch hẹn được mở đúng người; người dân được cấp số thứ tự vào phòng khám.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (hằng ngày)
+Luồng chính: | 1. Bác sĩ chọn Tiếp nhận. 2. Bác sĩ quét mã QR hoặc CCCD của người dân. 3. Hệ thống tra cứu phiếu đăng ký và hồ sơ người dân. 4. Hệ thống đối soát thẻ BHYT và điều kiện khám miễn phí (include UC26). 5. Hệ thống hiển thị thông tin người dân, lịch hẹn và cấp số thứ tự khám.
+Luồng thay thế: | Không.
+Ngoại lệ: | 3a. Không tìm thấy hồ sơ hoặc phiếu: báo lỗi. 3b. Mã QR hết hiệu lực, phiếu đã hủy hoặc không đúng ngày hẹn: từ chối tiếp nhận. 4a. BHYT không hợp lệ và không thuộc diện ngân sách hỗ trợ: thông báo, không cấp số.
+Includes: | UC26 – Đối soát thẻ BHYT.
+Extends | Không
+Yêu cầu đặc biệt: | BR-06, NFR-04.
+Giả định: | Máy quét QR/CCCD hoạt động; trong MVP có thể nhập tay số CCCD thay cho quét.
+Ghi chú: | FR-13.
+Mã Use Case: | UC11
+Tên Use Case: | Xem tiền sử bệnh, dị ứng
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế.
+Mô tả: | Bác sĩ xem thông tin tiền sử sức khỏe của người dân gồm nhóm máu, dị ứng, bệnh mạn tính, lịch sử tiêm chủng và lịch sử khám nhằm hỗ trợ quá trình khám, đánh giá nguy cơ và đưa ra kết luận phù hợp.
+Tiền điều kiện: | Bác sĩ đã đăng nhập vào hệ thống và có quyền truy cập hồ sơ của người dân, hồ sơ người dân đã được xác định hoặc mở trên hệ thống.
+Hậu điều kiện: | Thông tin tiền sử sức khỏe của người dân được hiển thị để bác sĩ sử dụng trong quá trình khám, dữ liệu hồ sơ không bị thay đổi.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (hằng ngày)
+Luồng chính: | 1. Bác sĩ mở hồ sơ của người dân 2. Bác sĩ chọn chức năng xem tiền sử bệnh, dị ứng. 3. Hệ thống xác định hồ sơ sức khỏe tương ứng của người dân. 4. Hệ thống truy xuất thông tin nhóm máu, dị ứng, bệnh mạn tính, lịch sử tiêm chủng và lịch sử khám. 5. Hệ thống hiển thị đầy đủ các thông tin tiền sử sức khỏe cho bác sĩ.
+Luồng thay thế: | 4a. Một hoặc nhiều nhóm thông tin chưa có dữ liệu: hệ thống vẫn hiển thị hồ sơ và ghi rõ “Chưa có dữ liệu” tại mục tương ứng.
+Ngoại lệ: | 3a. Không tìm thấy hồ sơ người dân: hệ thống thông báo không tìm thấy hồ sơ và không tiếp tục. 4b. Không thể truy xuất dữ liệu hồ sơ do lỗi hệ thống: hệ thống thông báo lỗi và yêu cầu thử lại. 5a. Bác sĩ không có quyền truy cập hồ sơ: hệ thống từ chối truy cập và thông báo không đủ quyền.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-04.
+Giả định: | Thông tin tiền sử sức khỏe đã được lưu trong Sổ sức khỏe điện tử từ các lần khám, tiêm chủng hoặc cập nhật trước đó.
+Ghi chú: | FR-14.
+Mã Use Case: | UC12
+Tên Use Case: | Nhập chỉ số sinh hiệu & cận lâm sàng
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế.
+Mô tả: | Bác sĩ hoặc cán bộ y tế nhập các chỉ số sinh hiệu và kết quả cận lâm sàng của người dân vào phiếu khám. Hệ thống lưu dữ liệu và tự động tính BMI, so sánh các chỉ số với ngưỡng y khoa để đưa ra cảnh báo sức khỏe.
+Tiền điều kiện: | Bác sĩ đã đăng nhập và có quyền cập nhật hồ sơ; hồ sơ và phiếu khám của người dân đã được mở.
+Hậu điều kiện: | Các chỉ số sinh hiệu và kết quả cận lâm sàng được lưu vào phiếu khám; hệ thống tính BMI và hiển thị các cảnh báo liên quan nếu có.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (hằng ngày)
+Luồng chính: | 1. Bác sĩ mở phiếu khám của người dân. 2. Bác sĩ chọn chức năng nhập chỉ số sinh hiệu và cận lâm sàng. 3. Bác sĩ nhập các chỉ số sinh hiệu như chiều cao, cân nặng, huyết áp, mạch và các thông tin được yêu cầu. 4. Bác sĩ nhập kết quả cận lâm sàng nếu có. 5. Hệ thống kiểm tra tính hợp lệ của dữ liệu được nhập. 6. Hệ thống lưu các chỉ số vào phiếu khám. 7. Hệ thống thực hiện tính BMI và cảnh báo sức khỏe (include UC27). 8. Hệ thống hiển thị các chỉ số đã lưu cùng kết quả tính toán và cảnh báo.
+Luồng thay thế: | 4a. Người dân không có kết quả cận lâm sàng: bác sĩ có thể bỏ qua phần cận lâm sàng và tiếp tục lưu các chỉ số sinh hiệu.
+Ngoại lệ: | 5a. Dữ liệu nhập không hợp lệ hoặc nằm ngoài phạm vi cho phép: hệ thống thông báo trường dữ liệu không hợp lệ và yêu cầu nhập lại. 6a. Không thể lưu dữ liệu do lỗi hệ thống: hệ thống thông báo lỗi và dữ liệu chưa được cập nhật. 7a. Không đủ dữ liệu để tính BMI: hệ thống không tính BMI và thông báo thiếu chiều cao hoặc cân nặng.
+Includes: | UC27 – Tính BMI & cảnh báo sức khỏe.
+Extends | Không
+Yêu cầu đặc biệt: | Dữ liệu sức khỏe phải được kiểm tra tính hợp lệ trước khi lưu và chỉ người có quyền mới được phép cập nhật.
+Giả định: | Các thiết bị đo và kết quả cận lâm sàng cung cấp số liệu chính xác; bác sĩ/cán bộ y tế chịu trách nhiệm nhập đúng dữ liệu vào hệ thống.
+Ghi chú: | FR-15, FR-16.
+Mã Use Case: | UC13
+Tên Use Case: | Xác nhận mức độ nguy cơ & kết luận khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế.
+Mô tả: | Bác sĩ xem các chỉ số sức khỏe, kết quả cận lâm sàng và mức độ nguy cơ do hệ thống gợi ý; sau đó xác nhận hoặc điều chỉnh mức nguy cơ từ 1 đến 4 và nhập kết luận khám cho người dân.
+Tiền điều kiện: | Bác sĩ đã đăng nhập và có quyền cập nhật hồ sơ; phiếu khám của người dân đã được mở; các chỉ số sinh hiệu và thông tin cần thiết phục vụ đánh giá đã được nhập.
+Hậu điều kiện: | Mức độ nguy cơ và kết luận khám được bác sĩ xác nhận và lưu vào hồ sơ khám của người dân.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (hằng ngày)
+Luồng chính: | 1. Bác sĩ mở phiếu khám của người dân. 2. Bác sĩ chọn chức năng đánh giá mức độ nguy cơ và kết luận khám. 3. Hệ thống lấy các chỉ số sinh hiệu, kết quả cận lâm sàng và thông tin sức khỏe đã có. 4. Hệ thống thực hiện tính toán và cảnh báo sức khỏe (include UC27).   5. Hệ thống hiển thị mức độ nguy cơ được gợi ý. 6. Bác sĩ xem xét kết quả và mức nguy cơ do hệ thống gợi ý. 7. Bác sĩ xác nhận mức nguy cơ từ 1 đến 4. 8. Bác sĩ nhập kết luận khám. 9. Hệ thống lưu mức độ nguy cơ và kết luận vào hồ sơ khám. 10. Hệ thống thông báo cập nhật thành công.
+Luồng thay thế: | 7a. Bác sĩ không đồng ý với mức nguy cơ hệ thống gợi ý: bác sĩ chọn mức nguy cơ khác phù hợp với đánh giá chuyên môn và tiếp tục nhập kết luận khám.
+Ngoại lệ: | 3a. Hồ sơ thiếu thông tin cần thiết để đánh giá nguy cơ: hệ thống thông báo thiếu dữ liệu và yêu cầu bổ sung trước khi tiếp tục. 9a. Không thể lưu mức độ nguy cơ hoặc kết luận do lỗi hệ thống: hệ thống thông báo lỗi và yêu cầu thực hiện lại. 7b. Mức nguy cơ được chọn không hợp lệ: hệ thống không cho lưu và yêu cầu chọn mức từ 1 đến 4.
+Includes: | UC27 – Tính BMI & cảnh báo sức khỏe.
+Extends | Không
+Yêu cầu đặc biệt: | Chỉ bác sĩ/cán bộ y tế có quyền mới được xác nhận hoặc điều chỉnh mức độ nguy cơ và kết luận khám.
+Giả định: | Các thông tin sức khỏe và kết quả khám được nhập trước đó là chính xác; mức nguy cơ do hệ thống đưa ra chỉ mang tính gợi ý, quyết định cuối cùng thuộc về bác sĩ.
+Ghi chú: | FR-17.
+Mã Use Case: | UC14
+Tên Use Case: | Kê đơn thuốc BHYT
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế.
+Mô tả: | Bác sĩ kê đơn thuốc thiết yếu thuộc phạm vi BHYT cho người dân mắc bệnh mạn tính thuộc phạm vi điều trị tại trạm y tế.
+Tiền điều kiện: | Bác sĩ đã đăng nhập và có quyền kê đơn; hồ sơ khám của người dân đã được mở; người dân thuộc trường hợp được điều trị tại trạm y tế.
+Hậu điều kiện: | Đơn thuốc BHYT được lưu vào hồ sơ khám của người dân.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao (hằng ngày)
+Luồng chính: | 1. Bác sĩ mở hồ sơ khám của người dân. 2. Bác sĩ chọn chức năng kê đơn thuốc. 3. Hệ thống hiển thị giao diện kê đơn. 4. Bác sĩ nhập thông tin thuốc cần kê cho người dân.   5. Bác sĩ xác nhận đơn thuốc. 6. Hệ thống lưu đơn thuốc vào hồ sơ khám. 7. Hệ thống hiển thị đơn thuốc đã được lập.
+Luồng thay thế: | Không
+Ngoại lệ: | Không
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Không
+Giả định: | Thuốc được kê thuộc danh mục thuốc thiết yếu BHYT và nằm trong phạm vi điều trị của trạm y tế.
+Ghi chú: | FR-19.
+Mã Use Case: | UC15
+Tên Use Case: | Lập hồ sơ chuyển tuyến điện tử
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế. Tác nhân phụ: S2 – Bệnh viện tuyến trên (qua UC29).
+Mô tả: | Bác sĩ lập hồ sơ chuyển tuyến điện tử cho người dân khi tình trạng bệnh vượt quá khả năng xử trí tại trạm y tế. Hồ sơ chuyển tuyến được lưu và gửi đến bệnh viện tuyến trên.
+Tiền điều kiện: | Bác sĩ đã đăng nhập và có quyền lập hồ sơ chuyển tuyến; hồ sơ khám của người dân đã được mở; bác sĩ xác định trường hợp cần chuyển tuyến.
+Hậu điều kiện: | Hồ sơ chuyển tuyến điện tử được lập, lưu vào hồ sơ sức khỏe của người dân và được gửi đến bệnh viện tuyến trên.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình.
+Luồng chính: | 1. Bác sĩ mở hồ sơ khám của người dân. 2. Bác sĩ chọn chức năng lập hồ sơ chuyển tuyến. 3. Hệ thống hiển thị thông tin cần thiết để lập hồ sơ chuyển tuyến. 4. Bác sĩ nhập và xác nhận thông tin chuyển tuyến. 5. Hệ thống tạo hồ sơ chuyển tuyến điện tử. 6. Hệ thống lưu hồ sơ chuyển tuyến. 7. Hệ thống thực hiện gửi hồ sơ sang bệnh viện tuyến trên (include UC29). 8. Hệ thống hiển thị kết quả lập hồ sơ chuyển tuyến.
+Luồng thay thế: | Không
+Ngoại lệ: | Không
+Includes: | UC29 – Gửi hồ sơ chuyển tuyến.
+Extends | Không
+Yêu cầu đặc biệt: | Không
+Giả định: | Bệnh viện tuyến trên có khả năng tiếp nhận hồ sơ chuyển tuyến điện tử từ hệ thống.
+Ghi chú: | FR-20.
+Mã Use Case: | UC16
+Tên Use Case: | Lập lịch tái khám & tư vấn
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A2 – Bác sĩ / Cán bộ y tế.
+Mô tả: | Bác sĩ thực hiện tư vấn về dinh dưỡng, lối sống cho người dân và thiết lập lịch tái khám phù hợp sau khi hoàn thành quá trình khám.
+Tiền điều kiện: | Bác sĩ đã đăng nhập và có quyền cập nhật hồ sơ; hồ sơ khám của người dân đã được mở.
+Hậu điều kiện: | Nội dung tư vấn và lịch tái khám được lưu vào hồ sơ của người dân.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao
+Luồng chính: | 1. Bác sĩ mở hồ sơ khám của người dân. 2. Bác sĩ chọn chức năng tư vấn và lập lịch tái khám. 3. Hệ thống hiển thị giao diện nhập thông tin tư vấn và lịch tái khám. 4. Bác sĩ nhập nội dung tư vấn về dinh dưỡng, lối sống. 5. Bác sĩ thiết lập thời gian tái khám cho người dân. 6. Bác sĩ xác nhận thông tin. 7. Hệ thống lưu nội dung tư vấn và lịch tái khám vào hồ sơ người dân. 8. Hệ thống hiển thị thông tin đã được lưu.
+Luồng thay thế: | Không
+Ngoại lệ: | Không
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Không
+Giả định: | Bác sĩ xác định nội dung tư vấn và thời gian tái khám dựa trên tình trạng sức khỏe của người dân.
+Ghi chú: | FR-18.
+Mã Use Case: | UC17
+Tên Use Case: | Quản lý tài khoản bác sĩ
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý / Quản trị viên.
+Mô tả: | Quản lý thực hiện tạo mới, khóa hoặc mở khóa tài khoản của bác sĩ / cán bộ y tế trên hệ thống.
+Tiền điều kiện: | Quản lý đã đăng nhập và có quyền quản lý tài khoản.
+Hậu điều kiện: | Tài khoản bác sĩ / cán bộ y tế được tạo mới hoặc trạng thái tài khoản được cập nhật theo thao tác của quản lý.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình
+Luồng chính: | 1. Quản lý chọn chức năng quản lý tài khoản bác sĩ. 2. Hệ thống hiển thị danh sách tài khoản bác sĩ / cán bộ y tế. 3. Quản lý chọn thao tác cần thực hiện: tạo tài khoản, khóa tài khoản hoặc mở khóa tài khoản. 4. Quản lý nhập hoặc xác nhận thông tin cần thiết. 5. Hệ thống thực hiện thao tác tương ứng. 6. Hệ thống cập nhật danh sách tài khoản. 7. Hệ thống thông báo thao tác thành công.
+Luồng thay thế: | 3a. Quản lý chọn tạo tài khoản mới: hệ thống hiển thị biểu mẫu tạo tài khoản để quản lý nhập thông tin. 3b. Quản lý chọn khóa tài khoản: hệ thống khóa tài khoản đã chọn. 3c. Quản lý chọn mở khóa tài khoản: hệ thống kích hoạt lại tài khoản đã chọn.
+Ngoại lệ: | Không
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Chỉ tài khoản có quyền quản lý mới được phép thực hiện chức năng này.
+Giả định: | Thông tin bác sĩ / cán bộ y tế cần tạo tài khoản đã được cung cấp đầy đủ.
+Ghi chú: | FR-05.
+Mã Use Case: | UC18
+Tên Use Case: | Quản lý gói khám sàng lọc
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý / Quản trị viên.
+Mô tả: | Quản lý thực hiện thêm mới, chỉnh sửa hoặc ngừng áp dụng các gói khám sàng lọc trên hệ thống.
+Tiền điều kiện: | Quản lý đã đăng nhập và có quyền quản lý gói khám sàng lọc.
+Hậu điều kiện: | Thông tin gói khám được tạo mới, cập nhật hoặc chuyển sang trạng thái ngừng áp dụng theo thao tác của quản lý.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình
+Luồng chính: | 1. Quản lý chọn chức năng quản lý gói khám sàng lọc. 2. Hệ thống hiển thị danh sách các gói khám hiện có. 3. Quản lý chọn thao tác cần thực hiện: thêm mới, chỉnh sửa hoặc ngừng áp dụng gói khám. 4. Hệ thống hiển thị thông tin tương ứng với thao tác đã chọn. 5. Quản lý nhập hoặc cập nhật thông tin gói khám. 6. Quản lý xác nhận thao tác. 7. Hệ thống lưu thay đổi. 8. Hệ thống cập nhật danh sách gói khám.
+Luồng thay thế: | 3a. Quản lý chọn thêm mới: hệ thống hiển thị biểu mẫu để nhập thông tin gói khám mới. 3b. Quản lý chọn chỉnh sửa: hệ thống hiển thị thông tin gói khám đã chọn để cập nhật. 3c. Quản lý chọn ngừng áp dụng: hệ thống chuyển gói khám đã chọn sang trạng thái ngừng áp dụng.
+Ngoại lệ: | Không
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Không
+Giả định: | Các gói khám được cấu hình theo quy định và phạm vi khám sàng lọc của hệ thống.
+Ghi chú: | FR-08.
+Mã Use Case: | UC19
+Tên Use Case: | Thiết lập chỉ tiêu khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý / Quản trị viên.
+Mô tả: | Quản lý thiết lập chỉ tiêu số lượt khám miễn phí cho từng trạm y tế hoặc khu vực quản lý theo từng khoảng thời gian như tháng hoặc quý.
+Tiền điều kiện: | Quản lý đã đăng nhập và có quyền thiết lập chỉ tiêu khám.
+Hậu điều kiện: | Chỉ tiêu khám được lưu và áp dụng cho đơn vị, khu vực và thời gian đã chọn.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Trung bình
+Luồng chính: | 1. Quản lý chọn chức năng thiết lập chỉ tiêu khám. 2. Hệ thống hiển thị danh sách đơn vị hoặc khu vực cần thiết lập chỉ tiêu. 3. Quản lý chọn trạm y tế hoặc khu vực cần thiết lập. 4. Quản lý chọn khoảng thời gian áp dụng.   5. Quản lý nhập số lượng lượt khám miễn phí được phân bổ. 6. Quản lý xác nhận thông tin. 7. Hệ thống lưu chỉ tiêu khám. 8. Hệ thống hiển thị chỉ tiêu đã được thiết lập.
+Luồng thay thế: | Không
+Ngoại lệ: | Không
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Không
+Giả định: | Chỉ tiêu khám được thiết lập dựa trên kế hoạch phân bổ của đơn vị quản lý.
+Ghi chú: | FR-23.
+Mã Use Case: | UC20
+Tên Use Case: | Điều phối lịch khám
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý / Quản trị viên.
+Mô tả: | Quản lý theo dõi lưu lượng khám tại các trạm y tế, điều chỉnh định mức khám và chuyển luồng lịch hẹn nhằm phân bổ hợp lý số lượng người dân đến khám.
+Tiền điều kiện: | Quản lý đã đăng nhập và có quyền điều phối lịch khám; hệ thống đã có dữ liệu lịch khám và số lượt đăng ký.
+Hậu điều kiện: | Định mức hoặc lịch khám được điều chỉnh và lưu lại trên hệ thống.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao
+Luồng chính: | 1. Quản lý chọn chức năng điều phối lịch khám. 2. Hệ thống hiển thị tình hình lịch khám và số lượng người đăng ký tại các trạm y tế. 3. Quản lý xem lưu lượng khám và định mức hiện tại. 4. Quản lý lựa chọn trạm, bác sĩ hoặc lịch khám cần điều chỉnh. 5. Quản lý điều chỉnh định mức hoặc chuyển luồng lịch hẹn phù hợp. 6. Quản lý xác nhận thay đổi. 7. Hệ thống lưu thông tin điều chỉnh. 8. Hệ thống cập nhật lại lịch khám và lưu lượng tương ứng.
+Luồng thay thế: | 5a. Quản lý điều chỉnh định mức khám: hệ thống cho phép cập nhật số lượt khám nhưng không vượt quá 50 lượt/bác sĩ/ngày. 5b. Quản lý chuyển luồng lịch hẹn: hệ thống cập nhật lịch hẹn sang luồng khám phù hợp.
+Ngoại lệ: | 5c. Định mức được nhập vượt quá 50 lượt/bác sĩ/ngày: hệ thống không cho phép lưu và yêu cầu điều chỉnh lại.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | Định mức khám tối đa 50 lượt/bác sĩ/ngày.
+Giả định: | Quản lý thực hiện điều phối dựa trên tình hình thực tế và năng lực tiếp nhận của từng trạm y tế.
+Ghi chú: | FR-24.
+Mã Use Case: | UC21
+Tên Use Case: | Giám định hồ sơ khám.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Cán bộ giám định / Quản lý có quyền giám định.
+Mô tả: | Cán bộ giám định kiểm tra hồ sơ khám đã hoàn tất theo đợt hoặc tháng. Hệ thống phát hiện và gắn cờ các hồ sơ nghi trùng lượt hưởng khám miễn phí, sai gói hoặc có chỉ định ngoài danh mục. Cán bộ xem xét và xác nhận hồ sơ hợp lệ hoặc xuất toán kèm lý do.
+Tiền điều kiện: | Người dùng đã đăng nhập và có quyền giám định tại trạm y tế được chọn. Các tiêu chí giám định và danh mục gói khám đã được thiết lập.
+Hậu điều kiện: | Kết quả giám định được lưu cho từng hồ sơ đã xử lý. Hồ sơ bị xuất toán có lý do và phần kinh phí hoặc chỉ định bị loại. Đợt giám định chỉ được xác nhận hoàn tất khi tất cả hồ sơ trong đợt đã có kết quả.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Thấp, vào cuối tháng hoặc cuối đợt.
+Luồng chính: | Cán bộ chọn đợt hoặc tháng và trạm y tế cần giám định. Hệ thống hiển thị danh sách hồ sơ khám đã hoàn tất thuộc phạm vi được chọn. Hệ thống thực hiện UC30 để kiểm tra và trả về danh sách hồ sơ nghi vấn kèm lý do. Cán bộ xem danh sách, chi tiết hồ sơ và các lý do gắn cờ. Cán bộ kiểm tra và xác nhận kết quả cho từng hồ sơ: hợp lệ hoặc xuất toán. Khi xuất toán, cán bộ xác định phần kinh phí hoặc chỉ định bị loại và nhập lý do. Hệ thống kiểm tra tính đầy đủ của kết quả và lưu thông tin giám định. Khi tất cả hồ sơ đã được xử lý, cán bộ xác nhận hoàn tất đợt giám định. Hệ thống cập nhật trạng thái đợt và cung cấp kết quả cho UC22.
+Luồng thay thế: | 5a. Xác nhận hàng loạt: Cán bộ chọn các hồ sơ không bị gắn cờ, kiểm tra thông tin tổng hợp và xác nhận hợp lệ hàng loạt. 5b. Hồ sơ bị gắn cờ nhưng hợp lệ: Cán bộ nhập lý do chấp nhận; hệ thống lưu kết quả hợp lệ cùng thông tin giải trình. 7a. Chưa hoàn tất việc giám định: Cán bộ lưu kết quả đã xử lý và kết thúc phiên làm việc; đợt vẫn ở trạng thái Đang giám định.
+Ngoại lệ: | 2a. Không có hồ sơ: Hệ thống thông báo không có hồ sơ phù hợp và kết thúc use case. 3a. Không thể thực hiện kiểm tra tự động: Hệ thống thông báo lỗi; không coi hồ sơ chưa kiểm tra là hợp lệ và không cho hoàn tất đợt. 5a. Xuất toán nhưng thiếu lý do hoặc phạm vi xuất toán: Hệ thống không cho lưu và yêu cầu bổ sung. 7a. Còn hồ sơ chưa có kết quả: Hệ thống không cho hoàn tất đợt và hiển thị danh sách cần xử lý. 6a. Lỗi lưu dữ liệu: Hệ thống thông báo thất bại; giữ nội dung đang nhập để người dùng thử lại.
+Includes: | UC30 – Phát hiện hồ sơ trùng lượt hoặc sai gói khám.
+Extends | Không
+Yêu cầu đặc biệt: | BR-10, BR-11
+Giả định: | Tiêu chí giám định được xác định trong tài liệu yêu cầu nghiệp vụ của đề tài.
+Ghi chú: | FR-25.
+Mã Use Case: | UC22
+Tên Use Case: | Phê duyệt quyết toán kinh phí.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý có quyền phê duyệt. Tác nhân phụ: S1 – Hệ thống BHYT.
+Mô tả: | Quản lý xem xét và phê duyệt quyết toán kinh phí của đợt đã hoàn tất giám định. Hệ thống tính kinh phí được chấp nhận, phân bổ phần chi trả từ Quỹ BHYT và Ngân sách nhà nước, lập biên bản và gửi hồ sơ quyết toán tới S1.
+Tiền điều kiện: | Người dùng đã đăng nhập và có quyền phê duyệt trong phạm vi được chọn. Đợt đã hoàn tất giám định qua UC21. Quyết toán của đợt chưa được phê duyệt. Định mức chi trả và quy tắc phân bổ nguồn kinh phí đã được thiết lập.
+Hậu điều kiện: | Nếu phê duyệt: quyết toán, biên bản và thông tin người phê duyệt được lưu. Trạng thái phê duyệt được quản lý riêng với trạng thái gửi và tiếp nhận tại S1. Nếu từ chối: lý do được lưu và quyết toán chuyển về trạng thái Chờ xử lý.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Thấp, vào cuối tháng hoặc cuối đợt.
+Luồng chính: | Quản lý chọn đợt cần quyết toán. Hệ thống tổng hợp hồ sơ và phần kinh phí được chấp nhận sau giám định, loại trừ phần đã bị xuất toán. Hệ thống tính tổng kinh phí và phân bổ cho Quỹ BHYT, Ngân sách nhà nước theo đối tượng và định mức áp dụng. Hệ thống hiển thị biên bản dự kiến cùng chi tiết tính toán. Quản lý kiểm tra và xác nhận phê duyệt. Hệ thống kiểm tra lại trạng thái đợt, lưu quyết toán ở trạng thái Đã phê duyệt và tạo biên bản. Hệ thống gửi hồ sơ quyết toán tới S1. S1 xác nhận tiếp nhận; hệ thống lưu mã tham chiếu và cập nhật trạng thái Đã được BHYT tiếp nhận.
+Luồng thay thế: | 5a. Từ chối phê duyệt: Quản lý nhập lý do; hệ thống lưu lý do và chuyển quyết toán về Chờ xử lý. 7a. Gửi lại hồ sơ đang chờ gửi: Hệ thống gửi lại cùng mã định danh quyết toán để tránh tạo hồ sơ trùng tại S1.
+Ngoại lệ: | 2a. Còn hồ sơ chưa giám định: Hệ thống không cho phê duyệt và hiển thị hồ sơ cần xử lý. 3a. Thiếu hoặc không hợp lệ định mức chi trả: Hệ thống thông báo và không cho phê duyệt. 6a. Quyết toán đã được phê duyệt bởi người khác: Hệ thống từ chối phê duyệt lại và hiển thị trạng thái mới nhất. 7a. Lỗi kết nối hoặc S1 không phản hồi: Hệ thống lưu trạng thái Chờ gửi; kết quả phê duyệt và dữ liệu quyết toán được giữ nguyên. 8a. S1 từ chối tiếp nhận: Hệ thống lưu trạng thái Bị từ chối tiếp nhận, lý do và thông báo để quản lý xử lý; không tự động thay đổi quyết toán đã phê duyệt.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-10, NFR-06
+Giả định: | S1 có kênh tiếp nhận và trả trạng thái hồ sơ quyết toán. Việc tiếp nhận hồ sơ không đồng nghĩa với việc đã thanh toán kinh phí.
+Ghi chú: | FR-26.
+Mã Use Case: | UC23
+Tên Use Case: | Xem danh sách nguy cơ.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý.
+Mô tả: | Quản lý xem danh sách người dân có mức nguy cơ 3 hoặc 4 đã được bác sĩ xác nhận để hỗ trợ theo dõi sức khỏe, tái khám và tình trạng cấp thuốc.
+Tiền điều kiện: | Người dùng đã đăng nhập và có quyền xem dữ liệu trong phạm vi quản lý.
+Hậu điều kiện: | Danh sách được hiển thị theo bộ lọc; dữ liệu hồ sơ không bị thay đổi.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Trung bình.
+Luồng chính: | Quản lý chọn chức năng Danh sách nguy cơ. Hệ thống hiển thị bộ lọc gồm mức nguy cơ, trạm y tế, thôn/tổ dân phố và nhóm tuổi. Quản lý chọn mức nguy cơ 3, mức 4 hoặc cả hai và áp dụng bộ lọc. Hệ thống xác định kết quả khám đã được bác sĩ xác nhận gần nhất của từng người dân, sau đó lọc theo điều kiện được chọn. Hệ thống hiển thị mỗi người dân một lần, kèm mức nguy cơ, ngày xác nhận, lịch tái khám và tình trạng cấp thuốc đã được ghi nhận.
+Luồng thay thế: | 3a. Thay đổi bộ lọc: Quản lý điều chỉnh điều kiện; hệ thống cập nhật danh sách. 5a. Xem chi tiết: Quản lý chọn một người dân; hệ thống hiển thị thông tin theo phạm vi quyền truy cập.
+Ngoại lệ: | 3a. Bộ lọc không hợp lệ: Hệ thống yêu cầu chỉnh lại. 4a. Không có kết quả: Hệ thống hiển thị danh sách trống kèm thông báo. 4b. Không truy xuất được dữ liệu: Hệ thống báo lỗi và cho phép thử lại.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-02
+Giả định: | Chức năng phục vụ theo dõi hiện tại; mặc định lấy kết quả khám được xác nhận gần nhất của mỗi người dân.
+Ghi chú: | FR-27.
+Mã Use Case: | UC24
+Tên Use Case: | Báo cáo thống kê.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | A3 – Quản lý.
+Mô tả: | Quản lý xem báo cáo tỷ lệ bao phủ khám, mô hình bệnh tật, quyết toán kinh phí, chuyển tuyến và công suất trạm/bác sĩ theo kỳ và phạm vi quản lý.
+Tiền điều kiện: | Người dùng đã đăng nhập và có quyền xem báo cáo. Các công thức, nguồn dữ liệu và chỉ tiêu báo cáo đã được thiết lập.
+Hậu điều kiện: | Báo cáo được hiển thị theo loại, kỳ và bộ lọc đã chọn, kèm thời điểm tổng hợp dữ liệu.
+Độ ưu tiên: | Trung bình
+Tần suất sử dụng: | Thấp
+Luồng chính: | Quản lý chọn loại báo cáo. Hệ thống hiển thị bộ lọc phù hợp với loại báo cáo. Quản lý chọn kỳ báo cáo và các điều kiện như khu vực, trạm y tế, nhóm tuổi hoặc giới tính. Hệ thống kiểm tra bộ lọc và quyền truy cập. Hệ thống tổng hợp dữ liệu theo quy tắc của báo cáo. Hệ thống hiển thị kết quả dạng bảng và biểu đồ, kèm kỳ báo cáo, đơn vị tính và thời điểm tổng hợp.
+Luồng thay thế: | 3a. Thay đổi loại báo cáo hoặc bộ lọc: Quản lý chọn lại; hệ thống thực hiện lại từ bước 4.
+Ngoại lệ: | 4a. Khoảng thời gian không hợp lệ: Hệ thống yêu cầu nhập lại. 5a. Không có dữ liệu phù hợp: Hệ thống hiển thị báo cáo trống kèm thông báo. 5b. Thiếu dữ liệu để tính tỷ lệ: Hệ thống hiển thị Chưa đủ dữ liệu cho chỉ tiêu tương ứng. 5c. Lỗi tổng hợp dữ liệu: Hệ thống báo lỗi và cho phép thử lại.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | NFR-04.
+Giả định: | Các định nghĩa chỉ tiêu và nguồn dữ liệu được thống nhất theo FR-28 đến FR-32.
+Ghi chú: | FR-28, FR-29, FR-30, FR-31, FR-32.
+Mã Use Case: | UC25
+Tên Use Case: | Kiểm tra quyền khám miễn phí.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC05 – Đăng ký lịch khám của A1.
+Mô tả: | Hệ thống kiểm tra người dân đã sử dụng hoặc đang giữ quyền khám sàng lọc miễn phí thuộc diện giới hạn một lượt/năm trong năm dương lịch của ngày hẹn hay chưa.
+Tiền điều kiện: | UC05 cung cấp CCCD, gói khám và ngày hẹn hợp lệ. Quy tắc xác định lượt hưởng và trạng thái lịch hẹn giữ quyền đã được thiết lập.
+Hậu điều kiện: | Trả về một trong ba kết quả: Được phép, Không được phép hoặc Không kiểm tra được, kèm lý do cho UC05.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao
+Luồng chính: | Hệ thống nhận CCCD, gói khám và ngày hẹn từ UC05. Hệ thống xác định năm dương lịch của ngày hẹn và quy tắc quyền hưởng áp dụng cho gói. Hệ thống tra cứu các lượt khám đã sử dụng quyền miễn phí và các lịch hẹn còn hiệu lực đang giữ quyền trong năm đó. Hệ thống xác định người dân chưa sử dụng và chưa giữ quyền bằng một lịch hẹn khác. Hệ thống trả kết quả Được phép cho UC05.
+Luồng thay thế: | 4a. Đã sử dụng quyền: Hệ thống trả Không được phép, kèm thông tin lượt khám liên quan. 4b. Có lịch hẹn khác đang giữ quyền: Hệ thống trả Không được phép, kèm thông tin lịch hẹn để UC05 thông báo cho người dân.
+Ngoại lệ: | 1a. Dữ liệu đầu vào thiếu hoặc không hợp lệ: Hệ thống trả lỗi cho UC05. 3a. Không truy xuất được dữ liệu: Hệ thống trả Không kiểm tra được; UC05 tạm dừng tạo lịch hẹn và cho phép thử lại.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-02, BR-06
+Giả định: | Các trạng thái được tính là đang giữ quyền và cách xử lý lịch không đến khám được quy định trong tài liệu nghiệp vụ.
+Ghi chú: | FR-12.
+Mã Use Case: | UC26
+Tên Use Case: | Đối soát thẻ BHYT.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC05 hoặc UC10. Tác nhân phụ: S1 – Hệ thống BHYT.
+Mô tả: | Hệ thống đối soát thông tin BHYT, kiểm tra điều kiện hưởng và xác định nguồn hỗ trợ theo dữ liệu người dân và quy tắc nghiệp vụ.
+Tiền điều kiện: | Có yêu cầu từ UC05 hoặc UC10. Có thông tin định danh người dân, ngày khám dự kiến hoặc ngày tiếp nhận và thông tin BHYT nếu có. Dữ liệu xác định đối tượng được ngân sách hỗ trợ có thể tra cứu hoặc đã được xác nhận.
+Hậu điều kiện: | Trả kết quả gồm tình trạng thẻ BHYT, điều kiện hưởng, nguồn hỗ trợ và lý do; hoặc trạng thái Không đối soát được.
+Độ ưu tiên: | Cao
+Tần suất sử dụng: | Cao
+Luồng chính: | Hệ thống nhận thông tin người dân, mã thẻ BHYT và thời điểm cần kiểm tra. Hệ thống gửi yêu cầu đối soát tới S1. S1 trả thông tin thẻ, thời hạn hiệu lực và điều kiện hưởng. Hệ thống đối chiếu thông tin định danh, hiệu lực thẻ tại thời điểm cần kiểm tra và nhóm đối tượng hỗ trợ. Hệ thống xác định người dân đủ điều kiện hưởng và nguồn hỗ trợ theo quy tắc áp dụng. Hệ thống trả kết quả cho use case gọi.
+Luồng thay thế: | 1a. Người dân không có mã thẻ BHYT: Hệ thống kiểm tra dữ liệu đối tượng được ngân sách hỗ trợ. Nếu đủ điều kiện, trả kết quả Đủ điều kiện hưởng từ ngân sách; nếu không, trả Không đủ điều kiện. 4a. Thẻ không hợp lệ nhưng đủ điều kiện ngân sách hỗ trợ: Hệ thống giữ kết quả Thẻ không hợp lệ và trả Đủ điều kiện hưởng từ ngân sách. 4b. Thẻ không hợp lệ và không đủ điều kiện hỗ trợ: Hệ thống trả Không đủ điều kiện, kèm lý do.
+Ngoại lệ: | 2a. S1 lỗi hoặc không phản hồi: Hệ thống trả Không đối soát được để use case gọi thông báo và cho phép thử lại. 4a. Thông tin thẻ không khớp định danh: Hệ thống trả kết quả đối soát không thành công và yêu cầu kiểm tra lại. 4b. Thiếu dữ liệu xác định đối tượng hỗ trợ: Hệ thống trả Chưa đủ thông tin; không tự kết luận đủ điều kiện hưởng.
+Includes: | Không.
+Extends | Không.
+Yêu cầu đặc biệt: | BR-06, NFR-06
+Giả định: | S1 cung cấp API đối soát; trong MVP có thể giả lập bằng dữ liệu mẫu. Quy tắc xác định hỗ trợ được cấu hình theo yêu cầu đề tài.
+Ghi chú: | FR-12.
+Mã Use Case: | UC27
+Tên Use Case: | Tính BMI & cảnh báo sức khỏe.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC12 hoặc UC13 của A2.
+Mô tả: | Hệ thống tính BMI, đối chiếu sinh hiệu và kết quả cận lâm sàng với bộ ngưỡng áp dụng, tạo cảnh báo và gợi ý mức nguy cơ để bác sĩ xem xét.
+Tiền điều kiện: | Có yêu cầu từ UC12 hoặc UC13, kèm dữ liệu chỉ số đã nhập. Bộ ngưỡng cảnh báo và quy tắc gợi ý mức nguy cơ đã được thiết lập.
+Hậu điều kiện: | BMI được tính khi có đủ dữ liệu hợp lệ. Danh sách cảnh báo, mức nguy cơ gợi ý hoặc thông báo chưa đủ dữ liệu được trả cho use case gọi. Kết quả không thay thế kết luận của bác sĩ.
+Độ ưu tiên: | Cao.
+Tần suất sử dụng: | Cao, trong mỗi lượt khám.
+Luồng chính: | Hệ thống nhận dữ liệu sinh hiệu, cận lâm sàng và thông tin cần thiết để chọn bộ quy tắc áp dụng. Hệ thống kiểm tra dữ liệu, đơn vị đo và miền giá trị hợp lệ. Hệ thống tính BMI theo công thức: BMI = cân nặng (kg) / [chiều cao (m)]². Hệ thống so sánh các chỉ số với ngưỡng cảnh báo tương ứng. Hệ thống tổng hợp cảnh báo và áp dụng quy tắc để gợi ý mức nguy cơ 1–4. Hệ thống trả BMI, cảnh báo, mức gợi ý và căn cứ cho UC12 hoặc UC13 để hiển thị cho bác sĩ.
+Luồng thay thế: | 3a. Thiếu chiều cao hoặc cân nặng: Hệ thống không tính BMI, thông báo thiếu dữ liệu và tiếp tục đánh giá các chỉ số hợp lệ còn lại. 5a. Chưa đủ dữ liệu phân loại: Hệ thống trả cảnh báo đã xác định và trạng thái Chưa đủ dữ liệu để gợi ý mức nguy cơ. 5b. Có nhiều cảnh báo: Hệ thống áp dụng quy tắc tổng hợp đã cấu hình và hiển thị các căn cứ liên quan.
+Ngoại lệ: | 2a. Giá trị hoặc đơn vị không hợp lệ, chiều cao không lớn hơn 0: Hệ thống không tính trên dữ liệu đó và yêu cầu bác sĩ kiểm tra lại. 4a. Không có bộ ngưỡng phù hợp: Hệ thống thông báo không thể đánh giá chỉ số tương ứng; không tự coi kết quả là bình thường.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-07
+Giả định: | Bộ ngưỡng y khoa và quy tắc gợi ý được nhóm thống nhất theo yêu cầu đề tài và có thể cấu hình.
+Ghi chú: | FR-16.
+Mã Use Case: | UC28
+Tên Use Case: | Cấp mã QR/OTP chia sẻ.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC08 của A1.
+Mô tả: | Hệ thống cấp mã chia sẻ Sổ sức khỏe dưới dạng QR hoặc OTP, có hiệu lực 30 phút và gắn với quyền truy cập dữ liệu của người dân.
+Tiền điều kiện: | Có yêu cầu từ UC08. Người dân đã đăng nhập và có quyền chia sẻ Sổ sức khỏe được yêu cầu. Loại mã yêu cầu là QR hoặc OTP.
+Hậu điều kiện: | Nếu thành công: mã mới được lưu, trả về UC08 và có hiệu lực 30 phút kể từ thời điểm cấp. Mã chia sẻ cũ còn hiệu lực của cùng Sổ sức khỏe được vô hiệu hóa khi mã mới được cấp thành công. Nếu thất bại: không tạo mã mới và không làm mất hiệu lực mã cũ.
+Độ ưu tiên: | Trung bình.
+Tần suất sử dụng: | Thấp.
+Luồng chính: | Hệ thống nhận yêu cầu gồm Sổ sức khỏe cần chia sẻ và loại mã. Hệ thống kiểm tra quyền chia sẻ của người yêu cầu. Hệ thống sinh mã ngẫu nhiên, khó đoán và kiểm tra không trùng mã đang có hiệu lực. Hệ thống gắn mã với Sổ sức khỏe, quyền truy cập được cấp và thời điểm hết hạn sau 30 phút. Hệ thống lưu mã mới và vô hiệu hóa mã cũ còn hiệu lực của cùng Sổ sức khỏe. Hệ thống trả mã và thời điểm hết hạn cho UC08.
+Luồng thay thế: | 3a. Mã sinh ra trùng mã đang có hiệu lực: Hệ thống sinh lại mã trước khi lưu.
+Ngoại lệ: | 2a. Không có quyền chia sẻ: Hệ thống từ chối yêu cầu và trả lỗi cho UC08. 3a. Không sinh được mã: Hệ thống báo lỗi; không thay đổi mã hiện có. 5a. Không lưu được mã: Hệ thống hủy thao tác cấp mới và trả lỗi cho UC08.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-12, NFR-02
+Giả định: | Chức năng tra cứu phía cơ sở tuyến trên nằm ngoài phạm vi hệ thống và tuân thủ quyền truy cập được cấp.
+Ghi chú: | FR-22.
+Mã Use Case: | UC29
+Tên Use Case: | Gửi hồ sơ chuyển tuyến.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC15 của A2. Tác nhân phụ: S2 – Bệnh viện tuyến trên.
+Mô tả: | Hệ thống kiểm tra, đóng gói và gửi hồ sơ chuyển tuyến điện tử đến S2; ghi nhận phản hồi và cập nhật trạng thái gửi, tiếp nhận.
+Tiền điều kiện: | Hồ sơ đã được lập và xác nhận tại UC15. Có bệnh viện tiếp nhận và kênh liên thông được thiết lập. Hồ sơ chưa hết hiệu lực và chưa được xác nhận tiếp nhận.
+Hậu điều kiện: | Nếu S2 xác nhận tiếp nhận: hồ sơ có trạng thái Đã được tiếp nhận, kèm mã tham chiếu và thời điểm. Nếu lỗi kết nối hoặc chưa xác định được kết quả: hồ sơ có trạng thái Chờ gửi. Nếu S2 từ chối: hồ sơ có trạng thái Bị từ chối tiếp nhận, kèm lý do. Dữ liệu hồ sơ đã lưu được giữ nguyên.
+Độ ưu tiên: | Cao.
+Tần suất sử dụng: | Thấp.
+Luồng chính: | Hệ thống nhận mã hồ sơ chuyển tuyến và bệnh viện đích từ UC15. Hệ thống kiểm tra thông tin bắt buộc và hiệu lực hồ sơ. Hệ thống đóng gói thông tin hành chính, bệnh sử, sinh hiệu, cận lâm sàng, chẩn đoán và lý do chuyển tuyến. Hệ thống gửi hồ sơ tới S2, kèm mã định danh hồ sơ duy nhất. S2 trả xác nhận tiếp nhận và mã tham chiếu. Hệ thống lưu phản hồi, cập nhật trạng thái Đã được tiếp nhận và trả kết quả cho UC15.
+Luồng thay thế: | 4a. Gửi lại hồ sơ đang chờ gửi: Hệ thống kiểm tra hiệu lực và gửi lại với cùng mã định danh để S2 nhận diện hồ sơ đã có. 5a. S2 xác nhận hồ sơ đã được tiếp nhận trước đó: Hệ thống lưu xác nhận và cập nhật trạng thái mà không tạo hồ sơ mới.
+Ngoại lệ: | 2a. Thiếu hoặc sai thông tin bắt buộc: Hệ thống không gửi và trả lỗi để bác sĩ bổ sung tại UC15. 2b. Hồ sơ hết hiệu lực: Hệ thống dừng gửi, ghi nhận trạng thái Hết hiệu lực và thông báo cho bác sĩ. 4a. Lỗi kết nối hoặc S2 không phản hồi: Hệ thống lưu trạng thái Chờ gửi để thử lại; không kết luận S2 đã tiếp nhận. 5a. S2 từ chối hồ sơ: Hệ thống lưu lý do và trạng thái Bị từ chối tiếp nhận, thông báo cho bác sĩ xử lý.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-09, NFR-06
+Giả định: | Hồ sơ có hiệu lực 10 ngày làm việc kể từ ngày lập theo quy tắc của đề tài. S2 hỗ trợ nhận diện hồ sơ bằng mã định danh và trả kết quả tiếp nhận.
+Ghi chú: | FR-20.
+Mã Use Case: | UC30
+Tên Use Case: | Phát hiện hồ sơ trùng lượt hoặc sai gói khám.
+Người tạo: | Nhóm 09 | Người cập nhật gần nhất: | Nhóm 09
+Ngày tạo: | 03/10/2026 | Ngày cập nhật gần nhất: | 03/10/2026
+Actor: | Không có actor khởi tạo trực tiếp; được gọi từ UC21 của A3.
+Mô tả: | Hệ thống kiểm tra hồ sơ nghi trùng lượt hưởng khám sàng lọc miễn phí trong năm, không phù hợp đối tượng của gói hoặc có chỉ định ngoài danh mục. Kết quả được gắn cờ để cán bộ giám định xem xét.
+Tiền điều kiện: | UC21 cung cấp danh sách hồ sơ cần giám định. Các hồ sơ có thông tin định danh, ngày khám, loại lượt khám, gói khám và chỉ định đã thực hiện. Có thể truy xuất lịch sử khám và bộ quy tắc áp dụng.
+Hậu điều kiện: | Mỗi hồ sơ có kết quả kiểm tra: Không phát hiện nghi vấn, Có nghi vấn hoặc Không kiểm tra được. Hồ sơ nghi vấn được gắn cờ kèm tiêu chí, lý do và hồ sơ liên quan. Hệ thống không tự động kết luận xuất toán.
+Độ ưu tiên: | Cao.
+Tần suất sử dụng: | Thấp, theo đợt giám định.
+Luồng chính: | Hệ thống nhận danh sách hồ sơ từ UC21. Hệ thống xác định CCCD, năm của ngày khám và loại lượt khám của từng hồ sơ. Hệ thống đối chiếu với các hồ sơ trên toàn hệ thống trong cùng năm để phát hiện nghi trùng lượt hưởng khám miễn phí thuộc diện giới hạn một lượt/năm. Hệ thống kiểm tra đối tượng của người dân có phù hợp với điều kiện gói khám tại thời điểm áp dụng hay không. Hệ thống kiểm tra các chỉ định đề nghị quyết toán có thuộc danh mục gói và phạm vi được chi trả hay không. Hệ thống gắn cờ từng nghi vấn, lưu lý do và thông tin đối chiếu. Hệ thống trả kết quả kiểm tra cho UC21.
+Luồng thay thế: | 3a. Không có hồ sơ trùng lượt hưởng: Hệ thống tiếp tục kiểm tra gói và chỉ định. 6a. Không phát hiện nghi vấn: Hệ thống ghi nhận kết quả Không phát hiện nghi vấn. 1a. Danh sách rỗng: Hệ thống trả danh sách kết quả rỗng cho UC21.
+Ngoại lệ: | 2a. Thiếu dữ liệu cần thiết: Hệ thống đánh dấu Không kiểm tra được, kèm trường dữ liệu thiếu. 3a. Không truy xuất được lịch sử khám: Hệ thống trả Không kiểm tra được cho tiêu chí trùng lượt; không coi hồ sơ là đã vượt qua kiểm tra. 4a. Không xác định được phiên bản gói hoặc quy tắc áp dụng: Hệ thống ghi nhận Không kiểm tra được và trả lý do cho UC21.
+Includes: | Không
+Extends | Không
+Yêu cầu đặc biệt: | BR-02, BR-10, BR-11.
+Giả định: | Hệ thống phân biệt được lượt sàng lọc định kỳ và lượt tái khám; lưu được phiên bản hoặc thông tin gói áp dụng cho từng hồ sơ.
+Ghi chú: | FR-25.

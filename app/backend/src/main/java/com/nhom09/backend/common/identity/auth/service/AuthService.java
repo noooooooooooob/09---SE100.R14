@@ -1,90 +1,216 @@
 package com.nhom09.backend.common.identity.auth.service;
 
+import com.nhom09.backend.common.identity.auth.dto.request.ChangePasswordRequest;
 import com.nhom09.backend.common.identity.auth.dto.request.LoginRequest;
 import com.nhom09.backend.common.identity.auth.dto.request.RegisterRequest;
 import com.nhom09.backend.common.identity.auth.dto.response.AccountResponse;
-import com.nhom09.backend.common.identity.auth.dto.response.AuthResponse;
-import com.nhom09.backend.common.identity.security.jwt.JwtService;
+import com.nhom09.backend.common.identity.auth.dto.response.LoginResponse;
+import com.nhom09.backend.common.identity.auth.dto.response.RegisterResponse;
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
+import com.nhom09.backend.common.identity.security.userdetails.AccountUserDetailsService;
 import com.nhom09.backend.common.identity.user.model.Account;
 import com.nhom09.backend.common.identity.user.model.enums.Role;
 import com.nhom09.backend.common.identity.user.repository.AccountRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import com.nhom09.backend.common.identity.user.repository.NguoiDanRepository;
+import com.nhom09.backend.common.identity.user.repository.NguoiDungRepository;
+import com.nhom09.backend.common.identity.user.repository.SoSucKhoeRepository;
+import com.nhom09.backend.common.model.entity.NguoiDan;
+import com.nhom09.backend.common.model.entity.NguoiDung;
+import com.nhom09.backend.common.model.entity.SoSucKhoe;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class AuthService {
     private final AccountRepository accountRepository;
+    private final NguoiDungRepository nguoiDungRepository;
+    private final NguoiDanRepository nguoiDanRepository;
+    private final SoSucKhoeRepository soSucKhoeRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
     public AuthService(
             AccountRepository accountRepository,
+            NguoiDungRepository nguoiDungRepository,
+            NguoiDanRepository nguoiDanRepository,
+            SoSucKhoeRepository soSucKhoeRepository,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager,
             JwtService jwtService
     ) {
         this.accountRepository = accountRepository;
+        this.nguoiDungRepository = nguoiDungRepository;
+        this.nguoiDanRepository = nguoiDanRepository;
+        this.soSucKhoeRepository = soSucKhoeRepository;
         this.passwordEncoder = passwordEncoder;
-        this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
     }
 
     @Transactional
-    public AccountResponse registerCitizen(RegisterRequest request) {
-        String identifier = normalizeIdentifier(request.identifier());
+    public RegisterResponse registerCitizen(RegisterRequest request) {
+        String cccd = request.cccd().trim();
+        String phone = AccountUserDetailsService.toLocalPhone(request.phoneNumber());
+        String fullName = request.fullName().trim();
+        String address = request.diaChiThuongTru().trim();
+
         validateBcryptPassword(request.password());
-        if (accountRepository.existsByIdentifier(identifier)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifier is already registered");
+
+        if (accountRepository.existsByIdentifier(cccd) || nguoiDanRepository.existsByCccd(cccd)) {
+            throw new IllegalArgumentException("CCCD đã được đăng ký tài khoản");
+        }
+        if (nguoiDungRepository.existsBySoDienThoai(phone)
+                || nguoiDungRepository.existsBySoDienThoai(AccountUserDetailsService.toIntlPhone(phone))
+                || accountRepository.existsByIdentifier(phone)) {
+            throw new IllegalArgumentException("Số điện thoại đã được sử dụng");
         }
 
         Account account = new Account(
-                identifier,
-                request.fullName().trim(),
+                cccd,
+                fullName,
                 passwordEncoder.encode(request.password()),
                 Role.NGUOI_DAN
         );
-        return AccountResponse.from(accountRepository.save(account));
+        NguoiDung nguoiDung = account.getNguoiDung();
+        nguoiDung.setNgaySinh(request.ngaySinh());
+        nguoiDung.setGioiTinh(request.gioiTinh());
+        nguoiDung.setSoDienThoai(phone);
+
+        Account savedAccount = accountRepository.save(account);
+        UUID nguoiDungId = savedAccount.getNguoiDung().getIdNguoiDung();
+
+        NguoiDan nguoiDan = new NguoiDan();
+        nguoiDan.setIdNguoiDung(nguoiDungId);
+        nguoiDan.setCccd(cccd);
+        nguoiDan.setDiaChiThuongTru(address);
+        nguoiDanRepository.save(nguoiDan);
+
+        String healthRecordCode = "SSK-" + cccd;
+        OffsetDateTime now = OffsetDateTime.now();
+        SoSucKhoe soSucKhoe = new SoSucKhoe();
+        soSucKhoe.setMaSo(healthRecordCode);
+        soSucKhoe.setNgayKhoiTao(now);
+        soSucKhoe.setNgayCapNhat(now);
+        soSucKhoe.setIdNguoiDan(nguoiDungId);
+        soSucKhoeRepository.save(soSucKhoe);
+
+        return new RegisterResponse(
+                savedAccount.getId(),
+                cccd,
+                fullName,
+                phone,
+                healthRecordCode,
+                savedAccount.getRole()
+        );
     }
 
-    public AuthResponse login(LoginRequest request) {
-        String identifier = normalizeIdentifier(request.identifier());
-        try {
-            var authentication = authenticationManager.authenticate(
-                    UsernamePasswordAuthenticationToken.unauthenticated(identifier, request.password()));
-            AccountPrincipal principal = (AccountPrincipal) authentication.getPrincipal();
-            return new AuthResponse(
-                    jwtService.createAccessToken(principal),
-                    "Bearer",
-                    jwtService.getExpirationSeconds(),
-                    AccountResponse.from(principal)
-            );
-        } catch (AuthenticationException exception) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid identifier or password");
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        String raw = request.identifier().trim();
+        String normalized = raw.toLowerCase(Locale.ROOT);
+        String phone = AccountUserDetailsService.toLocalPhone(raw);
+        String altPhone = AccountUserDetailsService.toIntlPhone(phone);
+
+        Account account = accountRepository.findByLoginIdentifier(normalized, phone, altPhone)
+                .filter(a -> passwordEncoder.matches(request.password(), a.getPasswordHash()))
+                .orElseThrow(() -> new BadCredentialsException("Sai tài khoản hoặc mật khẩu"));
+
+        if (!account.isActive()) {
+            throw new LockedException("Tài khoản đã bị khóa. Vui lòng liên hệ quản lý.");
         }
+
+        String token = jwtService.generateToken(account.getIdentifier());
+        CitizenMeta meta = resolveCitizenMeta(account);
+
+        return new LoginResponse(
+                token,
+                "Bearer",
+                jwtService.getExpirationSeconds(),
+                account.getId(),
+                account.getIdentifier(),
+                account.getFullName(),
+                account.getNguoiDung() != null ? account.getNguoiDung().getSoDienThoai() : null,
+                meta.cccd(),
+                meta.healthRecordCode(),
+                account.getRole()
+        );
     }
 
-    private static String normalizeIdentifier(String identifier) {
-        return identifier.trim().toLowerCase(Locale.ROOT);
+    @Transactional(readOnly = true)
+    public AccountResponse getCurrentAccount(AccountPrincipal principal) {
+        Account account = accountRepository.findById(principal.getAccountId())
+                .orElseThrow(() -> new BadCredentialsException("Không tìm thấy tài khoản"));
+        CitizenMeta meta = resolveCitizenMeta(account);
+
+        return new AccountResponse(
+                account.getId(),
+                account.getIdentifier(),
+                account.getFullName(),
+                account.getNguoiDung() != null ? account.getNguoiDung().getSoDienThoai() : null,
+                meta.cccd(),
+                meta.healthRecordCode(),
+                account.getRole()
+        );
+    }
+
+    @Transactional
+    public void changePassword(AccountPrincipal principal, ChangePasswordRequest request) {
+        Account account = accountRepository.findById(principal.getAccountId())
+                .orElseThrow(() -> new BadCredentialsException("Không tìm thấy tài khoản"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), account.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
+        }
+        validateBcryptPassword(request.newPassword());
+        if (passwordEncoder.matches(request.newPassword(), account.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
+        }
+
+        account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        accountRepository.save(account);
+    }
+
+    @Transactional
+    public void resetPasswordForDevelopment(String identifier, String newPassword) {
+        String normalized = identifier.trim().toLowerCase(Locale.ROOT);
+        String phone = AccountUserDetailsService.toLocalPhone(identifier);
+        String altPhone = AccountUserDetailsService.toIntlPhone(phone);
+
+        validateBcryptPassword(newPassword);
+        Account account = accountRepository.findByLoginIdentifier(normalized, phone, altPhone)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản tương ứng"));
+
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        accountRepository.save(account);
+    }
+
+    private CitizenMeta resolveCitizenMeta(Account account) {
+        if (account.getRole() != Role.NGUOI_DAN || account.getNguoiDung() == null) {
+            return new CitizenMeta(null, null);
+        }
+        UUID nguoiDungId = account.getNguoiDung().getIdNguoiDung();
+        String cccd = nguoiDanRepository.findById(nguoiDungId)
+                .map(NguoiDan::getCccd)
+                .orElse(null);
+        String healthRecordCode = soSucKhoeRepository.findByIdNguoiDan(nguoiDungId)
+                .map(SoSucKhoe::getMaSo)
+                .orElse(null);
+        return new CitizenMeta(cccd, healthRecordCode);
     }
 
     public static void validateBcryptPassword(String password) {
         int bytes = password.getBytes(StandardCharsets.UTF_8).length;
         if (bytes < 8 || bytes > 72) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Password must be between 8 and 72 UTF-8 bytes for BCrypt"
-            );
+            throw new IllegalArgumentException("Mật khẩu phải từ 8 đến 72 ký tự");
         }
+    }
+
+    private record CitizenMeta(String cccd, String healthRecordCode) {
     }
 }
