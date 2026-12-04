@@ -25,6 +25,9 @@ public class GoiKham {
     @Column(name = "\"gioiTinhApDung\"", nullable = true)
     private String gioiTinhApDung;
 
+    @Column(name = "\"nhomDoiTuongApDung\"", length = 500)
+    private String nhomDoiTuongApDung;
+
     @Column(name = "\"chuKy\"", nullable = true)
     private Integer chuKy;
 

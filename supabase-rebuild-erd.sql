@@ -116,6 +116,7 @@ CREATE TABLE public."GOIKHAM" (
     "tenGoi" VARCHAR(150) NOT NULL,
     "doTuoiApDung" VARCHAR(100),
     "gioiTinhApDung" VARCHAR(30),
+    "nhomDoiTuongApDung" VARCHAR(500),
     "chuKy" INTEGER,
     "dinhMucChiTra" NUMERIC(12,2),
     "trangThai" VARCHAR(30) NOT NULL
