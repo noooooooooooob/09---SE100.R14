@@ -6,6 +6,7 @@ import CitizenDashboardPage from "../modules/citizen/pages/CitizenDashboardPage"
 import CitizenLayout from "../modules/citizen/CitizenLayout";
 import PackageCatalogPage from "../modules/citizen/pages/PackageCatalogPage";
 import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
+import CitizenProfilePage from "../modules/citizen/pages/CitizenProfilePage";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
@@ -64,6 +65,7 @@ export default function AppRoutes() {
       <Route element={<RoleRoute allowedRoles={["NGUOI_DAN"]} />}>
         <Route element={<CitizenLayout />}>
           <Route path="/citizen/dashboard" element={<CitizenDashboardPage />} />
+          <Route path="/citizen/profile" element={<CitizenProfilePage />} />
           <Route path="/citizen/packages" element={<PackageCatalogPage />} />
           <Route path="/citizen/packages/:code" element={<PackageDetailPage />} />
         </Route>
