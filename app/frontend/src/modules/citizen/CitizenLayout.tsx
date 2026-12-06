@@ -10,8 +10,11 @@ export default function CitizenLayout() {
     <a className="citizen-skip" href="#citizen-main">Đến nội dung chính</a>
     <header className="citizen-header">
       <Link to="/citizen/dashboard" className="citizen-brand"><HeartPulse size={24} aria-hidden="true" /><span>SỔ SỨC KHỎE</span></Link>
-      <div className="citizen-account"><span className="citizen-avatar" aria-hidden="true">{initials}</span>
-        <span className="citizen-account-name">{user?.fullName}<small>Người dân</small></span>
+      <div className="citizen-account">
+        <Link to="/citizen/profile" className="citizen-account-profile" aria-label="Mở hồ sơ cá nhân">
+          <span className="citizen-avatar" aria-hidden="true">{initials}</span>
+          <span className="citizen-account-name">{user?.fullName}<small>Người dân</small></span>
+        </Link>
         <button onClick={logout} type="button" className="citizen-icon-button" aria-label="Đăng xuất" title="Đăng xuất"><LogOut size={19} /></button>
       </div>
     </header>

@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface NguoiDungRepository extends JpaRepository<NguoiDung, UUID> {
     boolean existsBySoDienThoai(String soDienThoai);
+    boolean existsBySoDienThoaiAndIdNguoiDungNot(String soDienThoai, UUID idNguoiDung);
 }
