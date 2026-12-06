@@ -362,3 +362,7 @@
     background: #fff;
     color: var(--catalog-ink, #193158);
 }
+.appt-header-actions { display: flex; align-items: center; gap: 12px; }
+.appt-book-link { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px; border-radius: 8px; background: #2463eb; color: #fff !important; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.appt-book-link:hover { background: #1c55cf; }
+@media (max-width: 560px) { .appt-header-actions { align-items: flex-end; flex-direction: column-reverse; gap: 8px; } .appt-book-link { min-height: 34px; padding: 0 11px; font-size: 11px; } }

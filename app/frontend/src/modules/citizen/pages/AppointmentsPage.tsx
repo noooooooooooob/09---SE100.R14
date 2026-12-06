@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { Appointment, AppointmentStatus } from "../../../types/appointment";
 import "./AppointmentsPage.css";
 
@@ -175,9 +176,9 @@ export default function AppointmentsPage() {
           <h1>Lịch hẹn khám</h1>
           <p>Theo dõi và thay đổi lịch trước thời điểm khám tối thiểu 24 giờ.</p>
         </div>
-        <span className="appt-count-badge">
+        <div className="appt-header-actions"><span className="appt-count-badge">
           SẮP TỚI: {String(upcomingCount).padStart(2, "0")}
-        </span>
+        </span><Link className="appt-book-link" to="/citizen/appointments/new">Đặt lịch khám</Link></div>
       </div>
 
       {/* Thanh chuyển Tab */}

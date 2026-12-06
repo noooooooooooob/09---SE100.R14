@@ -51,7 +51,7 @@ export default function PackageDetailPage() {
       </aside>
     </div>
     <div className="catalog-detail-actions"><Link className="catalog-button" to={back}><ArrowLeft size={15} />Quay lại danh mục</Link>
-      <div className="catalog-booking"><span id="booking-availability">Chức năng đặt lịch hiện chưa khả dụng.</span><button className="catalog-button catalog-button-primary" disabled aria-describedby="booking-availability">Đăng ký gói này<ArrowRight size={16} /></button></div>
+      <div className="catalog-booking"><span id="booking-availability">Tiếp tục để chọn trạm y tế và khung giờ.</span><Link className="catalog-button catalog-button-primary" to={`/citizen/appointments/new?packageCode=${encodeURIComponent(item.code)}`} aria-describedby="booking-availability">Đăng ký gói này<ArrowRight size={16} /></Link></div>
     </div>
   </section>;
 }
