@@ -17,11 +17,13 @@ import AppointmentsPage from "../modules/citizen/pages/AppointmentsPage";
 import type { Role } from "../types/auth";
 import { isTokenExpiredOrMalformed, isValidRole } from "../utils/authStorage";
 import RoleRoute from "./RoleRoute";
+import ManagerLayout from "../components/layout/ManagerLayout";
+import DoctorAccountsPage from '../modules/manager/pages/DoctorAccountsPage';
 
 const DEFAULT_ROUTES: Record<Role, string> = {
   NGUOI_DAN: "/citizen/dashboard",
   BAC_SI: "/doctor/reception",
-  QUAN_LY: "/manager/dashboard",
+  QUAN_LY: "/manager/doctor-accounts",
 };
 
 function HomeRedirect() {
@@ -84,6 +86,9 @@ export default function AppRoutes() {
       <Route element={<RoleRoute allowedRoles={["QUAN_LY"]} />}>
         <Route element={<RoleLayout panelTitle="Quản lý" />}>
           <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
+        </Route>
+        <Route element={<ManagerLayout />}>
+          <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
         </Route>
       </Route>
 
