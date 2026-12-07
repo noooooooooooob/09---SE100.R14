@@ -4,6 +4,8 @@
 .citizen-shell :is(a, button, input, select, summary):focus-visible { outline: 3px solid #84adff; outline-offset: 3px; }
 .citizen-header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 0 28px; border-bottom: 1px solid var(--catalog-line); }
 .citizen-brand, .citizen-account { display: flex; align-items: center; gap: 12px; }
+.citizen-account-profile { display: flex; align-items: center; gap: 12px; border-radius: 10px; color: inherit; }
+.citizen-account-profile:hover { color: var(--catalog-blue); }
 .citizen-brand { font-weight: 800; font-size: 17px; letter-spacing: -.3px; }
 .citizen-brand svg { color: var(--catalog-blue); }
 .citizen-account { font-size: 12px; }

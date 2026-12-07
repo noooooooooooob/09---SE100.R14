@@ -12,8 +12,9 @@ import java.util.UUID;
 
 public interface NguoiDungRepository extends JpaRepository<NguoiDung, UUID> {
     boolean existsBySoDienThoai(String soDienThoai);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select n from NguoiDung n where n.idNguoiDung = :id")
     Optional<NguoiDung> findByIdForUpdate(@Param("id") UUID id);
+
+    boolean existsBySoDienThoaiAndIdNguoiDungNot(String soDienThoai, UUID idNguoiDung);
 }
