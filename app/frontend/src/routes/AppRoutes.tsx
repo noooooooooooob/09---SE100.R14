@@ -9,6 +9,11 @@ import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
 import CitizenProfilePage from "../modules/citizen/pages/CitizenProfilePage";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
+import ReviewManagementPage from "../modules/manager/pages/ReviewManagementPage";
+import SettlementApprovalPage from "../modules/manager/pages/SettlementApprovalPage";
+import RiskListPage from "../modules/manager/pages/RiskListPage";
+import StatisticsReportsPage from "../modules/manager/pages/StatisticsReportsPage";
+import ManagerPasswordPage from "../modules/manager/pages/ManagerPasswordPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
@@ -89,6 +94,11 @@ export default function AppRoutes() {
         </Route>
         <Route element={<ManagerLayout />}>
           <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
+          <Route path="/manager/medical-records" element={<ReviewManagementPage />} />
+          <Route path="/manager/billing" element={<SettlementApprovalPage />} />
+          <Route path="/manager/risk-list" element={<RiskListPage />} />
+          <Route path="/manager/reports" element={<StatisticsReportsPage />} />
+          <Route path="/manager/change-password" element={<ManagerPasswordPage />} />
         </Route>
       </Route>
 
