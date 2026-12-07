@@ -9,6 +9,12 @@ import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
 import CitizenProfilePage from "../modules/citizen/pages/CitizenProfilePage";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
+import ManagerLayout from "../modules/manager/ManagerLayout";
+import ReviewManagementPage from "../modules/manager/pages/ReviewManagementPage";
+import SettlementApprovalPage from "../modules/manager/pages/SettlementApprovalPage";
+import RiskListPage from "../modules/manager/pages/RiskListPage";
+import StatisticsReportsPage from "../modules/manager/pages/StatisticsReportsPage";
+import ManagerPasswordPage from "../modules/manager/pages/ManagerPasswordPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
@@ -84,8 +90,13 @@ export default function AppRoutes() {
 
       {/* MANAGER AREA (A3) */}
       <Route element={<RoleRoute allowedRoles={["QUAN_LY"]} />}>
-        <Route element={<RoleLayout panelTitle="Quản lý" />}>
+        <Route element={<ManagerLayout />}>
           <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
+          <Route path="/manager/review" element={<ReviewManagementPage />} />
+          <Route path="/manager/settlements" element={<SettlementApprovalPage />} />
+          <Route path="/manager/risks" element={<RiskListPage />} />
+          <Route path="/manager/reports" element={<StatisticsReportsPage />} />
+          <Route path="/manager/password" element={<ManagerPasswordPage />} />
         </Route>
       </Route>
 
