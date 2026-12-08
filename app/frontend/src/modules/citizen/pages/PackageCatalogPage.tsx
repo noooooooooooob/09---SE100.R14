@@ -59,7 +59,7 @@ export default function PackageCatalogPage() {
           <Link className="catalog-button" to={`/citizen/packages/${encodeURIComponent(item.code)}${detailSearch}`} aria-label={`Xem chi tiết ${item.name || item.code}`}>Xem chi tiết</Link>
         </div>
       </article>)}</div>}
-      <p className="catalog-footnote">* Quyền lợi miễn phí sẽ được xác minh theo năm dương lịch khi đăng ký. Mức chi trả hiển thị là tham khảo.</p>
+      <p className="catalog-footnote">* Hệ thống kiểm tra lượt đăng ký sàng lọc theo năm dương lịch. Đối soát quyền lợi BHYT cần Gateway S1 và hiện chưa được cấu hình. Mức chi trả hiển thị là tham khảo.</p>
     </>}
   </section>;
 }

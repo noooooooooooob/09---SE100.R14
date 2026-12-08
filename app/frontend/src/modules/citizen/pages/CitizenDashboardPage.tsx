@@ -174,14 +174,7 @@ export default function CitizenDashboardPage() {
                 : "Sổ sức khỏe chưa có dữ liệu cập nhật"}
             </p>
           </div>
-          <button
-            className="citizen-dashboard-button"
-            type="button"
-            disabled
-            title="Chức năng Sổ sức khỏe đang được phát triển"
-          >
-            Mở Sổ sức khỏe
-          </button>
+          <Link className="citizen-dashboard-button" to="/citizen/health-record">Mở Sổ sức khỏe</Link>
         </article>
       </div>
 

@@ -14,6 +14,9 @@ import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import UnauthorizedPage from "../pages/system/UnauthorizedPage";
 import AppointmentsPage from "../modules/citizen/pages/AppointmentsPage";
+import CitizenHealthRecordPage from "../modules/citizen/pages/CitizenHealthRecordPage";
+import CitizenSharePage from "../modules/citizen/pages/CitizenSharePage";
+import CitizenBookingPage from "../modules/citizen/pages/CitizenBookingPage";
 import type { Role } from "../types/auth";
 import { isTokenExpiredOrMalformed, isValidRole } from "../utils/authStorage";
 import RoleRoute from "./RoleRoute";
@@ -70,6 +73,9 @@ export default function AppRoutes() {
           <Route path="/citizen/packages" element={<PackageCatalogPage />} />
           <Route path="/citizen/packages/:code" element={<PackageDetailPage />} />
           <Route path="/citizen/appointments" element={<AppointmentsPage />} />
+          <Route path="/citizen/book-appointment" element={<CitizenBookingPage />} />
+          <Route path="/citizen/health-record" element={<CitizenHealthRecordPage />} />
+          <Route path="/citizen/share" element={<CitizenSharePage />} />
         </Route>
       </Route>
 

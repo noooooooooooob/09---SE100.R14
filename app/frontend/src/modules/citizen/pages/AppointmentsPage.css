@@ -362,3 +362,4 @@
     background: #fff;
     color: var(--catalog-ink, #193158);
 }
+.appt-item{width:100%;font:inherit;text-align:left;color:inherit;background:#fff;border:1px solid #e0e9f5;cursor:pointer}.appt-error{color:#b42318;background:#fff4f2;padding:12px;border-radius:9px}.appt-error button{margin-left:8px;background:transparent;border:0;text-decoration:underline;color:inherit;cursor:pointer}.appt-empty a{display:inline-flex;align-items:center;gap:7px;color:#2463eb;font-weight:700}

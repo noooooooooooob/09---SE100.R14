@@ -22,9 +22,10 @@ export default function CitizenLayout() {
       <nav>
         <NavLink to="/citizen/dashboard"><Home size={18} />Tổng quan</NavLink>
         <NavLink to="/citizen/packages"><ClipboardList size={18} />Gói khám</NavLink>
-        <NavLink to="/citizen/appointments"><CalendarDays size={18} />Lịch hẹn</NavLink>
-        <button disabled title="Chức năng đang được phát triển"><Heart size={18} />Sổ sức khỏe</button>
-        <button disabled title="Chức năng đang được phát triển"><Share2 size={18} />Chia sẻ hồ sơ</button>
+        <NavLink to="/citizen/book-appointment"><CalendarDays size={18} />Đặt lịch khám</NavLink>
+        <NavLink to="/citizen/appointments"><CalendarDays size={18} />Lịch hẹn của tôi</NavLink>
+        <NavLink to="/citizen/health-record"><Heart size={18} />Sổ sức khỏe</NavLink>
+        <NavLink to="/citizen/share"><Share2 size={18} />Chia sẻ hồ sơ</NavLink>
       </nav>
       <div className="citizen-support"><span>Hỗ trợ</span>
         <details><summary><HelpCircle size={18} />Trung tâm trợ giúp</summary><p>Liên hệ trạm y tế để được hỗ trợ thông tin hồ sơ và quyền lợi khám sàng lọc.</p></details>

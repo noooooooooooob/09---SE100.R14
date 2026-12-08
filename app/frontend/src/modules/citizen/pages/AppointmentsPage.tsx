@@ -1,402 +1,120 @@
-import React, { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import { CalendarPlus, RefreshCw } from "lucide-react";
+import axiosClient from "../../../services/api/axiosClient";
 import type { Appointment, AppointmentStatus } from "../../../types/appointment";
+import type { AppointmentOptions } from "../booking/booking";
 import "./AppointmentsPage.css";
 
-// 5 khung giờ khám chuẩn theo đặc tả UC05 (mục 4.5)
-const TIME_SLOTS = [
-  { label: "07:30 – 09:00", start: "07:30", remainingQuota: 12 },
-  { label: "09:00 – 10:30", start: "09:00", remainingQuota: 8 },
-  { label: "10:30 – 11:30", start: "10:30", remainingQuota: 5 },
-  { label: "13:30 – 15:00", start: "13:30", remainingQuota: 15 },
-  { label: "15:00 – 16:30", start: "15:00", remainingQuota: 0 }, // Hết chỉ tiêu
-];
-
-const HEALTH_STATIONS = [
-  {
-    id: "TYT-BN",
-    name: "Trạm Y tế phường Bến Nghé",
-    address: "12 Nguyễn Huệ, phường Bến Nghé",
-  },
-  {
-    id: "TYT-DK",
-    name: "Trạm Y tế phường Đa Kao",
-    address: "45 Nguyễn Đình Chiểu, phường Đa Kao",
-  },
-];
-
-const MOCK_APPOINTMENTS: Appointment[] = [
-  {
-    id: "1",
-    code: "DK-2026-0418",
-    qrCodeValue: "QR-DK-2026-0418-V1",
-    packageCode: "GOI-TQ-01",
-    packageName: "Gói khám sức khỏe tổng quát",
-    date: "15/12/2026",
-    timeSlot: "09:00 – 10:30",
-    startTimeShort: "09:00",
-    stationId: "TYT-BN",
-    locationName: "Trạm Y tế phường Bến Nghé",
-    address: "12 Nguyễn Huệ, phường Bến Nghé",
-    status: "CONFIRMED",
-    hoursRemaining: 34,
-  },
-  {
-    id: "2",
-    code: "DK-2026-0391",
-    qrCodeValue: "QR-DK-2026-0391-V1",
-    packageCode: "GOI-TM-02",
-    packageName: "Tầm soát tim mạch",
-    date: "08/12/2026",
-    timeSlot: "07:30 – 09:00",
-    startTimeShort: "07:30",
-    stationId: "TYT-BN",
-    locationName: "Trạm Y tế phường Bến Nghé",
-    address: "12 Nguyễn Huệ, phường Bến Nghé",
-    status: "PENDING",
-    hoursRemaining: 18, // Dưới 24h -> Hệ thống tự khóa nút Đổi/Hủy theo BR-04
-  },
-];
-
 type TabType = "UPCOMING" | "COMPLETED" | "CANCELLED";
+function getMessage(error: unknown) {
+  return axios.isAxiosError(error) && typeof error.response?.data?.message === "string"
+    ? error.response.data.message : "Không thể thực hiện thao tác. Vui lòng thử lại.";
+}
+function tomorrow() {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
 
 export default function AppointmentsPage() {
-  const [appointments, setAppointments] = useState<Appointment[]>(MOCK_APPOINTMENTS);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>("UPCOMING");
-  const [selectedId, setSelectedId] = useState<string>("1");
-
-  // State cho Modal Dời lịch (UC06 - Luồng thay thế 4a)
+  const [selectedId, setSelectedId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [busyCode, setBusyCode] = useState("");
   const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
-  const [newStationId, setNewStationId] = useState<string>("TYT-BN");
-  const [newDate, setNewDate] = useState<string>("2026-12-20");
-  const [newSlot, setNewSlot] = useState<string>("09:00 – 10:30");
+  const [options, setOptions] = useState<AppointmentOptions | null>(null);
+  const [clinicId, setClinicId] = useState("");
+  const [newDate, setNewDate] = useState(tomorrow());
+  const [newShiftId, setNewShiftId] = useState("");
+  const [actionError, setActionError] = useState("");
+  const refresh = () => setAttempt(value => value + 1);
 
-  const filteredAppointments = useMemo(() => {
-    return appointments.filter((item) => {
-      if (activeTab === "UPCOMING") {
-        return item.status === "CONFIRMED" || item.status === "PENDING";
-      }
-      if (activeTab === "COMPLETED") return item.status === "COMPLETED";
-      return item.status === "CANCELLED";
-    });
-  }, [appointments, activeTab]);
+  useEffect(() => {
+    const controller = new AbortController(); setLoading(true); setError("");
+    axiosClient.get<Appointment[]>("/api/v1/citizen/appointments", { signal: controller.signal })
+      .then(response => { if (!controller.signal.aborted) { setAppointments(response.data); setSelectedId(current => response.data.some(item => item.id === current) ? current : response.data[0]?.id ?? ""); } })
+      .catch(cause => { if (!controller.signal.aborted) setError(getMessage(cause)); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [attempt]);
 
-  const selectedAppointment = useMemo(() => {
-    return (
-      filteredAppointments.find((item) => item.id === selectedId) ||
-      filteredAppointments[0] ||
-      null
-    );
-  }, [filteredAppointments, selectedId]);
-
-  const upcomingCount = appointments.filter(
-    (a) => a.status === "CONFIRMED" || a.status === "PENDING"
-  ).length;
-
-  // UC06: Hủy lịch hẹn
-  const handleCancelAppointment = (appt: Appointment) => {
-    if (appt.hoursRemaining < 24) {
-      alert("Không thể hủy lịch khi thời gian còn lại dưới 24 giờ trước giờ hẹn (BR-04).");
-      return;
-    }
-    const confirmed = window.confirm(
-      `Xác nhận hủy phiếu hẹn ${appt.code}?\nMã QR hẹn khám sẽ bị vô hiệu hóa và hoàn trả chỉ tiêu cho trạm y tế.`
-    );
-    if (!confirmed) return;
-
-    setAppointments((prev) =>
-      prev.map((item) =>
-        item.id === appt.id ? { ...item, status: "CANCELLED" } : item
-      )
-    );
-  };
-
-  // Mở modal dời lịch
-  const openRescheduleModal = (appt: Appointment) => {
-    if (appt.hoursRemaining < 24) {
-      alert("Không thể dời lịch khi thời gian còn lại dưới 24 giờ trước giờ hẹn (BR-04).");
-      return;
-    }
-    setRescheduleTarget(appt);
-    setNewStationId(appt.stationId);
-    setNewSlot(appt.timeSlot);
-  };
-
-  // Xác nhận dời lịch & cấp lại mã QR mới
-  const handleConfirmReschedule = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
     if (!rescheduleTarget) return;
+    const controller = new AbortController(); setActionError("");
+    axiosClient.get<AppointmentOptions>("/api/v1/citizen/appointments/options", {
+      params: { packageCode: rescheduleTarget.packageCode, fromDate: newDate }, signal: controller.signal
+    }).then(response => {
+      if (!controller.signal.aborted) {
+        setOptions(response.data);
+        setClinicId(current => response.data.clinics.some(c => c.id === current) ? current : rescheduleTarget.stationId);
+      }
+    }).catch(cause => { if (!controller.signal.aborted) setActionError(getMessage(cause)); });
+    return () => controller.abort();
+  }, [rescheduleTarget, newDate]);
 
-    const station = HEALTH_STATIONS.find((s) => s.id === newStationId) || HEALTH_STATIONS[0];
-    const slotObj = TIME_SLOTS.find((s) => s.label === newSlot) || TIME_SLOTS[0];
-    const [yyyy, mm, dd] = newDate.split("-");
-    const formattedDate = `${dd}/${mm}/${yyyy}`;
-
-    setAppointments((prev) =>
-      prev.map((item) =>
-        item.id === rescheduleTarget.id
-          ? {
-              ...item,
-              stationId: station.id,
-              locationName: station.name,
-              address: station.address,
-              date: formattedDate,
-              timeSlot: slotObj.label,
-              startTimeShort: slotObj.start,
-              qrCodeValue: `${item.qrCodeValue.split("-V")[0]}-V${Date.now().toString().slice(-3)}`,
-              hoursRemaining: 72,
-            }
-          : item
-      )
-    );
-    setRescheduleTarget(null);
-    alert("Dời lịch thành công! Hệ thống đã cập nhật phiếu đăng ký và cấp lại mã QR mới.");
+  const filtered = useMemo(() => appointments.filter(item =>
+    activeTab === "UPCOMING" ? item.status === "CONFIRMED" || item.status === "PENDING"
+      : activeTab === "COMPLETED" ? item.status === "COMPLETED" : item.status === "CANCELLED"
+  ), [appointments, activeTab]);
+  const selected = filtered.find(item => item.id === selectedId) ?? filtered[0] ?? null;
+  const upcomingCount = appointments.filter(item => item.status === "CONFIRMED" || item.status === "PENDING").length;
+  const canModify = Boolean(selected && selected.hoursRemaining >= 24 && selected.status !== "COMPLETED");
+  const cancel = async (item: Appointment) => {
+    if (!window.confirm("Xác nhận hủy lịch " + item.code + "? Mã QR hẹn khám sẽ bị vô hiệu hóa.")) return;
+    setBusyCode(item.code); setError("");
+    try { await axiosClient.patch("/api/v1/citizen/appointments/" + encodeURIComponent(item.code) + "/cancel"); refresh(); }
+    catch (cause) { setError(getMessage(cause)); } finally { setBusyCode(""); }
   };
-
-  const renderStatusBadge = (status: AppointmentStatus) => {
-    switch (status) {
-      case "CONFIRMED":
-        return <span className="appt-badge confirmed">ĐÃ XÁC NHẬN</span>;
-      case "PENDING":
-        return <span className="appt-badge pending">CHỜ XÁC NHẬN</span>;
-      case "COMPLETED":
-        return <span className="appt-badge completed">ĐÃ KHÁM</span>;
-      case "CANCELLED":
-        return <span className="appt-badge cancelled">ĐÃ HỦY</span>;
-    }
+  const openReschedule = (item: Appointment) => {
+    setRescheduleTarget(item); setNewDate(tomorrow()); setClinicId(item.stationId);
+    setNewShiftId(""); setOptions(null); setActionError("");
   };
+  const availableShifts = options?.shifts.filter(item => item.clinicId === clinicId && item.date === newDate) ?? [];
+  useEffect(() => {
+    if (!availableShifts.some(item => item.id === newShiftId)) setNewShiftId(availableShifts[0]?.id ?? "");
+  }, [availableShifts, newShiftId]);
+  const confirmReschedule = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!rescheduleTarget || !newShiftId) return;
+    setBusyCode(rescheduleTarget.code); setActionError("");
+    try {
+      await axiosClient.patch("/api/v1/citizen/appointments/" + encodeURIComponent(rescheduleTarget.code) + "/reschedule", { newShiftId });
+      setRescheduleTarget(null); refresh();
+    } catch (cause) { setActionError(getMessage(cause)); } finally { setBusyCode(""); }
+  };
+  const statusLabel: Record<AppointmentStatus, string> = {
+    CONFIRMED: "ĐÃ XÁC NHẬN", PENDING: "CHỜ XÁC NHẬN", COMPLETED: "ĐÃ KHÁM", CANCELLED: "ĐÃ HỦY"
+  };
+  const badge = (status: AppointmentStatus) => <span className={"appt-badge " + status.toLowerCase()}>{statusLabel[status]}</span>;
+  if (loading) return <div className="appt-page"><p className="appt-empty">Đang tải lịch hẹn…</p></div>;
 
-  const canModify = selectedAppointment ? selectedAppointment.hoursRemaining >= 24 : false;
-
-  return (
-    <div className="appt-page">
-      {/* Header trang */}
-      <div className="appt-header">
-        <div>
-          <h1>Lịch hẹn khám</h1>
-          <p>Theo dõi và thay đổi lịch trước thời điểm khám tối thiểu 24 giờ.</p>
-        </div>
-        <span className="appt-count-badge">
-          SẮP TỚI: {String(upcomingCount).padStart(2, "0")}
-        </span>
-      </div>
-
-      {/* Thanh chuyển Tab */}
-      <div className="appt-tabs" role="tablist">
-        <button
-          type="button"
-          className={`appt-tab ${activeTab === "UPCOMING" ? "active" : ""}`}
-          onClick={() => setActiveTab("UPCOMING")}
-        >
-          Sắp tới
-        </button>
-        <button
-          type="button"
-          className={`appt-tab ${activeTab === "COMPLETED" ? "active" : ""}`}
-          onClick={() => setActiveTab("COMPLETED")}
-        >
-          Đã hoàn thành
-        </button>
-        <button
-          type="button"
-          className={`appt-tab ${activeTab === "CANCELLED" ? "active" : ""}`}
-          onClick={() => setActiveTab("CANCELLED")}
-        >
-          Đã hủy
-        </button>
-      </div>
-
-      {/* Nội dung 2 cột */}
-      <div className="appt-grid">
-        {/* Cột trái: Danh sách lịch hẹn */}
-        <section className="appt-card">
-          <h2 className="appt-card-title">Danh sách phiếu đăng ký</h2>
-
-          {filteredAppointments.length === 0 ? (
-            <p className="appt-empty">Không có lịch hẹn nào trong mục này.</p>
-          ) : (
-            <div className="appt-list">
-              {filteredAppointments.map((item) => {
-                const isSelected = selectedAppointment?.id === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    className={`appt-item ${isSelected ? "selected" : ""}`}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    {renderStatusBadge(item.status)}
-                    <h3>{item.packageName}</h3>
-                    <p className="appt-item-meta">
-                      {item.code} · {item.date}, {item.startTimeShort}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {selectedAppointment && activeTab === "UPCOMING" && (
-            <div className="appt-list-footer">
-              <p className="appt-note">
-                Không tạo lịch mới khi đang có lịch sàng lọc còn hiệu lực (BR-02).
-              </p>
-              <p className="appt-selected-code">
-                Lịch được chọn: {selectedAppointment.code}
-              </p>
-              <div className="appt-actions">
-                <button
-                  type="button"
-                  className="appt-btn-outline"
-                  disabled={!canModify}
-                  onClick={() => openRescheduleModal(selectedAppointment)}
-                >
-                  Đổi lịch
-                </button>
-                <button
-                  type="button"
-                  className="appt-btn-outline appt-btn-danger"
-                  disabled={!canModify}
-                  onClick={() => handleCancelAppointment(selectedAppointment)}
-                >
-                  Hủy lịch
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Cột phải: Chi tiết lịch hẹn & Mã QR tiếp nhận */}
-        <section className="appt-card">
-          <h2 className="appt-card-title">Chi tiết lịch hẹn</h2>
-
-          {selectedAppointment ? (
-            <div>
-              <h3 className="appt-detail-name">{selectedAppointment.packageName}</h3>
-              {renderStatusBadge(selectedAppointment.status)}
-
-              <div className="appt-detail-info">
-                <div>
-                  <strong>
-                    {selectedAppointment.date} · {selectedAppointment.timeSlot}
-                  </strong>
-                </div>
-                <div>{selectedAppointment.locationName}</div>
-                <div>{selectedAppointment.address}</div>
-                <div>Mã hẹn: {selectedAppointment.code}</div>
-                <div>
-                  Mã QR tiếp nhận:{" "}
-                  <strong className="appt-qr-code">{selectedAppointment.qrCodeValue}</strong>
-                </div>
-              </div>
-
-              {activeTab === "UPCOMING" && (
-                <>
-                  <div className={`appt-rule-box ${!canModify ? "locked" : ""}`}>
-                    <strong>
-                      {canModify ? "Có thể thay đổi lịch" : "Đã khóa thao tác đổi / hủy lịch"}
-                    </strong>
-                    <span>
-                      {canModify
-                        ? `Còn ${selectedAppointment.hoursRemaining} giờ đến giờ khám (tối thiểu 24 giờ).`
-                        : `Chỉ còn ${selectedAppointment.hoursRemaining} giờ đến giờ khám (quy định >= 24 giờ).`}
-                    </span>
-                  </div>
-
-                  <div className="appt-detail-actions">
-                    <button
-                      type="button"
-                      className="appt-btn-primary"
-                      disabled={!canModify}
-                      onClick={() => openRescheduleModal(selectedAppointment)}
-                    >
-                      Đổi lịch
-                    </button>
-                    <button
-                      type="button"
-                      className="appt-btn-outline appt-btn-danger"
-                      disabled={!canModify}
-                      onClick={() => handleCancelAppointment(selectedAppointment)}
-                    >
-                      Hủy lịch
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : (
-            <p className="appt-empty">Chọn một lịch hẹn để xem chi tiết.</p>
-          )}
-        </section>
-      </div>
-
-      {/* Modal Dời lịch khám (UC06) */}
-      {rescheduleTarget && (
-        <div className="appt-modal-backdrop" onClick={() => setRescheduleTarget(null)}>
-          <div className="appt-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Dời lịch khám ({rescheduleTarget.code})</h3>
-            <p className="appt-note">
-              Chọn trạm y tế, ngày khám và khung giờ còn chỉ tiêu. Mã QR cũ sẽ được cấp lại.
-            </p>
-
-            <form onSubmit={handleConfirmReschedule} className="appt-modal-form">
-              <label>
-                <span>Trạm y tế thực hiện</span>
-                <select
-                  value={newStationId}
-                  onChange={(e) => setNewStationId(e.target.value)}
-                >
-                  {HEALTH_STATIONS.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                <span>Ngày khám mới</span>
-                <input
-                  type="date"
-                  value={newDate}
-                  min="2026-12-06"
-                  onChange={(e) => setNewDate(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label>
-                <span>Khung giờ khám (UC05)</span>
-                <select value={newSlot} onChange={(e) => setNewSlot(e.target.value)}>
-                  {TIME_SLOTS.map((slot) => (
-                    <option
-                      key={slot.label}
-                      value={slot.label}
-                      disabled={slot.remainingQuota === 0}
-                    >
-                      {slot.label}{" "}
-                      {slot.remainingQuota === 0
-                        ? "(Đã đầy chỉ tiêu)"
-                        : `(Còn ${slot.remainingQuota} chỗ)`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="appt-detail-actions">
-                <button type="submit" className="appt-btn-primary">
-                  Xác nhận dời lịch
-                </button>
-                <button
-                  type="button"
-                  className="appt-btn-outline"
-                  onClick={() => setRescheduleTarget(null)}
-                >
-                  Đóng
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+  return <div className="appt-page">
+    <div className="appt-header"><div><h1>Lịch hẹn của tôi</h1><p>Theo dõi và thay đổi lịch trước giờ khám tối thiểu 24 giờ.</p></div><span className="appt-count-badge">SẮP TỚI: {String(upcomingCount).padStart(2, "0")}</span></div>
+    {error && <p className="appt-error" role="alert">{error} <button type="button" onClick={refresh}>Tải lại</button></p>}
+    <div className="appt-tabs" role="tablist">
+      <button type="button" className={"appt-tab " + (activeTab === "UPCOMING" ? "active" : "")} onClick={() => setActiveTab("UPCOMING")}>Sắp tới</button>
+      <button type="button" className={"appt-tab " + (activeTab === "COMPLETED" ? "active" : "")} onClick={() => setActiveTab("COMPLETED")}>Đã hoàn thành</button>
+      <button type="button" className={"appt-tab " + (activeTab === "CANCELLED" ? "active" : "")} onClick={() => setActiveTab("CANCELLED")}>Đã hủy</button>
     </div>
-  );
+    <div className="appt-grid">
+      <section className="appt-card"><h2 className="appt-card-title">Danh sách phiếu đăng ký</h2>
+        {filtered.length === 0 ? <div className="appt-empty"><p>Không có lịch hẹn nào trong mục này.</p>{activeTab === "UPCOMING" && <Link to="/citizen/book-appointment"><CalendarPlus size={16}/>Đặt lịch khám</Link>}</div>
+          : <div className="appt-list">{filtered.map(item => <button type="button" key={item.id} className={"appt-item " + (selected?.id === item.id ? "selected" : "")} onClick={() => setSelectedId(item.id)}>{badge(item.status)}<h3>{item.packageName}</h3><p className="appt-item-meta">{item.code} · {item.date}, {item.startTimeShort}</p></button>)}</div>}
+        {selected && activeTab === "UPCOMING" && <div className="appt-list-footer"><p className="appt-note">Không tạo lịch mới khi đang có lịch sàng lọc còn hiệu lực (BR-02).</p><p className="appt-selected-code">Lịch được chọn: {selected.code}</p><div className="appt-actions"><button type="button" className="appt-btn-outline" disabled={!canModify || busyCode === selected.code} onClick={() => openReschedule(selected)}><RefreshCw size={15}/>Đổi lịch</button><button type="button" className="appt-btn-outline appt-btn-danger" disabled={!canModify || busyCode === selected.code} onClick={() => cancel(selected)}>{busyCode === selected.code ? "Đang xử lý…" : "Hủy lịch"}</button></div></div>}
+      </section>
+      <section className="appt-card"><h2 className="appt-card-title">Chi tiết lịch hẹn</h2>
+        {selected ? <><h3 className="appt-detail-name">{selected.packageName}</h3>{badge(selected.status)}<div className="appt-detail-info"><div><strong>{selected.date} · {selected.timeSlot}</strong></div><div>{selected.locationName}</div><div>{selected.address || "Chưa có địa chỉ"}</div><div>Mã hẹn: {selected.code}</div><div>Mã QR tiếp nhận: <strong className="appt-qr-code">{selected.qrCodeValue}</strong></div></div>
+          {activeTab === "UPCOMING" && <><div className={"appt-rule-box " + (!canModify ? "locked" : "")}><strong>{canModify ? "Có thể đổi hoặc hủy lịch" : "Đã khóa thao tác đổi / hủy lịch"}</strong><span>{canModify ? "Còn " + selected.hoursRemaining + " giờ đến giờ khám." : "Chỉ còn " + selected.hoursRemaining + " giờ (cần tối thiểu 24 giờ)."}</span></div><div className="appt-detail-actions"><button type="button" className="appt-btn-primary" disabled={!canModify} onClick={() => openReschedule(selected)}>Đổi lịch</button><button type="button" className="appt-btn-outline appt-btn-danger" disabled={!canModify} onClick={() => cancel(selected)}>Hủy lịch</button></div></>}
+        </> : <div className="appt-empty"><p>Chọn lịch hẹn để xem chi tiết.</p></div>}
+      </section>
+    </div>
+    {rescheduleTarget && <div className="appt-modal-backdrop" onClick={() => setRescheduleTarget(null)}><div className="appt-modal" onClick={event => event.stopPropagation()}><h3>Dời lịch khám ({rescheduleTarget.code})</h3><p className="appt-note">Chọn ca khám còn chỉ tiêu. Lịch mới chỉ được lưu nếu hệ thống xác nhận còn chỗ.</p>
+      <form className="appt-modal-form" onSubmit={confirmReschedule}><label><span>Trạm y tế</span><select value={clinicId} onChange={event => setClinicId(event.target.value)}>{options?.clinics.map(clinic => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select></label><label><span>Ngày khám</span><input type="date" value={newDate} min={tomorrow()} onChange={event => setNewDate(event.target.value)} required/></label><label><span>Khung giờ còn chỗ</span><select value={newShiftId} onChange={event => setNewShiftId(event.target.value)} required>{availableShifts.map(shift => <option key={shift.id} value={shift.id}>{shift.startTime.slice(0, 5)} – {shift.endTime.slice(0, 5)} (còn {shift.remainingSeats} chỗ)</option>)}</select></label>{!availableShifts.length && <p className="appt-note">Không có ca trống theo lựa chọn này.</p>}{actionError && <p className="appt-error" role="alert">{actionError}</p>}<div className="appt-detail-actions"><button className="appt-btn-primary" type="submit" disabled={!newShiftId || Boolean(busyCode)}>{busyCode ? "Đang lưu…" : "Xác nhận dời lịch"}</button><button className="appt-btn-outline" type="button" onClick={() => setRescheduleTarget(null)}>Đóng</button></div></form>
+    </div></div>}
+  </div>;
 }
