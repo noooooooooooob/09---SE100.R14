@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -74,14 +75,7 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ca khám đã đầy chỉ tiêu (tối đa 50 lượt).");
         }
 
-        ChiTieuKham chiTieu = chiTieuKhamRepository.findByMaTram(caKham.getMaTram())
-                .stream()
-                .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Trạm y tế đã hết chỉ tiêu khám miễn phí."
-                ));
+        ChiTieuKham chiTieu = pickQuota(caKham, "Trạm y tế đã hết chỉ tiêu khám miễn phí trong thời gian đã chọn.");
 
         int currentQuotaUsed = chiTieu.getSoLuongDaDat() != null ? chiTieu.getSoLuongDaDat() : 0;
         chiTieu.setSoLuongDaDat(currentQuotaUsed + 1);
@@ -168,26 +162,7 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khung giờ mới đã đầy chỉ tiêu.");
         }
 
-        if (!oldShift.getMaTram().equals(newShift.getMaTram())) {
-            ChiTieuKham newChiTieu = chiTieuKhamRepository.findByMaTram(newShift.getMaTram())
-                    .stream()
-                    .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạm mới đã hết chỉ tiêu."));
-
-            if (phieu.getMaChiTieu() != null) {
-                chiTieuKhamRepository.findById(phieu.getMaChiTieu()).ifPresent(oldCt -> {
-                    int oldUsed = oldCt.getSoLuongDaDat() != null ? oldCt.getSoLuongDaDat() : 0;
-                    oldCt.setSoLuongDaDat(Math.max(0, oldUsed - 1));
-                    chiTieuKhamRepository.save(oldCt);
-                });
-            }
-
-            int newUsed = newChiTieu.getSoLuongDaDat() != null ? newChiTieu.getSoLuongDaDat() : 0;
-            newChiTieu.setSoLuongDaDat(newUsed + 1);
-            chiTieuKhamRepository.save(newChiTieu);
-            phieu.setMaChiTieu(newChiTieu.getMaChiTieu());
-        }
+        reassignQuotaIfNeeded(phieu, newShift);
 
         int oldShiftCount = oldShift.getSoLuotDaDat() != null ? oldShift.getSoLuotDaDat() : 0;
         oldShift.setSoLuotDaDat(Math.max(0, oldShiftCount - 1));
@@ -199,6 +174,52 @@ public class AppointmentService {
         phieu.setMaQRHenKham("QR-" + code + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
 
         return toResponse(phieuDangKyRepository.save(phieu));
+    }
+
+    private static int used(ChiTieuKham ct) {
+        return ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0;
+    }
+
+    private static int max(ChiTieuKham ct) {
+        return ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0;
+    }
+
+    /** Chỉ tiêu không có ngày (null) áp dụng mọi ngày; có ngày thì ngày khám phải nằm trong [từ ngày, đến ngày]. */
+    private static boolean coversDate(ChiTieuKham ct, LocalDate date) {
+        if (ct.getNgayBatDau() != null && (date == null || date.isBefore(ct.getNgayBatDau()))) return false;
+        if (ct.getNgayKetThuc() != null && (date == null || date.isAfter(ct.getNgayKetThuc()))) return false;
+        return true;
+    }
+
+    /** Chỉ tiêu còn chỗ của trạm trong ca khám, đúng khoảng ngày. */
+    private ChiTieuKham pickQuota(CaKham shift, String errorMessage) {
+        return chiTieuKhamRepository.findByMaTram(shift.getMaTram())
+                .stream()
+                .filter(ct -> coversDate(ct, shift.getNgayKham()))
+                .filter(ct -> used(ct) < max(ct))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, errorMessage));
+    }
+
+    /** Giữ chỉ tiêu hiện tại nếu vẫn đúng trạm và ngày mới còn trong khoảng; ngược lại chuyển sang chỉ tiêu khác còn chỗ. */
+    private void reassignQuotaIfNeeded(PhieuDangKy phieu, CaKham newShift) {
+        ChiTieuKham current = phieu.getMaChiTieu() != null
+                ? chiTieuKhamRepository.findById(phieu.getMaChiTieu()).orElse(null)
+                : null;
+        if (current != null
+                && current.getMaTram() != null
+                && current.getMaTram().equals(newShift.getMaTram())
+                && coversDate(current, newShift.getNgayKham())) {
+            return;
+        }
+        ChiTieuKham next = pickQuota(newShift, "Trạm mới đã hết chỉ tiêu trong thời gian đã chọn.");
+        if (current != null) {
+            current.setSoLuongDaDat(Math.max(0, used(current) - 1));
+            chiTieuKhamRepository.save(current);
+        }
+        next.setSoLuongDaDat(used(next) + 1);
+        chiTieuKhamRepository.save(next);
+        phieu.setMaChiTieu(next.getMaChiTieu());
     }
 
     private long calculateHoursRemaining(CaKham caKham) {
