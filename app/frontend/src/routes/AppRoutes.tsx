@@ -26,6 +26,7 @@ import ManagerLayout from "../components/layout/ManagerLayout";
 import DoctorAccountsPage from '../modules/manager/pages/DoctorAccountsPage';
 import ScreeningPackagesPage from "../modules/manager/pages/ScreeningPackagesPage";
 import ScreeningTargetsPage from "../modules/manager/pages/ExamQuotasPage";
+import ScheduleCoordinationPage from "../modules/manager/pages/ScheduleCoordinationPage";
 
 const DEFAULT_ROUTES: Record<Role, string> = {
   NGUOI_DAN: "/citizen/dashboard",
@@ -98,6 +99,7 @@ export default function AppRoutes() {
           <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
           <Route path="/manager/screening-packages" element={<ScreeningPackagesPage />} />
           <Route path="/manager/screening-targets" element={<ScreeningTargetsPage />} />
+          <Route path="/manager/appointments" element={<ScheduleCoordinationPage />} />
           <Route path="/manager/medical-records" element={<ReviewManagementPage />} />
           <Route path="/manager/billing" element={<SettlementApprovalPage />} />
           <Route path="/manager/risk-list" element={<RiskListPage />} />

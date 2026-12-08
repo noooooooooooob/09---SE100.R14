@@ -4,6 +4,7 @@ import com.nhom09.backend.common.model.entity.CaKham;
 import com.nhom09.backend.common.model.entity.ChiTieuKham;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.TramYTe;
+import com.nhom09.backend.common.scheduling.DoctorCapacityService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.CreateAppointmentRequest;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.RescheduleAppointmentRequest;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -31,8 +33,8 @@ public class AppointmentService {
     private final CaKhamRepository caKhamRepository;
     private final ChiTieuKhamRepository chiTieuKhamRepository;
     private final TramYTeRepository tramYTeRepository;
+    private final DoctorCapacityService capacity;
 
-    private static final int MAX_DAILY_CAPACITY = 50;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -40,12 +42,14 @@ public class AppointmentService {
             PhieuDangKyRepository phieuDangKyRepository,
             CaKhamRepository caKhamRepository,
             ChiTieuKhamRepository chiTieuKhamRepository,
-            TramYTeRepository tramYTeRepository
+            TramYTeRepository tramYTeRepository,
+            DoctorCapacityService capacity
     ) {
         this.phieuDangKyRepository = phieuDangKyRepository;
         this.caKhamRepository = caKhamRepository;
         this.chiTieuKhamRepository = chiTieuKhamRepository;
         this.tramYTeRepository = tramYTeRepository;
+        this.capacity = capacity;
     }
 
     public List<AppointmentResponse> getMyAppointments(UUID idNguoiDan) {
@@ -71,9 +75,9 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
 
         int currentShiftCount = caKham.getSoLuotDaDat() != null ? caKham.getSoLuotDaDat() : 0;
-        if (currentShiftCount >= MAX_DAILY_CAPACITY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ca khám đã đầy chỉ tiêu (tối đa 50 lượt).");
-        }
+        // UC20: giới hạn tính theo tổng lượt của bác sĩ trong ngày (tối đa 50, quản lý có thể đặt thấp hơn).
+        capacity.assertCanBook(caKham.getIdBacSi(), caKham.getNgayKham(), 1,
+                "Bác sĩ đã đủ số lượt khám trong ngày. Vui lòng chọn khung giờ hoặc ngày khác.");
 
         ChiTieuKham chiTieu = pickQuota(caKham, "Trạm y tế đã hết chỉ tiêu khám miễn phí trong thời gian đã chọn.");
 
@@ -158,8 +162,12 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám mới."));
 
         int newShiftCount = newShift.getSoLuotDaDat() != null ? newShift.getSoLuotDaDat() : 0;
-        if (newShiftCount >= MAX_DAILY_CAPACITY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khung giờ mới đã đầy chỉ tiêu.");
+        // Dời trong cùng bác sĩ + cùng ngày thì tổng lượt trong ngày không đổi nên không cần kiểm tra lại.
+        boolean sameDoctorDay = Objects.equals(oldShift.getIdBacSi(), newShift.getIdBacSi())
+                && Objects.equals(oldShift.getNgayKham(), newShift.getNgayKham());
+        if (!sameDoctorDay) {
+            capacity.assertCanBook(newShift.getIdBacSi(), newShift.getNgayKham(), 1,
+                    "Bác sĩ của khung giờ mới đã đủ số lượt khám trong ngày.");
         }
 
         reassignQuotaIfNeeded(phieu, newShift);
