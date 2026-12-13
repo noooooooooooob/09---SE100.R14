@@ -1,0 +1,388 @@
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  Droplets,
+  FileText,
+  HeartPulse,
+  MapPin,
+  Pill,
+  ShieldAlert,
+  Syringe,
+  UserRound,
+} from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { DOCTOR_WORKPLACE } from "../data/doctorMockData";
+import { DOCTOR_HEALTH_RECORD_DEMO, DOCTOR_HEALTH_VISITS_DEMO } from "../data/doctorHealthMockData";
+import { createEmptyDoctorReferralDraft } from "../data/doctorReferralMockData";
+import { createEmptyDoctorPrescriptionDraft } from "../data/doctorPrescriptionMockData";
+import { createEmptyDoctorVitalsDraft } from "../data/doctorVitalsMockData";
+import type {
+  DoctorAppointment,
+  DoctorConclusionDraft,
+  DoctorExamCompletionDraft,
+  DoctorHealthVisit,
+  DoctorPrescriptionDraft,
+  DoctorReferralDraft,
+  DoctorVitalsDraft,
+} from "../types/doctor";
+import DoctorConclusionScreen from "./DoctorConclusionScreen";
+import DoctorPrescriptionScreen from "./DoctorPrescriptionScreen";
+import DoctorReferralScreen from "./DoctorReferralScreen";
+import DoctorVitalsScreen from "./DoctorVitalsScreen";
+import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
+import "./DoctorPatientRecordsScreen.css";
+
+const DoctorExamCompletionScreen = lazy(() => import("./DoctorExamCompletionScreen"));
+
+type RecordTab = "chronic" | "allergies" | "vaccinations" | "history";
+type RecordView = "profile" | "health-record" | "visit-detail" | "vitals" | "conclusion" | "prescription" | "prescription-result" | "referral" | "referral-result" | "completion";
+
+const RECORD_TABS: Array<{ id: RecordTab; label: string }> = [
+  { id: "chronic", label: "Bệnh mạn tính" },
+  { id: "allergies", label: "Dị ứng" },
+  { id: "vaccinations", label: "Tiêm chủng" },
+  { id: "history", label: "Lịch sử khám" },
+];
+
+interface DoctorPatientRecordsScreenProps {
+  appointment: DoctorAppointment;
+  onBack: () => void;
+  onCompleteExam: () => void;
+}
+
+function RiskBadge({ level }: { level: number }) {
+  const tone = level >= 3 ? "high" : level === 2 ? "watch" : "low";
+  return <span className={`doctor-health-risk is-${tone}`}>Mức {level}</span>;
+}
+
+function ProfileHeader({ appointment }: { appointment: DoctorAppointment }) {
+  return (
+    <section className="doctor-health-person-card">
+      <span className="doctor-health-avatar"><UserRound size={27} /></span>
+      <div className="doctor-health-person-copy">
+        <strong>{appointment.fullName}</strong>
+        <span>{appointment.gender} · {appointment.age} tuổi · CCCD {appointment.maskedCccd}</span>
+      </div>
+      <div className="doctor-health-summary-chips">
+        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.bloodType}</strong><small>Nhóm máu</small></span>
+        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.allergies[0].substance}</strong><small>Dị ứng cần lưu ý</small></span>
+        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].name}</strong><small>Bệnh mạn tính</small></span>
+      </div>
+    </section>
+  );
+}
+
+function PageHeading({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="doctor-health-page-heading">
+      <div>
+        <span className="doctor-section-eyebrow">HỒ SƠ SỨC KHỎE</span>
+        <h2 className="doctor-page-title">{title}</h2>
+        <p className="doctor-page-subtitle">{description}</p>
+      </div>
+      <span className="doctor-health-location"><MapPin size={17} />{DOCTOR_WORKPLACE.station}</span>
+    </div>
+  );
+}
+
+function PatientProfile({
+  appointment,
+  onBack,
+  onOpenHealthRecord,
+  onStartVitals,
+  hasSavedVitals,
+}: {
+  appointment: DoctorAppointment;
+  onBack: () => void;
+  onOpenHealthRecord: () => void;
+  onStartVitals: () => void;
+  hasSavedVitals: boolean;
+}) {
+  return (
+    <div className="doctor-health-screen">
+      <PageHeading title="Hồ sơ người dân" description="Kiểm tra thông tin người dân và lịch hẹn vừa tiếp nhận." />
+      <DoctorWorkflowStepper currentStep={1} completedThrough={1} />
+      <div className="doctor-health-alerts" role="status">
+        <div className="doctor-health-alert is-severe"><ShieldAlert size={19} /><div><strong>Dị ứng mức độ nặng: {DOCTOR_HEALTH_RECORD_DEMO.allergies[0].substance}</strong><span>{DOCTOR_HEALTH_RECORD_DEMO.allergies[0].reaction}. Kiểm tra trước khi chỉ định thuốc.</span></div></div>
+        <div className="doctor-health-alert is-condition"><HeartPulse size={19} /><div><strong>Bệnh mạn tính: {DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].name}</strong><span>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].status} từ {DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].diagnosedAt}.</span></div></div>
+      </div>
+
+      <div className="doctor-health-profile-grid">
+        <section className="doctor-health-panel">
+          <div className="doctor-health-panel-heading"><div><span className="doctor-section-eyebrow">THÔNG TIN CÁ NHÂN</span><h3>Người dân</h3></div><span className="doctor-health-panel-icon"><UserRound size={19} /></span></div>
+          <dl className="doctor-health-detail-list">
+            <div><dt>Họ và tên</dt><dd>{appointment.fullName}</dd></div>
+            <div><dt>Ngày sinh</dt><dd>{appointment.dateOfBirth}</dd></div>
+            <div><dt>Giới tính</dt><dd>{appointment.gender}</dd></div>
+            <div><dt>Số CCCD</dt><dd>{appointment.maskedCccd}</dd></div>
+            <div><dt>Số BHYT</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.insuranceNumber}</dd></div>
+            <div><dt>Địa chỉ</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.address}</dd></div>
+            <div><dt>Đối tượng ưu tiên</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.priorityGroup}</dd></div>
+          </dl>
+        </section>
+
+        <section className="doctor-health-panel doctor-health-appointment-panel">
+          <div className="doctor-health-panel-heading"><div><span className="doctor-section-eyebrow">LỊCH HẸN ĐÃ TIẾP NHẬN</span><h3>{appointment.packageName}</h3></div><span className="doctor-health-panel-icon"><CalendarDays size={19} /></span></div>
+          <dl className="doctor-health-detail-list">
+            <div><dt>Ngày khám</dt><dd>Hôm nay</dd></div>
+            <div><dt>Khung giờ</dt><dd>{appointment.time} · Ca {appointment.slot.toLowerCase()}</dd></div>
+            <div><dt>Trạng thái</dt><dd><span className="doctor-health-accepted"><CheckCircle2 size={15} /> Đã tiếp nhận</span></dd></div>
+            <div><dt>Số thứ tự</dt><dd>{appointment.queueNumber ? `#${appointment.queueNumber}` : "Đã xác nhận"}</dd></div>
+          </dl>
+          <div className="doctor-health-package-includes"><strong>Thông tin gói khám</strong><span><CheckCircle2 size={15} />Thực hiện theo nội dung gói đã đăng ký.</span><small>Chi tiết chỉ định sẽ được bác sĩ ghi nhận trong phiếu khám.</small></div>
+        </section>
+      </div>
+
+      <div className="doctor-health-profile-actions">
+        <button type="button" className="doctor-button doctor-button--secondary" onClick={onBack}><ArrowLeft size={16} /> Quay lại tra cứu</button>
+        <div>
+          <button type="button" className="doctor-button doctor-button--secondary" onClick={onOpenHealthRecord}><FileText size={17} /> Xem Sổ sức khỏe</button>
+          <button type="button" className="doctor-button doctor-button--primary" onClick={onStartVitals}><Activity size={17} /> {hasSavedVitals ? "Tiếp tục nhập sinh hiệu" : "Bắt đầu khám"}</button>
+        </div>
+      </div>
+      {hasSavedVitals && <div className="doctor-vitals-save-message" role="status"><CheckCircle2 size={17} />Đã có bản nháp sinh hiệu.</div>}
+    </div>
+  );
+}
+
+function HealthRecord({
+  appointment,
+  activeTab,
+  setActiveTab,
+  onBack,
+  backLabel,
+  onOpenVisit,
+}: {
+  appointment: DoctorAppointment;
+  activeTab: RecordTab;
+  setActiveTab: (tab: RecordTab) => void;
+  onBack: () => void;
+  backLabel: string;
+  onOpenVisit: (visit: DoctorHealthVisit) => void;
+}) {
+  return (
+    <div className="doctor-health-screen">
+      <PageHeading title="Sổ sức khỏe điện tử" description="Tiền sử, tiêm chủng và các lần khám đã được ghi nhận." />
+      <ProfileHeader appointment={appointment} />
+      <div className="doctor-health-record-panel">
+        <div className="doctor-health-tab-list" role="tablist" aria-label="Các mục trong Sổ sức khỏe">
+          {RECORD_TABS.map(({ id, label }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={activeTab === id ? "is-active" : ""} onClick={() => setActiveTab(id)}>{label}</button>)}
+        </div>
+        {activeTab === "chronic" && <ChronicConditions />}
+        {activeTab === "allergies" && <Allergies />}
+        {activeTab === "vaccinations" && <Vaccinations />}
+        {activeTab === "history" && <VisitHistory onOpenVisit={onOpenVisit} />}
+      </div>
+      <div className="doctor-health-record-footer"><span><Activity size={15} /> Thông tin được dùng để hỗ trợ bác sĩ đánh giá trong lần khám hiện tại.</span><button className="doctor-button doctor-button--secondary" type="button" onClick={onBack}><ArrowLeft size={16} /> {backLabel}</button></div>
+    </div>
+  );
+}
+
+function ChronicConditions() {
+  return (
+    <div className="doctor-health-table-wrap">
+      <table className="doctor-health-table"><thead><tr><th>Bệnh mạn tính</th><th>Ghi nhận</th><th>Tình trạng</th><th>Nơi theo dõi</th></tr></thead>
+        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions.map((item) => <tr key={item.name}><td><strong>{item.name}</strong></td><td>{item.diagnosedAt}</td><td><span className="doctor-health-status-tag">{item.status}</span></td><td>{item.facility}</td></tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function Allergies() {
+  return (
+    <div className="doctor-health-table-wrap">
+      <table className="doctor-health-table"><thead><tr><th>Tác nhân</th><th>Phản ứng</th><th>Mức độ</th><th>Ghi nhận</th></tr></thead>
+        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.allergies.map((item) => <tr key={item.substance}><td><strong>{item.substance}</strong></td><td>{item.reaction}</td><td><span className={`doctor-health-severity${item.severity === "Nặng" ? " is-severe" : ""}`}>{item.severity}</span></td><td>{item.recordedAt}</td></tr>)}</tbody>
+      </table>
+      <div className="doctor-health-inline-alert"><AlertTriangle size={17} /><span>Luôn kiểm tra tiền sử dị ứng trước khi kê đơn hoặc chỉ định thuốc.</span></div>
+    </div>
+  );
+}
+
+function Vaccinations() {
+  return (
+    <div className="doctor-health-table-wrap">
+      <table className="doctor-health-table"><thead><tr><th>Vắc-xin</th><th>Mũi tiêm</th><th>Ngày tiêm</th><th>Nơi tiêm</th></tr></thead>
+        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.vaccinations.map((item) => <tr key={`${item.vaccine}-${item.date}`}><td><strong>{item.vaccine}</strong></td><td>{item.dose}</td><td>{item.date}</td><td>{item.facility}</td></tr>)}</tbody>
+      </table>
+      <div className="doctor-health-vaccine-note"><Syringe size={17} /><span>{DOCTOR_HEALTH_RECORD_DEMO.vaccinations.length} mũi tiêm được ghi nhận trong hồ sơ.</span></div>
+    </div>
+  );
+}
+
+function VisitHistory({ onOpenVisit }: { onOpenVisit: (visit: DoctorHealthVisit) => void }) {
+  return (
+    <div className="doctor-health-table-wrap">
+      <table className="doctor-health-table doctor-health-history-table"><thead><tr><th>Ngày khám</th><th>Gói khám</th><th>Bác sĩ</th><th>Mức nguy cơ</th><th><span className="doctor-visually-hidden">Thao tác</span></th></tr></thead>
+        <tbody>{DOCTOR_HEALTH_VISITS_DEMO.map((visit) => <tr key={visit.id}><td><strong>{visit.date}</strong></td><td>{visit.packageName}</td><td>{visit.doctorName}</td><td><RiskBadge level={visit.riskLevel} /></td><td><button type="button" className="doctor-health-view-button" onClick={() => onOpenVisit(visit)}>Xem <ChevronRight size={16} /></button></td></tr>)}</tbody>
+      </table>
+      <p className="doctor-health-history-caption">Sắp xếp theo lần khám mới nhất.</p>
+    </div>
+  );
+}
+
+function VisitDetail({ appointment, visit, onBack }: { appointment: DoctorAppointment; visit: DoctorHealthVisit; onBack: () => void }) {
+  const vitalItems = [
+    { label: "Huyết áp", value: visit.vitals.bloodPressure },
+    { label: "Mạch", value: `${visit.vitals.pulse} lần/phút` },
+    { label: "Nhiệt độ", value: `${visit.vitals.temperature}°C` },
+    { label: "BMI", value: String(visit.vitals.bmi) },
+  ];
+  return (
+    <div className="doctor-health-screen">
+      <PageHeading title="Chi tiết lần khám" description="Thông tin sinh hiệu, kết luận và hướng xử trí đã ghi nhận." />
+      <ProfileHeader appointment={appointment} />
+      <article className="doctor-health-visit-detail">
+        <div className="doctor-health-visit-detail-head"><div><span className="doctor-section-eyebrow">LẦN KHÁM {visit.id}</span><h3>{visit.packageName}</h3><p><CalendarDays size={15} />{visit.date}<span>·</span><UserRound size={15} />Bác sĩ {visit.doctorName}</p></div><RiskBadge level={visit.riskLevel} /></div>
+        <section className="doctor-health-detail-section"><h4><Activity size={17} /> Sinh hiệu</h4><div className="doctor-health-vitals-grid">{vitalItems.map((item) => <div key={item.label}><span>{item.label}</span><strong>{item.value}</strong></div>)}</div></section>
+        <section className="doctor-health-detail-section"><h4><Droplets size={17} /> Cận lâm sàng</h4>{visit.testResults.length ? <div className="doctor-health-lab-list">{visit.testResults.map((result) => <div key={result.name}><span>{result.name}</span><strong>{result.value}</strong></div>)}</div> : <p className="doctor-health-no-data">Không ghi nhận kết quả cận lâm sàng trong lần khám này.</p>}</section>
+        <section className="doctor-health-conclusion"><h4><ClipboardList size={17} /> Chẩn đoán và kết luận</h4><p>{visit.conclusion}</p></section>
+        <section className="doctor-health-detail-section"><h4><HeartPulse size={17} /> Tư vấn</h4><p>{visit.advice}</p></section>
+        <section className="doctor-health-detail-section"><h4><Pill size={17} /> Đơn thuốc</h4>{visit.prescriptions.length ? <div className="doctor-health-prescriptions">{visit.prescriptions.map((medication) => <div key={medication.name}><strong>{medication.name}</strong><span>{medication.directions} · {medication.duration}</span></div>)}</div> : <p className="doctor-health-no-data">Không có đơn thuốc được ghi nhận.</p>}</section>
+      </article>
+      <div className="doctor-health-profile-actions"><button type="button" className="doctor-button doctor-button--secondary" onClick={onBack}><ArrowLeft size={16} /> Quay lại lịch sử khám</button></div>
+    </div>
+  );
+}
+
+export default function DoctorPatientRecordsScreen({ appointment, onBack, onCompleteExam }: DoctorPatientRecordsScreenProps) {
+  const [view, setView] = useState<RecordView>("profile");
+  const [activeTab, setActiveTab] = useState<RecordTab>("chronic");
+  const [selectedVisit, setSelectedVisit] = useState<DoctorHealthVisit | null>(null);
+  const [vitalsDraft, setVitalsDraft] = useState<DoctorVitalsDraft>(() => createEmptyDoctorVitalsDraft());
+  const [savedVitalsDraft, setSavedVitalsDraft] = useState<DoctorVitalsDraft | null>(null);
+  const [conclusionDraft, setConclusionDraft] = useState<DoctorConclusionDraft>({
+    riskLevel: null,
+    adjustmentReason: "",
+    conclusion: "",
+  });
+  const [referralDraft, setReferralDraft] = useState<DoctorReferralDraft>(() => createEmptyDoctorReferralDraft());
+  const [prescriptionDraft, setPrescriptionDraft] = useState<DoctorPrescriptionDraft>(() => createEmptyDoctorPrescriptionDraft());
+  const [prescriptionConfirmed, setPrescriptionConfirmed] = useState(false);
+  const [referralSent, setReferralSent] = useState(false);
+  const [completionDraft, setCompletionDraft] = useState<DoctorExamCompletionDraft>({
+    advice: "",
+    followUpScheduled: false,
+    followUpDate: "",
+    followUpTime: "",
+    noPrescription: false,
+    noReferral: false,
+    confirmed: false,
+  });
+  const [completionReturnView, setCompletionReturnView] = useState<RecordView>("conclusion");
+  const [healthRecordReturnView, setHealthRecordReturnView] = useState<RecordView>("profile");
+  const currentVisit = selectedVisit ?? DOCTOR_HEALTH_VISITS_DEMO[0];
+
+  const openHealthRecord = (returnView: RecordView) => {
+    setHealthRecordReturnView(returnView);
+    setActiveTab("chronic");
+    setView("health-record");
+  };
+
+  if (view === "profile") {
+    return <PatientProfile appointment={appointment} onBack={onBack} onOpenHealthRecord={() => openHealthRecord("profile")} onStartVitals={() => setView("vitals")} hasSavedVitals={Boolean(savedVitalsDraft)} />;
+  }
+  if (view === "vitals") {
+    return (
+      <DoctorVitalsScreen
+        appointment={appointment}
+        draft={vitalsDraft}
+        onDraftChange={setVitalsDraft}
+        onBack={() => setView("profile")}
+        onViewHealthRecord={() => openHealthRecord("vitals")}
+        onSave={() => setSavedVitalsDraft(vitalsDraft)}
+        onContinue={() => setView("conclusion")}
+      />
+    );
+  }
+  if (view === "conclusion") {
+    return (
+      <DoctorConclusionScreen
+        appointment={appointment}
+        vitals={vitalsDraft}
+        draft={conclusionDraft}
+        suggestedRiskLevel={null}
+        onDraftChange={setConclusionDraft}
+        onBack={() => setView("vitals")}
+        onViewHealthRecord={() => openHealthRecord("conclusion")}
+        onOpenPrescription={() => setView(prescriptionConfirmed ? "prescription-result" : "prescription")}
+        onOpenReferral={() => setView(referralSent ? "referral-result" : "referral")}
+      />
+    );
+  }
+  if (view === "prescription" || view === "prescription-result") {
+    return (
+      <DoctorPrescriptionScreen
+        appointment={appointment}
+        draft={prescriptionDraft}
+        confirmed={view === "prescription-result"}
+        onDraftChange={setPrescriptionDraft}
+        onBack={() => setView("conclusion")}
+        onViewHealthRecord={() => openHealthRecord(view)}
+        onConfirm={() => { setPrescriptionConfirmed(true); setView("prescription-result"); }}
+        onOpenReferral={() => setView(referralSent ? "referral-result" : "referral")}
+        onCompleteExam={() => { setCompletionReturnView("prescription-result"); setView("completion"); }}
+      />
+    );
+  }
+  if (view === "referral" || view === "referral-result") {
+    return (
+      <DoctorReferralScreen
+        appointment={appointment}
+        vitals={vitalsDraft}
+        conclusion={conclusionDraft}
+        draft={referralDraft}
+        sent={view === "referral-result"}
+        onDraftChange={setReferralDraft}
+        onBack={() => setView("conclusion")}
+        onViewHealthRecord={() => openHealthRecord(view)}
+        onSend={() => { setReferralSent(true); setView("referral-result"); }}
+        onCompleteExam={() => { setCompletionReturnView("referral-result"); setView("completion"); }}
+      />
+    );
+  }
+  if (view === "completion") {
+    return (
+      <Suspense fallback={null}>
+        <DoctorExamCompletionScreen
+          appointment={appointment}
+          vitals={vitalsDraft}
+          conclusion={conclusionDraft}
+          prescription={prescriptionDraft}
+          prescriptionConfirmed={prescriptionConfirmed}
+          referral={referralDraft}
+          referralSent={referralSent}
+          draft={completionDraft}
+          onDraftChange={setCompletionDraft}
+          onViewHealthRecord={() => openHealthRecord("completion")}
+          onBack={() => setView(completionReturnView)}
+          onFinish={onCompleteExam}
+        />
+      </Suspense>
+    );
+  }
+  if (view === "visit-detail") {
+    return <VisitDetail appointment={appointment} visit={currentVisit} onBack={() => { setView("health-record"); setActiveTab("history"); }} />;
+  }
+  return (
+    <HealthRecord
+      appointment={appointment}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      onBack={() => setView(healthRecordReturnView)}
+      backLabel={healthRecordReturnView === "profile" ? "Về hồ sơ người dân" : "Quay lại bước đang làm"}
+      onOpenVisit={(visit) => { setSelectedVisit(visit); setView("visit-detail"); }}
+    />
+  );
+}

@@ -7,6 +7,7 @@ import CitizenLayout from "../modules/citizen/CitizenLayout";
 import PackageCatalogPage from "../modules/citizen/pages/PackageCatalogPage";
 import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
 import CitizenProfilePage from "../modules/citizen/pages/CitizenProfilePage";
+import DoctorLayout from "../modules/doctor/DoctorLayout";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
@@ -75,7 +76,7 @@ export default function AppRoutes() {
 
       {/* DOCTOR AREA (A2) */}
       <Route element={<RoleRoute allowedRoles={["BAC_SI"]} />}>
-        <Route element={<RoleLayout panelTitle="Bác sĩ" />}>
+        <Route element={<DoctorLayout />}>
           <Route path="/doctor/reception" element={<DoctorReceptionPage />} />
         </Route>
       </Route>

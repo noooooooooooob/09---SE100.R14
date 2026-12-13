@@ -1,0 +1,122 @@
+.doctor-exam-patient-bar {
+  display: flex;
+  min-width: 0;
+  min-height: 78px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #e1eaee;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.doctor-exam-patient-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  color: #087f78;
+  background: #eaf7f5;
+}
+
+.doctor-exam-patient-copy {
+  display: grid;
+  min-width: 150px;
+  gap: 4px;
+}
+
+.doctor-exam-patient-copy strong {
+  color: #173347;
+  font-size: 16px;
+}
+
+.doctor-exam-patient-copy > span {
+  color: #738793;
+  font-size: 12px;
+}
+
+.doctor-exam-patient-package {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #41616c;
+  background: #f4f8f9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.doctor-exam-patient-alerts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.doctor-exam-patient-alerts span {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.doctor-exam-patient-alerts .is-allergy {
+  color: #9e4a35;
+  background: #fff0eb;
+}
+
+.doctor-exam-patient-alerts .is-condition {
+  color: #926718;
+  background: #fff7e5;
+}
+
+.doctor-exam-record-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #d8eae7;
+  border-radius: 9px;
+  color: #087f78;
+  background: #f8fcfb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.doctor-exam-record-link:hover {
+  background: #eaf7f5;
+}
+
+@media (max-width: 1050px) {
+  .doctor-exam-patient-bar {
+    flex-wrap: wrap;
+  }
+
+  .doctor-exam-patient-package {
+    margin-left: 0;
+  }
+
+  .doctor-exam-patient-alerts {
+    margin-left: 56px;
+  }
+}
+
+@media (max-width: 560px) {
+  .doctor-exam-patient-alerts {
+    margin-left: 0;
+  }
+
+  .doctor-exam-record-link {
+    margin-left: auto;
+  }
+}
