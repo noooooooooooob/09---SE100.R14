@@ -28,4 +28,7 @@ public class BacSi {
     @Column(name = "\"trangThaiHanhNghe\"", nullable = true)
     private String trangThaiHanhNghe;
 
+    /** Khóa ngoại tới TRAMYTE."maTram" (trạm y tế bác sĩ công tác). */
+    @Column(name = "\"maTram\"", nullable = true)
+    private String maTram;
 }

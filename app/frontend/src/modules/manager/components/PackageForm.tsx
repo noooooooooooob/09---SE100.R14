@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import type { PackageGender, SaveScreeningPackagePayload, ScreeningPackage } from '../../../types/screeningPackage';
+import { createScreeningPackage, updateScreeningPackage } from '../services/screeningPackageService';
+
+/** Giống backend: "18-59", ">= 60", "< 18", "35" hoặc để trống / "Tất cả". */
+const AGE_PATTERN = /^(?:\d{1,3}\s*[-–—]\s*\d{1,3}|(?:>=|<=|>|<|≥|≤)\s*\d{1,3}|\d{1,3})$/;
+const AGE_RANGE = /^(\d{1,3})\s*[-–—]\s*(\d{1,3})$/;
+
+interface Props {
+  /** null = tạo gói mới, có giá trị = sửa gói đó. */
+  pkg: ScreeningPackage | null;
+  onSaved: (saved: ScreeningPackage, wasEdit: boolean) => void;
+  onCancel: () => void;
+  /** Chỉ dùng khi sửa: mở hộp xác nhận ngừng áp dụng / áp dụng lại. */
+  onToggleActive?: () => void;
+}
+
+interface FormState {
+  name: string;
+  ageRange: string;
+  gender: PackageGender;
+  cycleMonths: string;
+  coverageLimit: string;
+}
+type Errors = Partial<Record<keyof FormState, string>>;
+
+function initialState(pkg: ScreeningPackage | null): FormState {
+  return {
+    name: pkg?.name ?? '',
+    ageRange: pkg?.ageRange ?? '',
+    gender: pkg?.gender ?? 'ALL',
+    cycleMonths: pkg?.cycleMonths != null ? String(pkg.cycleMonths) : '',
+    coverageLimit: pkg?.coverageLimit != null ? String(Math.round(pkg.coverageLimit)) : '',
+  };
+}
+
+/** Cho phép gõ "350.000" hoặc "350,000": bỏ dấu chấm, phẩy, khoảng trắng. */
+const digitsOnly = (s: string) => s.replace(/[.,\s]/g, '');
+
+function validate(f: FormState): Errors {
+  const e: Errors = {};
+  const name = f.name.trim();
+  if (!name) e.name = 'Tên gói không được để trống';
+  else if (name.length > 200) e.name = 'Tên gói tối đa 200 ký tự';
+
+  const age = f.ageRange.trim();
+  if (age && !['tất cả', 'tat ca'].includes(age.toLowerCase())) {
+    const range = AGE_RANGE.exec(age);
+    if (!AGE_PATTERN.test(age)) e.ageRange = 'Độ tuổi không hợp lệ. VD: 18-59, >= 60, < 18 hoặc để trống';
+    else if (range && Number(range[1]) > Number(range[2])) e.ageRange = 'Số đầu phải nhỏ hơn hoặc bằng số sau';
+  }
+
+  const cycle = f.cycleMonths.trim();
+  if (!cycle) e.cycleMonths = 'Chu kỳ khám không được để trống';
+  else if (!/^\d+$/.test(cycle) || Number(cycle) < 1 || Number(cycle) > 600) {
+    e.cycleMonths = 'Chu kỳ phải là số nguyên từ 1 đến 600 tháng';
+  }
+
+  const money = digitsOnly(f.coverageLimit);
+  if (!money) e.coverageLimit = 'Định mức chi trả không được để trống';
+  else if (!/^\d{1,12}$/.test(money)) e.coverageLimit = 'Định mức phải là số tiền hợp lệ (VD: 350000)';
+  return e;
+}
+
+export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: Props) {
+  const [form, setForm] = useState<FormState>(() => initialState(pkg));
+  const [errors, setErrors] = useState<Errors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const isEdit = pkg !== null;
+  const set = (key: keyof FormState) => (ev: { target: { value: string } }) =>
+    setForm((prev) => ({ ...prev, [key]: ev.target.value }));
+
+  async function handleSubmit(ev: FormEvent) {
+    ev.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    const payload: SaveScreeningPackagePayload = {
+      name: form.name.trim(),
+      ageRange: form.ageRange.trim(),
+      gender: form.gender,
+      cycleMonths: Number(form.cycleMonths.trim()),
+      coverageLimit: Number(digitsOnly(form.coverageLimit)),
+    };
+
+    setSubmitting(true);
+    setServerError(null);
+    try {
+      const saved = pkg ? await updateScreeningPackage(pkg.code, payload) : await createScreeningPackage(payload);
+      onSaved(saved, isEdit);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Không thể lưu gói khám');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="mg-card mg-create" aria-labelledby="mg-pkg-form-title">
+      <h2 id="mg-pkg-form-title" className="mg-create-title">
+        {pkg ? `Sửa gói ${pkg.code}` : 'Tạo gói mới'}
+      </h2>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="mg-form-grid">
+          <div className="mg-field">
+            <input
+              type="text"
+              placeholder="Tên gói..."
+              aria-label="Tên gói"
+              value={form.name}
+              onChange={set('name')}
+              aria-invalid={errors.name ? true : undefined}
+              autoComplete="off"
+            />
+            {errors.name && <span className="mg-error">{errors.name}</span>}
+          </div>
+
+          <div className="mg-field">
+            <input
+              type="text"
+              placeholder="Độ tuổi áp dụng... (VD: 18-59, >= 60; để trống = tất cả)"
+              aria-label="Độ tuổi áp dụng"
+              value={form.ageRange}
+              onChange={set('ageRange')}
+              aria-invalid={errors.ageRange ? true : undefined}
+              autoComplete="off"
+            />
+            {errors.ageRange && <span className="mg-error">{errors.ageRange}</span>}
+          </div>
+
+          <div className="mg-field">
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Chu kỳ khám (tháng)..."
+              aria-label="Chu kỳ khám (tháng)"
+              value={form.cycleMonths}
+              onChange={set('cycleMonths')}
+              aria-invalid={errors.cycleMonths ? true : undefined}
+              autoComplete="off"
+            />
+            {errors.cycleMonths && <span className="mg-error">{errors.cycleMonths}</span>}
+          </div>
+
+          <div className="mg-field">
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Định mức chi trả (đ)..."
+              aria-label="Định mức chi trả (đ)"
+              value={form.coverageLimit}
+              onChange={set('coverageLimit')}
+              aria-invalid={errors.coverageLimit ? true : undefined}
+              autoComplete="off"
+            />
+            {errors.coverageLimit && <span className="mg-error">{errors.coverageLimit}</span>}
+          </div>
+
+          <div className="mg-field">
+            <label className="mg-label" htmlFor="mg-pkg-gender">
+              Giới tính
+            </label>
+            <select id="mg-pkg-gender" value={form.gender} onChange={set('gender')}>
+              <option value="ALL">Tất cả</option>
+              <option value="NAM">Nam</option>
+              <option value="NU">Nữ</option>
+            </select>
+          </div>
+        </div>
+
+        {serverError && (
+          <div className="mg-alert mg-alert-error" role="alert">
+            {serverError}
+          </div>
+        )}
+
+        <div className="mg-form-actions mg-actions-split">
+          {isEdit && onToggleActive ? (
+            <button
+              type="button"
+              className={`mg-btn ${pkg.active ? 'mg-btn-danger-outline' : ''}`}
+              onClick={onToggleActive}
+              disabled={submitting}
+            >
+              {pkg.active ? 'Ngừng áp dụng' : 'Áp dụng lại'}
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="mg-actions-group">
+            <button type="button" className="mg-btn" onClick={onCancel} disabled={submitting}>
+              Hủy
+            </button>
+            <button type="submit" className="mg-btn mg-btn-dark" disabled={submitting}>
+              {submitting ? 'Đang lưu…' : isEdit ? 'Lưu' : 'Tạo'}
+            </button>
+          </span>
+        </div>
+      </form>
+    </section>
+  );
+}

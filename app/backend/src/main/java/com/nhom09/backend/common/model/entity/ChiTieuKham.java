@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -17,6 +18,7 @@ public class ChiTieuKham {
     @Column(name = "\"maChiTieu\"", nullable = false)
     private UUID maChiTieu;
 
+    /** "Đợt khám" trên màn thiết lập chỉ tiêu (VD: Quý 4/2026). */
     @Column(name = "\"kyApDung\"", nullable = true)
     private String kyApDung;
 
@@ -31,5 +33,13 @@ public class ChiTieuKham {
 
     @Column(name = "\"maTram\"", nullable = true)
     private String maTram;
+
+    /** Từ ngày (bao gồm). null = không giới hạn đầu. */
+    @Column(name = "\"ngayBatDau\"", nullable = true)
+    private LocalDate ngayBatDau;
+
+    /** Đến ngày (bao gồm). null = không giới hạn cuối. */
+    @Column(name = "\"ngayKetThuc\"", nullable = true)
+    private LocalDate ngayKetThuc;
 
 }

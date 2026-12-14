@@ -9,6 +9,11 @@ import PackageDetailPage from "../modules/citizen/pages/PackageDetailPage";
 import CitizenProfilePage from "../modules/citizen/pages/CitizenProfilePage";
 import DoctorReceptionPage from "../modules/doctor/pages/DoctorReceptionPage";
 import ManagerDashboardPage from "../modules/manager/pages/ManagerDashboardPage";
+import ReviewManagementPage from "../modules/manager/pages/ReviewManagementPage";
+import SettlementApprovalPage from "../modules/manager/pages/SettlementApprovalPage";
+import RiskListPage from "../modules/manager/pages/RiskListPage";
+import StatisticsReportsPage from "../modules/manager/pages/StatisticsReportsPage";
+import ManagerPasswordPage from "../modules/manager/pages/ManagerPasswordPage";
 import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
@@ -20,11 +25,16 @@ import CitizenBookingPage from "../modules/citizen/pages/CitizenBookingPage";
 import type { Role } from "../types/auth";
 import { isTokenExpiredOrMalformed, isValidRole } from "../utils/authStorage";
 import RoleRoute from "./RoleRoute";
+import ManagerLayout from "../components/layout/ManagerLayout";
+import DoctorAccountsPage from '../modules/manager/pages/DoctorAccountsPage';
+import ScreeningPackagesPage from "../modules/manager/pages/ScreeningPackagesPage";
+import ScreeningTargetsPage from "../modules/manager/pages/ExamQuotasPage";
+import ScheduleCoordinationPage from "../modules/manager/pages/ScheduleCoordinationPage";
 
 const DEFAULT_ROUTES: Record<Role, string> = {
   NGUOI_DAN: "/citizen/dashboard",
   BAC_SI: "/doctor/reception",
-  QUAN_LY: "/manager/dashboard",
+  QUAN_LY: "/manager/doctor-accounts",
 };
 
 function HomeRedirect() {
@@ -90,6 +100,17 @@ export default function AppRoutes() {
       <Route element={<RoleRoute allowedRoles={["QUAN_LY"]} />}>
         <Route element={<RoleLayout panelTitle="Quản lý" />}>
           <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
+        </Route>
+        <Route element={<ManagerLayout />}>
+          <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
+          <Route path="/manager/screening-packages" element={<ScreeningPackagesPage />} />
+          <Route path="/manager/screening-targets" element={<ScreeningTargetsPage />} />
+          <Route path="/manager/appointments" element={<ScheduleCoordinationPage />} />
+          <Route path="/manager/medical-records" element={<ReviewManagementPage />} />
+          <Route path="/manager/billing" element={<SettlementApprovalPage />} />
+          <Route path="/manager/risk-list" element={<RiskListPage />} />
+          <Route path="/manager/reports" element={<StatisticsReportsPage />} />
+          <Route path="/manager/change-password" element={<ManagerPasswordPage />} />
         </Route>
       </Route>
 
