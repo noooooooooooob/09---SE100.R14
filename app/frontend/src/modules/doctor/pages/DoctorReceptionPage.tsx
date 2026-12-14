@@ -16,11 +16,10 @@ import { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import DoctorIntakeScreen from "../components/DoctorIntakeScreen";
-import {
-  DOCTOR_SHIFT_SUMMARY,
-  DOCTOR_WORKPLACE,
-  MOCK_DOCTOR_APPOINTMENTS,
-} from "../data/doctorMockData";
+import DoctorAccountPage from "./DoctorAccountPage";
+import DoctorExamRecordsPage from "./DoctorExamRecordsPage";
+import DoctorReferralsPage from "./DoctorReferralsPage";
+import { DOCTOR_SHIFT_SUMMARY, DOCTOR_WORKPLACE } from "../data/doctorConfig";
 import type {
   AppointmentStatus,
   DoctorAppointment,
@@ -80,13 +79,15 @@ function StatusBadge({ status }: { status: AppointmentStatus }) {
 
 function AppointmentList({
   appointments,
+  allAppointments,
   onOpen,
 }: {
   appointments: DoctorAppointment[];
+  allAppointments: DoctorAppointment[];
   onOpen: (appointment: DoctorAppointment) => void;
 }) {
   if (!appointments.length) {
-    return <div className="doctor-list-empty"><CalendarDays size={22} /><strong>Chưa có lịch phù hợp</strong><span>Thử đổi trạng thái hoặc từ khóa tìm kiếm.</span></div>;
+    return <div className="doctor-list-empty"><CalendarDays size={22} /><strong>{allAppointments.length ? "Không tìm thấy lịch phù hợp" : "Chưa có lịch hẹn hôm nay"}</strong>{allAppointments.length > 0 && <span>Thử đổi trạng thái hoặc từ khóa tìm kiếm.</span>}</div>;
   }
 
   const groups: Array<{ slot: DoctorAppointment["slot"]; label: string; capacity: number }> = [
@@ -99,7 +100,7 @@ function AppointmentList({
       {groups.map((group) => {
         const groupItems = appointments.filter((appointment) => appointment.slot === group.slot);
         if (!groupItems.length) return null;
-        const bookedCount = MOCK_DOCTOR_APPOINTMENTS.filter((appointment) => appointment.slot === group.slot).length;
+        const bookedCount = allAppointments.filter((appointment) => appointment.slot === group.slot).length;
         return (
           <section className="doctor-appointment-group" key={group.slot}>
             <div className="doctor-appointment-group-heading">
@@ -243,7 +244,7 @@ function QuickReception({
 export default function DoctorReceptionPage() {
   const { user } = useAuth();
   const { section, setSection, activeAppointment, setActiveAppointment, intakeSessionKey } = useOutletContext<DoctorLayoutContext>();
-  const [appointments, setAppointments] = useState(MOCK_DOCTOR_APPOINTMENTS);
+  const [appointments, setAppointments] = useState<DoctorAppointment[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [search, setSearch] = useState("");
   const [actionNotice, setActionNotice] = useState("");
@@ -308,6 +309,18 @@ export default function DoctorReceptionPage() {
     );
   }
 
+  if (section === "account") {
+    return <DoctorAccountPage />;
+  }
+
+  if (section === "records") {
+    return <DoctorExamRecordsPage />;
+  }
+
+  if (section === "referrals") {
+    return <DoctorReferralsPage />;
+  }
+
   if (section !== "today") {
     return <div className="doctor-blank-screen" aria-hidden="true" />;
   }
@@ -340,7 +353,7 @@ export default function DoctorReceptionPage() {
             <label className="doctor-list-search"><Search size={16} aria-hidden="true" /><input aria-label="Tìm theo tên hoặc CCCD" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm tên hoặc CCCD" /><kbd>⌕</kbd></label>
           </div>
 
-          <AppointmentList appointments={filteredAppointments} onOpen={handleAppointmentAction} />
+          <AppointmentList appointments={filteredAppointments} allAppointments={appointments} onOpen={handleAppointmentAction} />
           <div className="doctor-list-footer"><span>Hiển thị {filteredAppointments.length} trên {appointments.length} lượt</span></div>
         </section>
 

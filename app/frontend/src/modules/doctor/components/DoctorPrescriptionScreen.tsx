@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   ClipboardList,
@@ -10,11 +9,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { DOCTOR_HEALTH_RECORD_DEMO } from "../data/doctorHealthMockData";
-import {
-  DOCTOR_PRESCRIPTION_CATALOG,
-  DOCTOR_PRESCRIPTION_CODE,
-} from "../data/doctorPrescriptionMockData";
 import type {
   DoctorAppointment,
   DoctorPrescriptionDraft,
@@ -55,15 +49,12 @@ function getValidationErrors(draft: DoctorPrescriptionDraft) {
   return errors;
 }
 
-function createPrescriptionLine(medicineCode: string): DoctorPrescriptionLineDraft | null {
-  const medicine = DOCTOR_PRESCRIPTION_CATALOG.find((item) => item.maThuoc === medicineCode && item.duocPhepKe);
-  if (!medicine) return null;
-
+function createPrescriptionLine(medicineName: string, unit: string): DoctorPrescriptionLineDraft | null {
+  if (!medicineName.trim() || !unit.trim()) return null;
   return {
-    id: `${medicine.maThuoc}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    medicineCode: medicine.maThuoc,
-    medicineName: medicine.tenThuoc,
-    unit: medicine.donViTinh,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    medicineName: medicineName.trim(),
+    unit: unit.trim(),
     quantity: "",
     dosage: "",
     usage: "",
@@ -87,7 +78,7 @@ function PrescriptionLines({
       <div className="doctor-prescription-empty">
         <Pill size={22} />
         <strong>Chưa có thuốc trong đơn</strong>
-        <span>Chọn thuốc trong danh mục rồi thêm vào đơn để nhập liều lượng và cách dùng.</span>
+        <span>Thêm thuốc để ghi liều dùng và cách dùng.</span>
       </div>
     );
   }
@@ -98,7 +89,7 @@ function PrescriptionLines({
         <article className="doctor-prescription-line" key={item.id}>
           <div className="doctor-prescription-line-heading">
             <span className="doctor-prescription-line-number">{index + 1}</span>
-            <div><strong>{item.medicineName}</strong><span>Mã thuốc {item.medicineCode} · Đơn vị {item.unit}</span></div>
+            <div><strong>{item.medicineName}</strong><span>Đơn vị {item.unit}</span></div>
             {editable && onRemove && <button type="button" className="doctor-prescription-remove" aria-label={`Xóa ${item.medicineName}`} onClick={() => onRemove(item.id)}><Trash2 size={17} /></button>}
           </div>
 
@@ -136,7 +127,6 @@ function PrescriptionResult({
         <p>Đơn thuốc của <strong>{appointment.fullName}</strong> đã được lập.</p>
 
         <div className="doctor-prescription-result-meta">
-          <div><span>Mã đơn thuốc</span><strong>{DOCTOR_PRESCRIPTION_CODE}</strong></div>
           <div><span>Ngày kê</span><strong>Hôm nay</strong></div>
           <div><span>Mã lịch khám</span><strong>{appointment.id}</strong></div>
           <div><span>Trạng thái</span><strong className="doctor-prescription-saved"><ShieldCheck size={16} /> Đã lập</strong></div>
@@ -173,10 +163,10 @@ export default function DoctorPrescriptionScreen({
   onOpenReferral,
   onCompleteExam,
 }: DoctorPrescriptionScreenProps) {
-  const [selectedMedicine, setSelectedMedicine] = useState("");
+  const [medicineName, setMedicineName] = useState("");
+  const [medicineUnit, setMedicineUnit] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [saveMessage, setSaveMessage] = useState("");
-  const allergy = DOCTOR_HEALTH_RECORD_DEMO.allergies[0];
 
   const updateDraft = (changes: Partial<DoctorPrescriptionDraft>) => {
     onDraftChange({ ...draft, ...changes });
@@ -185,10 +175,11 @@ export default function DoctorPrescriptionScreen({
   };
 
   const addMedicine = () => {
-    const line = createPrescriptionLine(selectedMedicine);
+    const line = createPrescriptionLine(medicineName, medicineUnit);
     if (!line) return;
     updateDraft({ items: [...draft.items, line] });
-    setSelectedMedicine("");
+    setMedicineName("");
+    setMedicineUnit("");
   };
 
   const updateMedicine = (id: string, changes: Partial<DoctorPrescriptionLineDraft>) => {
@@ -232,22 +223,19 @@ export default function DoctorPrescriptionScreen({
         <>
           <div className="doctor-prescription-notices">
             <div className="doctor-prescription-notice is-insurance"><ShieldCheck size={19} /><div><strong>Kê trong phạm vi BHYT</strong><span>Chỉ dùng thuốc được phép kê và thuộc phạm vi điều trị tại trạm y tế.</span></div></div>
-            {allergy && <div className="doctor-prescription-notice is-allergy"><AlertTriangle size={19} /><div><strong>Dị ứng cần lưu ý: {allergy.substance}</strong><span>{allergy.reaction}. Rà soát thành phần thuốc trước khi xác nhận.</span></div></div>}
           </div>
 
           <section className="doctor-prescription-panel">
             <div className="doctor-prescription-panel-heading">
-              <div><span className="doctor-section-eyebrow">DANH MỤC THUỐC BHYT</span><h3>Thêm thuốc vào đơn</h3><p>Nhập liều dùng và cách dùng phù hợp cho người dân.</p></div>
+              <div><span className="doctor-section-eyebrow">ĐƠN THUỐC BHYT</span><h3>Thêm thuốc vào đơn</h3><p>Nhập thông tin thuốc và hướng dẫn sử dụng.</p></div>
               <span className="doctor-prescription-panel-icon"><Pill size={20} /></span>
             </div>
             <div className="doctor-prescription-add-row">
-              <label htmlFor="doctor-prescription-catalog">Chọn thuốc</label>
+              <label htmlFor="doctor-prescription-name">Tên thuốc và đơn vị</label>
               <div>
-                <select id="doctor-prescription-catalog" value={selectedMedicine} onChange={(event) => setSelectedMedicine(event.target.value)}>
-                  <option value="">Chọn thuốc trong danh mục</option>
-                  {DOCTOR_PRESCRIPTION_CATALOG.filter((medicine) => medicine.duocPhepKe).map((medicine) => <option key={medicine.maThuoc} value={medicine.maThuoc}>{medicine.tenThuoc} · {medicine.donViTinh}</option>)}
-                </select>
-                <button type="button" className="doctor-button doctor-button--primary" disabled={!selectedMedicine} onClick={addMedicine}><Plus size={17} /> Thêm thuốc</button>
+                <input id="doctor-prescription-name" value={medicineName} onChange={(event) => setMedicineName(event.target.value)} placeholder="Tên thuốc" />
+                <input aria-label="Đơn vị thuốc" value={medicineUnit} onChange={(event) => setMedicineUnit(event.target.value)} placeholder="Đơn vị" />
+                <button type="button" className="doctor-button doctor-button--primary" disabled={!medicineName.trim() || !medicineUnit.trim()} onClick={addMedicine}><Plus size={17} /> Thêm thuốc</button>
               </div>
             </div>
           </section>

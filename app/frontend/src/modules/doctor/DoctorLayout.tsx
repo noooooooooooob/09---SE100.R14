@@ -3,7 +3,6 @@ import {
   ClipboardList,
   FileHeart,
   HeartPulse,
-  KeyRound,
   LogOut,
   MapPin,
   Send,
@@ -13,7 +12,7 @@ import {
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
-import { DOCTOR_WORKPLACE } from "./data/doctorMockData";
+import { DOCTOR_WORKPLACE } from "./data/doctorConfig";
 import type { DoctorLayoutContext, DoctorSection } from "./types/doctor";
 import "./DoctorLayout.css";
 
@@ -27,13 +26,6 @@ const NAV_ITEMS: Array<{
   { id: "records", label: "Phiếu khám đã lập", icon: ClipboardList },
   { id: "referrals", label: "Hồ sơ chuyển tuyến", icon: Send },
 ];
-
-const SECTION_LABELS: Record<DoctorSection, string> = {
-  today: "Lịch khám hôm nay",
-  reception: "Tiếp nhận người dân",
-  records: "Phiếu khám đã lập",
-  referrals: "Hồ sơ chuyển tuyến",
-};
 
 function getTodayLabel() {
   const value = new Intl.DateTimeFormat("vi-VN", {
@@ -51,6 +43,7 @@ export default function DoctorLayout() {
   const [section, setSection] = useState<DoctorSection>("today");
   const [activeAppointment, setActiveAppointment] = useState<DoctorLayoutContext["activeAppointment"]>(null);
   const [intakeSessionKey, setIntakeSessionKey] = useState(0);
+  const initials = user?.fullName?.split(/\s+/).filter(Boolean).slice(-2).map((word) => word[0]).join("") || "BS";
 
   const handleLogout = () => {
     logout();
@@ -76,10 +69,7 @@ export default function DoctorLayout() {
       <aside className="doctor-sidebar">
         <Link to="/doctor/reception" className="doctor-brand" onClick={() => handleSectionChange("today")}>
           <span className="doctor-brand-mark" aria-hidden="true"><HeartPulse size={21} /></span>
-          <span className="doctor-brand-copy">
-            <strong>Sổ Sức Khỏe</strong>
-            <small>Điện Tử</small>
-          </span>
+          <span className="doctor-brand-copy"><strong>Sổ Sức Khỏe</strong><small>Điện Tử</small></span>
         </Link>
 
         <div className="doctor-sidebar-location">
@@ -108,33 +98,30 @@ export default function DoctorLayout() {
             <span className="doctor-tip-icon"><FileHeart size={17} /></span>
             <p>Thông tin sức khỏe luôn được bảo mật trong quá trình khám.</p>
           </div>
-          <div className="doctor-profile-card">
-            <span className="doctor-avatar" aria-hidden="true"><Stethoscope size={17} /></span>
-            <span className="doctor-profile-copy">
-              <strong>{user?.fullName || "Bác sĩ"}</strong>
-              <small>{user?.identifier} · Bác sĩ / Cán bộ y tế</small>
-            </span>
-            <span className="doctor-online-dot" title="Đang hoạt động" />
-          </div>
         </div>
       </aside>
 
       <div className="doctor-main-shell">
         <header className="doctor-topbar">
           <div className="doctor-topbar-heading">
-            <span className="doctor-topbar-overline">KHU VỰC BÁC SĨ</span>
-            <h1>{SECTION_LABELS[section]}</h1>
             <p><CalendarDays size={14} aria-hidden="true" /> {getTodayLabel()}</p>
           </div>
-          <div className="doctor-topbar-actions">
-            <span className="doctor-topbar-user">{user?.fullName}</span>
-            <Link to="/change-password" className="doctor-topbar-action">
-              <KeyRound size={16} aria-hidden="true" />
-              <span>Đổi mật khẩu</span>
-            </Link>
-            <button type="button" className="doctor-topbar-logout" onClick={handleLogout}>
-              <LogOut size={16} aria-hidden="true" />
-              <span>Đăng xuất</span>
+          <div className="doctor-topbar-account">
+            <button
+              type="button"
+              className="doctor-topbar-profile"
+              onClick={() => handleSectionChange("account")}
+              aria-label="Mở tài khoản cá nhân"
+              aria-current={section === "account" ? "page" : undefined}
+            >
+              <span className="doctor-topbar-avatar" aria-hidden="true">{initials}</span>
+              <span className="doctor-topbar-profile-copy">
+                <strong>{user?.fullName || "Bác sĩ"}</strong>
+                <small>Bác sĩ</small>
+              </span>
+            </button>
+            <button type="button" className="doctor-topbar-logout" onClick={handleLogout} aria-label="Đăng xuất" title="Đăng xuất">
+              <LogOut size={19} aria-hidden="true" />
             </button>
           </div>
         </header>

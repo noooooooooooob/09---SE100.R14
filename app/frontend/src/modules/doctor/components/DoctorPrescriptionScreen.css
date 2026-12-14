@@ -36,11 +36,11 @@
 }
 
 .doctor-prescription-notice strong {
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-prescription-notice span {
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -76,14 +76,14 @@
 .doctor-prescription-panel-heading h3 {
   margin: 4px 0 5px;
   color: #173347;
-  font-size: 19px;
+  font-size: var(--doctor-font-heading);
   letter-spacing: -0.02em;
 }
 
 .doctor-prescription-panel-heading p {
   margin: 0;
   color: #788a94;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
 
@@ -97,7 +97,7 @@
   border-radius: 999px;
   color: #087f78;
   background: #eaf7f5;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   vertical-align: 2px;
 }
 
@@ -121,17 +121,17 @@
 .doctor-prescription-fields label > span,
 .doctor-prescription-instruction-panel label > span {
   color: #405b6a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
 .doctor-prescription-add-row > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) auto;
   gap: 10px;
 }
 
-.doctor-prescription-add-row select,
+.doctor-prescription-add-row input,
 .doctor-prescription-fields input,
 .doctor-prescription-instruction-panel textarea {
   width: 100%;
@@ -143,10 +143,10 @@
   color: #203e4e;
   background: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--doctor-font-control);
 }
 
-.doctor-prescription-add-row select:focus,
+.doctor-prescription-add-row input:focus,
 .doctor-prescription-fields input:focus,
 .doctor-prescription-instruction-panel textarea:focus {
   border-color: #26a092;
@@ -156,7 +156,7 @@
 .doctor-prescription-add-row .doctor-button {
   min-height: 45px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-prescription-add-row .doctor-button:disabled {
@@ -184,12 +184,12 @@
 
 .doctor-prescription-empty strong {
   color: #405b6a;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-prescription-empty span {
   max-width: 520px;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
 
@@ -222,7 +222,7 @@
   border-radius: 9px;
   color: #087f78;
   background: #eaf7f5;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 800;
 }
 
@@ -234,12 +234,12 @@
 
 .doctor-prescription-line-heading > div strong {
   color: #294555;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-prescription-line-heading > div span {
   color: #788a94;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-prescription-remove {
@@ -276,14 +276,14 @@
 .doctor-prescription-fields label > span small,
 .doctor-prescription-instruction-panel label > span small {
   color: #82929b;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 550;
 }
 
 .doctor-prescription-fields input {
   min-width: 0;
   min-height: 42px;
-  font-size: 13px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-prescription-fields input[readonly] {
@@ -304,7 +304,7 @@
   top: 50%;
   right: 11px;
   color: #788a94;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   transform: translateY(-50%);
 }
 
@@ -323,7 +323,7 @@
 .doctor-prescription-save-message {
   padding: 13px 15px;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
 
@@ -371,7 +371,7 @@
 .doctor-prescription-actions .doctor-button {
   min-height: 45px;
   padding: 0 15px;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-prescription-result-card {
@@ -401,7 +401,7 @@
 .doctor-prescription-result-card > h3 {
   margin: 0;
   color: #173347;
-  font-size: clamp(23px, 3vw, 30px);
+  font-size: var(--doctor-font-page-title);
   letter-spacing: -0.03em;
 }
 
@@ -409,7 +409,7 @@
   max-width: 670px;
   margin: 0;
   color: #738793;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
   line-height: 1.55;
 }
 
@@ -439,12 +439,12 @@
 
 .doctor-prescription-result-meta span {
   color: #788a94;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-prescription-result-meta strong {
   color: #294555;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   overflow-wrap: anywhere;
 }
 
@@ -469,7 +469,7 @@
   gap: 8px;
   margin: 0 0 13px;
   color: #294555;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-prescription-result-list h4 svg {
@@ -482,7 +482,7 @@
   border-radius: 9px;
   color: #47616d;
   background: #f5f9fa;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
 

@@ -11,16 +11,14 @@ import {
   HeartPulse,
   MapPin,
   Pill,
-  ShieldAlert,
   Syringe,
   UserRound,
 } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { DOCTOR_WORKPLACE } from "../data/doctorMockData";
-import { DOCTOR_HEALTH_RECORD_DEMO, DOCTOR_HEALTH_VISITS_DEMO } from "../data/doctorHealthMockData";
-import { createEmptyDoctorReferralDraft } from "../data/doctorReferralMockData";
-import { createEmptyDoctorPrescriptionDraft } from "../data/doctorPrescriptionMockData";
-import { createEmptyDoctorVitalsDraft } from "../data/doctorVitalsMockData";
+import { DOCTOR_WORKPLACE } from "../data/doctorConfig";
+import { createEmptyDoctorReferralDraft } from "../data/doctorReferralConfig";
+import { createEmptyDoctorPrescriptionDraft } from "../data/doctorPrescriptionConfig";
+import { createEmptyDoctorVitalsDraft } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -49,6 +47,17 @@ const RECORD_TABS: Array<{ id: RecordTab; label: string }> = [
   { id: "history", label: "Lịch sử khám" },
 ];
 
+const HEALTH_RECORD = {
+  bloodType: "",
+  insuranceNumber: "",
+  address: "",
+  priorityGroup: "",
+  chronicConditions: [] as Array<{ name: string; diagnosedAt: string; status: string; facility: string }>,
+  allergies: [] as Array<{ substance: string; reaction: string; severity: string; recordedAt: string }>,
+  vaccinations: [] as Array<{ vaccine: string; dose: string; date: string; facility: string }>,
+};
+const HEALTH_VISITS: DoctorHealthVisit[] = [];
+
 interface DoctorPatientRecordsScreenProps {
   appointment: DoctorAppointment;
   onBack: () => void;
@@ -69,9 +78,9 @@ function ProfileHeader({ appointment }: { appointment: DoctorAppointment }) {
         <span>{appointment.gender} · {appointment.age} tuổi · CCCD {appointment.maskedCccd}</span>
       </div>
       <div className="doctor-health-summary-chips">
-        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.bloodType}</strong><small>Nhóm máu</small></span>
-        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.allergies[0].substance}</strong><small>Dị ứng cần lưu ý</small></span>
-        <span><strong>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].name}</strong><small>Bệnh mạn tính</small></span>
+        <span><strong>{HEALTH_RECORD.bloodType || "Chưa ghi nhận"}</strong><small>Nhóm máu</small></span>
+        <span><strong>{HEALTH_RECORD.allergies[0]?.substance || "Chưa ghi nhận"}</strong><small>Dị ứng</small></span>
+        <span><strong>{HEALTH_RECORD.chronicConditions[0]?.name || "Chưa ghi nhận"}</strong><small>Bệnh mạn tính</small></span>
       </div>
     </section>
   );
@@ -113,10 +122,10 @@ function PatientProfile({
     <div className="doctor-health-screen">
       <PageHeading title="Hồ sơ người dân" description="Kiểm tra thông tin người dân và lịch hẹn vừa tiếp nhận." />
       <DoctorWorkflowStepper currentStep={1} completedThrough={1} />
-      <div className="doctor-health-alerts" role="status">
-        <div className="doctor-health-alert is-severe"><ShieldAlert size={19} /><div><strong>Dị ứng mức độ nặng: {DOCTOR_HEALTH_RECORD_DEMO.allergies[0].substance}</strong><span>{DOCTOR_HEALTH_RECORD_DEMO.allergies[0].reaction}. Kiểm tra trước khi chỉ định thuốc.</span></div></div>
-        <div className="doctor-health-alert is-condition"><HeartPulse size={19} /><div><strong>Bệnh mạn tính: {DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].name}</strong><span>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].status} từ {DOCTOR_HEALTH_RECORD_DEMO.chronicConditions[0].diagnosedAt}.</span></div></div>
-      </div>
+      {(HEALTH_RECORD.allergies.length > 0 || HEALTH_RECORD.chronicConditions.length > 0) && <div className="doctor-health-alerts" role="status">
+        {HEALTH_RECORD.allergies.map((item) => <div className="doctor-health-alert is-severe" key={item.substance}><AlertTriangle size={19} /><div><strong>Dị ứng: {item.substance}</strong><span>{item.reaction}. Kiểm tra trước khi chỉ định thuốc.</span></div></div>)}
+        {HEALTH_RECORD.chronicConditions.map((item) => <div className="doctor-health-alert is-condition" key={item.name}><HeartPulse size={19} /><div><strong>Bệnh mạn tính: {item.name}</strong><span>{item.status} từ {item.diagnosedAt}.</span></div></div>)}
+      </div>}
 
       <div className="doctor-health-profile-grid">
         <section className="doctor-health-panel">
@@ -126,9 +135,9 @@ function PatientProfile({
             <div><dt>Ngày sinh</dt><dd>{appointment.dateOfBirth}</dd></div>
             <div><dt>Giới tính</dt><dd>{appointment.gender}</dd></div>
             <div><dt>Số CCCD</dt><dd>{appointment.maskedCccd}</dd></div>
-            <div><dt>Số BHYT</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.insuranceNumber}</dd></div>
-            <div><dt>Địa chỉ</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.address}</dd></div>
-            <div><dt>Đối tượng ưu tiên</dt><dd>{DOCTOR_HEALTH_RECORD_DEMO.priorityGroup}</dd></div>
+            <div><dt>Số BHYT</dt><dd>{HEALTH_RECORD.insuranceNumber || "Chưa ghi nhận"}</dd></div>
+            <div><dt>Địa chỉ</dt><dd>{HEALTH_RECORD.address || "Chưa ghi nhận"}</dd></div>
+            <div><dt>Đối tượng ưu tiên</dt><dd>{HEALTH_RECORD.priorityGroup || "Chưa ghi nhận"}</dd></div>
           </dl>
         </section>
 
@@ -193,8 +202,9 @@ function ChronicConditions() {
   return (
     <div className="doctor-health-table-wrap">
       <table className="doctor-health-table"><thead><tr><th>Bệnh mạn tính</th><th>Ghi nhận</th><th>Tình trạng</th><th>Nơi theo dõi</th></tr></thead>
-        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.chronicConditions.map((item) => <tr key={item.name}><td><strong>{item.name}</strong></td><td>{item.diagnosedAt}</td><td><span className="doctor-health-status-tag">{item.status}</span></td><td>{item.facility}</td></tr>)}</tbody>
+        <tbody>{HEALTH_RECORD.chronicConditions.map((item) => <tr key={item.name}><td><strong>{item.name}</strong></td><td>{item.diagnosedAt}</td><td><span className="doctor-health-status-tag">{item.status}</span></td><td>{item.facility}</td></tr>)}</tbody>
       </table>
+      {!HEALTH_RECORD.chronicConditions.length && <p className="doctor-health-no-data">Chưa ghi nhận bệnh mạn tính.</p>}
     </div>
   );
 }
@@ -203,8 +213,9 @@ function Allergies() {
   return (
     <div className="doctor-health-table-wrap">
       <table className="doctor-health-table"><thead><tr><th>Tác nhân</th><th>Phản ứng</th><th>Mức độ</th><th>Ghi nhận</th></tr></thead>
-        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.allergies.map((item) => <tr key={item.substance}><td><strong>{item.substance}</strong></td><td>{item.reaction}</td><td><span className={`doctor-health-severity${item.severity === "Nặng" ? " is-severe" : ""}`}>{item.severity}</span></td><td>{item.recordedAt}</td></tr>)}</tbody>
+        <tbody>{HEALTH_RECORD.allergies.map((item) => <tr key={item.substance}><td><strong>{item.substance}</strong></td><td>{item.reaction}</td><td><span className={`doctor-health-severity${item.severity === "Nặng" ? " is-severe" : ""}`}>{item.severity}</span></td><td>{item.recordedAt}</td></tr>)}</tbody>
       </table>
+      {!HEALTH_RECORD.allergies.length && <p className="doctor-health-no-data">Chưa ghi nhận dị ứng.</p>}
       <div className="doctor-health-inline-alert"><AlertTriangle size={17} /><span>Luôn kiểm tra tiền sử dị ứng trước khi kê đơn hoặc chỉ định thuốc.</span></div>
     </div>
   );
@@ -214,9 +225,9 @@ function Vaccinations() {
   return (
     <div className="doctor-health-table-wrap">
       <table className="doctor-health-table"><thead><tr><th>Vắc-xin</th><th>Mũi tiêm</th><th>Ngày tiêm</th><th>Nơi tiêm</th></tr></thead>
-        <tbody>{DOCTOR_HEALTH_RECORD_DEMO.vaccinations.map((item) => <tr key={`${item.vaccine}-${item.date}`}><td><strong>{item.vaccine}</strong></td><td>{item.dose}</td><td>{item.date}</td><td>{item.facility}</td></tr>)}</tbody>
+        <tbody>{HEALTH_RECORD.vaccinations.map((item) => <tr key={`${item.vaccine}-${item.date}`}><td><strong>{item.vaccine}</strong></td><td>{item.dose}</td><td>{item.date}</td><td>{item.facility}</td></tr>)}</tbody>
       </table>
-      <div className="doctor-health-vaccine-note"><Syringe size={17} /><span>{DOCTOR_HEALTH_RECORD_DEMO.vaccinations.length} mũi tiêm được ghi nhận trong hồ sơ.</span></div>
+      {!HEALTH_RECORD.vaccinations.length && <p className="doctor-health-no-data"><Syringe size={17} /> Chưa ghi nhận tiêm chủng.</p>}
     </div>
   );
 }
@@ -225,9 +236,10 @@ function VisitHistory({ onOpenVisit }: { onOpenVisit: (visit: DoctorHealthVisit)
   return (
     <div className="doctor-health-table-wrap">
       <table className="doctor-health-table doctor-health-history-table"><thead><tr><th>Ngày khám</th><th>Gói khám</th><th>Bác sĩ</th><th>Mức nguy cơ</th><th><span className="doctor-visually-hidden">Thao tác</span></th></tr></thead>
-        <tbody>{DOCTOR_HEALTH_VISITS_DEMO.map((visit) => <tr key={visit.id}><td><strong>{visit.date}</strong></td><td>{visit.packageName}</td><td>{visit.doctorName}</td><td><RiskBadge level={visit.riskLevel} /></td><td><button type="button" className="doctor-health-view-button" onClick={() => onOpenVisit(visit)}>Xem <ChevronRight size={16} /></button></td></tr>)}</tbody>
+        <tbody>{HEALTH_VISITS.map((visit) => <tr key={visit.id}><td><strong>{visit.date}</strong></td><td>{visit.packageName}</td><td>{visit.doctorName}</td><td><RiskBadge level={visit.riskLevel} /></td><td><button type="button" className="doctor-health-view-button" onClick={() => onOpenVisit(visit)}>Xem <ChevronRight size={16} /></button></td></tr>)}</tbody>
       </table>
-      <p className="doctor-health-history-caption">Sắp xếp theo lần khám mới nhất.</p>
+      {!HEALTH_VISITS.length && <p className="doctor-health-no-data">Chưa có lịch sử khám được ghi nhận.</p>}
+      {HEALTH_VISITS.length > 0 && <p className="doctor-health-history-caption">Sắp xếp theo lần khám mới nhất.</p>}
     </div>
   );
 }
@@ -282,7 +294,7 @@ export default function DoctorPatientRecordsScreen({ appointment, onBack, onComp
   });
   const [completionReturnView, setCompletionReturnView] = useState<RecordView>("conclusion");
   const [healthRecordReturnView, setHealthRecordReturnView] = useState<RecordView>("profile");
-  const currentVisit = selectedVisit ?? DOCTOR_HEALTH_VISITS_DEMO[0];
+  const currentVisit = selectedVisit;
 
   const openHealthRecord = (returnView: RecordView) => {
     setHealthRecordReturnView(returnView);
@@ -372,7 +384,7 @@ export default function DoctorPatientRecordsScreen({ appointment, onBack, onComp
       </Suspense>
     );
   }
-  if (view === "visit-detail") {
+  if (view === "visit-detail" && currentVisit) {
     return <VisitDetail appointment={appointment} visit={currentVisit} onBack={() => { setView("health-record"); setActiveTab("history"); }} />;
   }
   return (

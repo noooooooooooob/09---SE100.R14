@@ -44,7 +44,7 @@
 .doctor-intake-card-heading h3 {
   margin: 5px 0 4px;
   color: #1d3d50;
-  font-size: 19px;
+  font-size: var(--doctor-font-heading);
   font-weight: 760;
   letter-spacing: -0.03em;
 }
@@ -52,7 +52,7 @@
 .doctor-intake-card-heading p {
   margin: 0;
   color: #85949c;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -90,7 +90,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
   transition: color 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
@@ -144,13 +144,13 @@
 
 .doctor-intake-qr-frame > strong {
   color: #42636a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
 .doctor-intake-qr-frame > small {
   color: #81949a;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-intake-qr-corner {
@@ -179,13 +179,13 @@
 
 .doctor-intake-main-button {
   min-height: 46px;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-intake-helper {
   margin: -3px 0 0;
   color: #84949c;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
 
@@ -200,7 +200,7 @@
 
 .doctor-intake-cccd-form > label {
   color: #3e5a69;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
@@ -229,13 +229,13 @@
   color: #254457;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
   letter-spacing: 0.04em;
 }
 
 .doctor-intake-cccd-input input::placeholder {
   color: #a3b0b5;
-  font-size: 13px;
+  font-size: var(--doctor-font-control);
   letter-spacing: 0;
 }
 
@@ -246,7 +246,7 @@
   margin-top: auto;
   padding: 13px 2px 0;
   color: #738e88;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -273,7 +273,7 @@
   border-radius: 999px;
   color: #3d8061;
   background: #f0faf4;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 750;
   white-space: nowrap;
 }
@@ -303,13 +303,13 @@
 .doctor-intake-empty-result > strong,
 .doctor-intake-error-state > strong {
   color: #3b5968;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-intake-empty-result > span:last-child {
   max-width: 290px;
   color: #85959c;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
 
@@ -326,14 +326,14 @@
   max-width: 390px;
   margin: 0;
   color: #786d5d;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
 
 .doctor-intake-error-state small {
   max-width: 390px;
   color: #9b8b75;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -374,7 +374,7 @@
 .doctor-intake-person-card > div strong {
   overflow: hidden;
   color: #254457;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
   font-weight: 760;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -382,7 +382,7 @@
 
 .doctor-intake-person-card > div span {
   color: #82929a;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-intake-person-code {
@@ -391,7 +391,7 @@
   border-radius: 7px;
   color: #6c818b;
   background: #f0f4f5;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -417,7 +417,7 @@
   align-items: center;
   gap: 6px;
   color: #82929a;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 600;
 }
 
@@ -429,7 +429,7 @@
 .doctor-intake-appointment-details > div strong {
   overflow: hidden;
   color: #355363;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -463,12 +463,12 @@
 }
 
 .doctor-intake-insurance strong {
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-intake-insurance span {
   color: #778b86;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
 
@@ -481,7 +481,7 @@
   border-radius: 9px;
   color: #95672c;
   background: #fff7e9;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
   line-height: 1.45;
 }
@@ -499,7 +499,7 @@
 .doctor-intake-confirm-button {
   width: 100%;
   min-height: 48px;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-intake-queue-number {
@@ -512,13 +512,13 @@
   border-radius: 10px;
   color: #497663;
   background: #f1faf5;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
 }
 
 .doctor-intake-queue-number strong {
   color: #256f56;
-  font-size: 23px;
+  font-size: var(--doctor-font-metric);
   letter-spacing: -0.04em;
 }
 
@@ -564,11 +564,11 @@
   }
 
   .doctor-page-title {
-    font-size: 25px;
+    font-size: var(--doctor-font-metric);
   }
 
   .doctor-page-subtitle {
-    font-size: 13px;
+    font-size: var(--doctor-font-body);
   }
 
   .doctor-location-pill {
@@ -581,11 +581,11 @@
   }
 
   .doctor-intake-card-heading h3 {
-    font-size: 17px;
+    font-size: var(--doctor-font-section);
   }
 
   .doctor-intake-card-heading p {
-    font-size: 10px;
+    font-size: var(--doctor-font-caption);
   }
 
   .doctor-intake-qr-frame {

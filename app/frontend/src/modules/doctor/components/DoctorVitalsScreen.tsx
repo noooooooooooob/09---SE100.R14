@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsMockData";
+import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type { DoctorAppointment, DoctorVitalsDraft } from "../types/doctor";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";

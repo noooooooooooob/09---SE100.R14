@@ -11,9 +11,8 @@ import {
   Send,
 } from "lucide-react";
 import { useState } from "react";
-import { DOCTOR_PRESCRIPTION_CODE } from "../data/doctorPrescriptionMockData";
-import { DOCTOR_REFERRAL_CODE, DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS } from "../data/doctorReferralMockData";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsMockData";
+import { DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS } from "../data/doctorReferralConfig";
+import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -180,7 +179,6 @@ export default function DoctorExamCompletionScreen({
               <div className="doctor-completion-panel-heading"><span className="doctor-completion-panel-icon is-purple"><Pill size={19} /></span><div><span className="doctor-section-eyebrow">ĐIỀU TRỊ</span><h3>Đơn thuốc BHYT</h3></div></div>
               {prescriptionConfirmed ? (
                 <>
-                  <div className="doctor-completion-detail-row"><span>Mã đơn</span><strong>{DOCTOR_PRESCRIPTION_CODE}</strong></div>
                   {prescription.items.map((item) => <div className="doctor-completion-medication" key={item.id}><strong>{item.medicineName}</strong><span>{item.dosage} · {item.usage} · {item.days} ngày · {item.quantity} {item.unit.toLowerCase()}</span></div>)}
                   {prescription.instructions.trim() && <p className="doctor-completion-instructions"><strong>Lời dặn:</strong> {prescription.instructions}</p>}
                 </>
@@ -192,7 +190,6 @@ export default function DoctorExamCompletionScreen({
               {referralSent ? (
                 <>
                   <div className="doctor-completion-detail-row"><span>Trạng thái</span><strong className="doctor-completion-success"><CheckCircle2 size={15} /> Đã gửi</strong></div>
-                  <div className="doctor-completion-detail-row"><span>Mã hồ sơ</span><strong>{DOCTOR_REFERRAL_CODE}</strong></div>
                   <div className="doctor-completion-detail-row"><span>Bệnh viện</span><strong>{referral.receivingFacility}</strong></div>
                   <p className="doctor-completion-followup-note">Hiệu lực {DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS} ngày làm việc.</p>
                 </>

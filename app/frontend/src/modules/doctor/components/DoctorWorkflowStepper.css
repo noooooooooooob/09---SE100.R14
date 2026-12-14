@@ -52,12 +52,12 @@
   border-radius: 50%;
   color: #82919a;
   background: #f8fafb;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 800;
 }
 
 .doctor-workflow-step strong {
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
@@ -110,6 +110,6 @@
   }
 
   .doctor-workflow-step strong {
-    font-size: 12px;
+    font-size: var(--doctor-font-caption);
   }
 }

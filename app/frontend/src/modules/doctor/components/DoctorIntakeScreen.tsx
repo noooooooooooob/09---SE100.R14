@@ -15,7 +15,7 @@ import {
 import { useState, type FormEvent } from "react";
 import DoctorPatientRecordsScreen from "./DoctorPatientRecordsScreen";
 import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
-import { DOCTOR_WORKPLACE } from "../data/doctorMockData";
+import { DOCTOR_WORKPLACE } from "../data/doctorConfig";
 import type { DoctorAppointment } from "../types/doctor";
 import "./DoctorIntakeScreen.css";
 

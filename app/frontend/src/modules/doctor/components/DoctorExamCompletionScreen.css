@@ -75,7 +75,7 @@
 .doctor-completion-checklist-heading h3 {
   margin: 4px 0 0;
   color: #173347;
-  font-size: 18px;
+  font-size: var(--doctor-font-section);
   letter-spacing: -0.02em;
 }
 
@@ -101,13 +101,13 @@
 .doctor-completion-detail-row > span,
 .doctor-completion-conclusion > span {
   color: #788a94;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-completion-vitals-grid strong,
 .doctor-completion-detail-row > strong {
   color: #294555;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -123,7 +123,7 @@
 .doctor-completion-labs h4 {
   margin: 0 0 5px;
   color: #405b6a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-completion-labs > div,
@@ -138,12 +138,12 @@
 
 .doctor-completion-labs > div span {
   color: #58717d;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-completion-labs > div strong {
   color: #294555;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   text-align: right;
 }
 
@@ -159,7 +159,7 @@
 .doctor-completion-conclusion p {
   margin: 0;
   color: #294555;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -172,14 +172,14 @@
 .doctor-completion-field > span,
 .doctor-completion-followup-fields label > span {
   color: #405b6a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
 .doctor-completion-field > span small {
   margin-left: 4px;
   color: #a15e2c;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
@@ -194,7 +194,7 @@
   color: #203e4e;
   background: #fff;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-completion-field textarea {
@@ -219,7 +219,7 @@
   align-items: flex-start;
   gap: 9px;
   color: #405b6a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 650;
   line-height: 1.45;
   cursor: pointer;
@@ -253,7 +253,7 @@
 .doctor-completion-followup-note {
   margin: 11px 0 0;
   color: #788a94;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-completion-optional-grid {
@@ -271,7 +271,7 @@
 }
 
 .doctor-completion-summary-panel .doctor-completion-panel-heading h3 {
-  font-size: 16px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-completion-summary-panel .doctor-completion-panel-icon {
@@ -288,13 +288,13 @@
 
 .doctor-completion-medication strong {
   color: #294555;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-completion-medication span,
 .doctor-completion-instructions {
   color: #718691;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -359,12 +359,12 @@
 
 .doctor-completion-check-item strong {
   color: #405b6a;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-completion-check-item span:not(.doctor-completion-check-icon) {
   color: #84939d;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-completion-check-item.is-complete > div > span {
@@ -386,7 +386,7 @@
   border-radius: 10px;
   color: #a33f31;
   background: #fff6f3;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -407,7 +407,7 @@
 .doctor-completion-actions .doctor-button {
   min-height: 46px;
   padding: 0 17px;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 @media (max-width: 1100px) {

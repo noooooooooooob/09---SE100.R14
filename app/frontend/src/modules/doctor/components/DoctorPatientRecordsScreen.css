@@ -26,7 +26,7 @@
   border-radius: 11px;
   color: #58716f;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -64,12 +64,12 @@
 
 .doctor-health-alert strong {
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   line-height: 1.4;
 }
 
 .doctor-health-alert span {
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.45;
 }
 
@@ -116,7 +116,7 @@
 .doctor-health-panel-heading h3 {
   margin: 4px 0 0;
   color: #173347;
-  font-size: 19px;
+  font-size: var(--doctor-font-heading);
   letter-spacing: -0.02em;
 }
 
@@ -143,7 +143,7 @@
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid #edf1f3;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   line-height: 1.45;
 }
 
@@ -175,12 +175,12 @@
   border-radius: 12px;
   color: #52716f;
   background: #f2f8f7;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-package-includes strong {
   color: #294c50;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-package-includes span {
@@ -197,7 +197,7 @@
 
 .doctor-health-package-includes small {
   color: #758894;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.45;
 }
 
@@ -220,7 +220,7 @@
 .doctor-health-record-footer .doctor-button {
   min-height: 46px;
   padding: 0 17px;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-person-card {
@@ -253,13 +253,13 @@
 
 .doctor-health-person-copy strong {
   color: #173347;
-  font-size: 19px;
+  font-size: var(--doctor-font-heading);
   letter-spacing: -0.02em;
 }
 
 .doctor-health-person-copy > span {
   color: #718591;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.4;
 }
 
@@ -283,13 +283,13 @@
 
 .doctor-health-summary-chips strong {
   color: #284554;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.3;
 }
 
 .doctor-health-summary-chips small {
   color: #84939d;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-health-record-panel {
@@ -312,7 +312,7 @@
   color: #718591;
   background: transparent;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -345,7 +345,7 @@
   width: 100%;
   border-collapse: collapse;
   color: #314a5a;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   text-align: left;
 }
 
@@ -353,7 +353,7 @@
   padding: 12px 14px;
   color: #748792;
   background: #f7f9fa;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
@@ -366,7 +366,7 @@
 
 .doctor-health-table td strong {
   color: #203e4e;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-table tbody tr:last-child td {
@@ -381,7 +381,7 @@
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-weight: 750;
   white-space: nowrap;
 }
@@ -426,7 +426,7 @@
   border-radius: 11px;
   color: #8b5b12;
   background: #fff8e8;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -452,7 +452,7 @@
   color: #087f78;
   background: #f5fbfa;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
   cursor: pointer;
 }
@@ -460,7 +460,7 @@
 .doctor-health-history-caption {
   margin: 12px 0 0;
   color: #82919a;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-health-record-footer > span {
@@ -468,7 +468,7 @@
   align-items: center;
   gap: 8px;
   color: #6f838e;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.45;
 }
 
@@ -493,7 +493,7 @@
 .doctor-health-visit-detail-head h3 {
   margin: 5px 0 7px;
   color: #203e4e;
-  font-size: 20px;
+  font-size: var(--doctor-font-heading);
 }
 
 .doctor-health-visit-detail-head p {
@@ -502,7 +502,7 @@
   gap: 7px;
   margin: 0;
   color: #748792;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-detail-section,
@@ -518,7 +518,7 @@
   gap: 8px;
   margin: 0 0 12px;
   color: #345263;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-health-detail-section h4 svg,
@@ -544,13 +544,13 @@
 .doctor-health-vitals-grid span,
 .doctor-health-lab-list span {
   color: #798b95;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-health-vitals-grid strong,
 .doctor-health-lab-list strong {
   color: #203e4e;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-lab-list {
@@ -573,7 +573,7 @@
 .doctor-health-no-data {
   margin: 0;
   color: #405b6b;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   line-height: 1.55;
 }
 
@@ -600,12 +600,12 @@
 
 .doctor-health-prescriptions strong {
   color: #203e4e;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-health-prescriptions span {
   color: #627985;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 @media (max-width: 900px) {
@@ -649,7 +649,7 @@
   .doctor-health-tab-list button {
     min-height: 52px;
     padding: 0 11px;
-    font-size: 13px;
+    font-size: var(--doctor-font-body);
   }
 
   .doctor-health-table-wrap {
@@ -684,7 +684,7 @@
 @media (max-width: 520px) {
   .doctor-health-location {
     min-height: 38px;
-    font-size: 12px;
+    font-size: var(--doctor-font-caption);
   }
 
   .doctor-health-panel {
@@ -694,7 +694,7 @@
   .doctor-health-detail-list > div {
     grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--doctor-font-body);
   }
 
   .doctor-health-person-copy {

@@ -1,4 +1,4 @@
-export type DoctorSection = "today" | "reception" | "records" | "referrals";
+export type DoctorSection = "today" | "reception" | "records" | "referrals" | "account";
 
 export type AppointmentStatus = "WAITING" | "IN_PROGRESS" | "COMPLETED";
 
@@ -66,7 +66,6 @@ export interface DoctorReferralDraft {
 
 export interface DoctorPrescriptionLineDraft {
   id: string;
-  medicineCode: string;
   medicineName: string;
   unit: string;
   quantity: string;

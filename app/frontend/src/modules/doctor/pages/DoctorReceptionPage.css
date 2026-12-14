@@ -14,7 +14,7 @@
 .doctor-section-eyebrow {
   display: block;
   color: #8798a3;
-  font-size: 9px;
+  font-size: var(--doctor-font-caption);
   font-weight: 800;
   letter-spacing: 0.11em;
 }
@@ -27,7 +27,7 @@
   display: block;
   margin-top: 3px;
   color: #8a9aa2;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 500;
 }
 
@@ -71,13 +71,13 @@
 
 .doctor-stat-copy > span {
   color: #738592;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
 .doctor-stat-copy strong {
   color: #18374b;
-  font-size: 23px;
+  font-size: var(--doctor-font-metric);
   font-weight: 780;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -85,7 +85,7 @@
 
 .doctor-stat-copy small {
   color: #9aa7ae;
-  font-size: 9.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-dashboard-grid {
@@ -124,7 +124,7 @@
 .doctor-card-heading h2 {
   margin: 4px 0 3px;
   color: #173347;
-  font-size: 17px;
+  font-size: var(--doctor-font-section);
   font-weight: 740;
   letter-spacing: -0.025em;
 }
@@ -132,7 +132,7 @@
 .doctor-list-card-header p {
   margin: 0;
   color: #84939c;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-view-all {
@@ -146,7 +146,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -183,7 +183,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-body);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -208,7 +208,7 @@
   border-radius: 999px;
   color: #768791;
   background: #edf1f3;
-  font-size: 8.5px;
+  font-size: var(--doctor-font-caption);
   font-weight: 800;
 }
 
@@ -243,7 +243,7 @@
   color: #273f50;
   background: transparent;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-list-search input::placeholder {
@@ -261,7 +261,7 @@
   color: #9eabb1;
   background: white;
   font-family: inherit;
-  font-size: 9px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-appointment-groups {
@@ -293,14 +293,14 @@
 
 .doctor-appointment-group-heading strong {
   color: #415a69;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
 .doctor-slot-capacity {
   margin-left: auto;
   color: #8998a1;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
@@ -313,12 +313,13 @@
   width: 100%;
   min-width: 690px;
   border-collapse: collapse;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-appointment-table th {
   padding: 10px 9px;
   color: #92a0a8;
-  font-size: 10px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
   text-align: left;
   white-space: nowrap;
@@ -336,7 +337,7 @@
 
 .doctor-time-cell {
   color: #405969;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
   white-space: nowrap;
 }
@@ -348,13 +349,13 @@
 
 .doctor-person-cell strong {
   color: #243f51;
-  font-size: 12.5px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
 .doctor-person-cell span {
   color: #8b9aa2;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   white-space: nowrap;
 }
 
@@ -366,7 +367,7 @@
 
 .doctor-package-name {
   color: #607581;
-  font-size: 11px;
+  font-size: var(--doctor-font-body);
   font-weight: 600;
 }
 
@@ -376,7 +377,7 @@
   gap: 5px;
   padding: 6px 8px;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -403,7 +404,9 @@
 .doctor-row-action {
   display: inline-flex;
   min-height: 33px;
+  min-width: 104px;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   padding: 0 9px;
   border: 1px solid transparent;
@@ -412,7 +415,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
   white-space: nowrap;
 }
@@ -442,7 +445,7 @@
   padding: 11px 19px;
   border-top: 1px solid #edf1f2;
   color: #94a1a8;
-  font-size: 9.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-visually-hidden {
@@ -471,11 +474,11 @@
 
 .doctor-list-empty strong {
   color: #516978;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-list-empty span {
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-quick-card {
@@ -567,13 +570,13 @@
 
 .doctor-qr-panel > strong {
   color: #3c5b68;
-  font-size: 10px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-qr-panel > span {
   max-width: 200px;
   color: #8a9aa1;
-  font-size: 9px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
 
@@ -588,7 +591,7 @@
   border-radius: 9px;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
   text-decoration: none;
   transition: transform 120ms ease, border-color 140ms ease, color 140ms ease, background 140ms ease, box-shadow 140ms ease;
@@ -629,7 +632,7 @@
   border-color: #dbece8;
   color: #08756e;
   background: #eef8f6;
-  font-size: 9px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-button--soft:hover {
@@ -643,7 +646,7 @@
   gap: 9px;
   margin: 15px 0 12px;
   color: #9aa8ae;
-  font-size: 8.5px;
+  font-size: var(--doctor-font-caption);
   white-space: nowrap;
 }
 
@@ -662,7 +665,7 @@
 
 .doctor-lookup-form label {
   color: #536d7a;
-  font-size: 9px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
 }
 
@@ -691,7 +694,7 @@
   color: #264457;
   background: transparent;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-lookup-input input::placeholder {
@@ -709,7 +712,7 @@
   gap: 6px;
   margin: 9px 0 0;
   color: #a45b40;
-  font-size: 9px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
 
@@ -759,13 +762,13 @@
 .doctor-lookup-result-top strong,
 .doctor-lookup-person strong {
   color: #2d4c5b;
-  font-size: 9.5px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-lookup-result-top span:not(.doctor-result-check),
 .doctor-lookup-person span {
   color: #86969e;
-  font-size: 8.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-lookup-person .doctor-insurance-note {
@@ -774,7 +777,7 @@
   gap: 4px;
   margin-top: 2px;
   color: #3e8064;
-  font-size: 8px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
 }
 
@@ -794,7 +797,7 @@
 .doctor-quick-footnote {
   margin: 12px 0 0;
   color: #9aa6ac;
-  font-size: 8px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
 
@@ -807,7 +810,7 @@
   border-radius: 10px;
   color: #39775d;
   background: #f1faf5;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
@@ -823,7 +826,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 17px;
+  font-size: var(--doctor-font-section);
 }
 
 .doctor-reception-notice button:hover {
@@ -868,12 +871,12 @@
 
 .doctor-shift-summary strong {
   color: #354f5f;
-  font-size: 12.5px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-shift-summary span:last-child {
   color: #8b9aa1;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-shift-bars {
@@ -888,7 +891,7 @@
   align-items: center;
   gap: 12px;
   color: #82939b;
-  font-size: 10.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-shift-bar div {
@@ -907,7 +910,7 @@
 
 .doctor-shift-bar strong {
   color: #536a77;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   text-align: right;
 }
 
@@ -920,7 +923,7 @@
   border-radius: 11px;
   color: #57736d;
   background: #f5fbf9;
-  font-size: 9.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-reception-help > svg {
@@ -938,7 +941,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -952,12 +955,12 @@
 
 .doctor-referral-toolbar > div {
   color: #83939b;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-referral-toolbar strong {
   color: #284457;
-  font-size: 17px;
+  font-size: var(--doctor-font-section);
 }
 
 .doctor-referral-list {
@@ -1000,13 +1003,13 @@
 
 .doctor-referral-card-title strong {
   color: #294658;
-  font-size: 11.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-referral-status {
   padding: 4px 7px;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: var(--doctor-font-caption);
   font-weight: 750;
 }
 
@@ -1017,7 +1020,7 @@
 .doctor-referral-card-main > p {
   margin: 6px 0 8px;
   color: #71838d;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-referral-card-meta {
@@ -1025,7 +1028,7 @@
   flex-wrap: wrap;
   gap: 7px 13px;
   color: #9aa6ad;
-  font-size: 8.5px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-icon-button {
@@ -1124,9 +1127,9 @@
     border-radius: 9px;
   }
 
-  .doctor-stat-copy > span { font-size: 9px; }
-  .doctor-stat-copy strong { font-size: 20px; }
-  .doctor-stat-copy small { font-size: 8px; }
+  .doctor-stat-copy > span { font-size: var(--doctor-font-caption); }
+  .doctor-stat-copy strong { font-size: var(--doctor-font-heading); }
+  .doctor-stat-copy small { font-size: var(--doctor-font-caption); }
 
   .doctor-list-card-header {
     padding: 16px 13px 13px;
@@ -1153,7 +1156,7 @@
   .doctor-list-footer {
     align-items: flex-start;
     padding: 10px 13px;
-    font-size: 8px;
+    font-size: var(--doctor-font-caption);
   }
 
   .doctor-quick-card {

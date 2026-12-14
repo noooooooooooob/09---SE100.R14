@@ -41,20 +41,20 @@
 .doctor-vitals-panel-heading h3 {
   margin: 4px 0 4px;
   color: #173347;
-  font-size: 19px;
+  font-size: var(--doctor-font-heading);
   letter-spacing: -0.02em;
 }
 
 .doctor-vitals-panel-heading h3 small {
   color: #7d8f99;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 600;
 }
 
 .doctor-vitals-panel-heading p {
   margin: 0;
   color: #778995;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
 
@@ -89,7 +89,7 @@
 
 .doctor-vitals-field > span {
   color: #435d6b;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
@@ -127,14 +127,14 @@
   color: #203e4e;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--doctor-font-control);
   font-weight: 650;
 }
 
 .doctor-vitals-input-wrap input::placeholder,
 .doctor-vitals-labs-table input::placeholder {
   color: #a0adb5;
-  font-size: 13px;
+  font-size: var(--doctor-font-control);
   font-weight: 450;
 }
 
@@ -147,7 +147,7 @@
   padding: 0 8px;
   border-left: 1px solid #e5ecef;
   color: #718591;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
@@ -157,7 +157,7 @@
 
 .doctor-vitals-field em {
   color: #b54538;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-style: normal;
   line-height: 1.35;
 }
@@ -172,7 +172,7 @@
 .doctor-vitals-bp-inputs > span {
   color: #718591;
   text-align: center;
-  font-size: 17px;
+  font-size: var(--doctor-font-section);
 }
 
 .doctor-vitals-bp-inputs .doctor-vitals-input-wrap {
@@ -187,7 +187,7 @@
 .doctor-vitals-bp-inputs .doctor-vitals-input-wrap small {
   min-width: 47px;
   padding: 0 5px;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-vitals-bmi-summary {
@@ -219,12 +219,12 @@
 
 .doctor-vitals-bmi-summary > div strong {
   color: #355661;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-bmi-summary > div span {
   color: #738793;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
 
@@ -233,13 +233,13 @@
   gap: 1px;
   margin-left: auto;
   color: #087f78;
-  font-size: 20px;
+  font-size: var(--doctor-font-heading);
   text-align: right;
 }
 
 .doctor-vitals-bmi-value small {
   color: #718591;
-  font-size: 10px;
+  font-size: var(--doctor-font-caption);
   font-weight: 600;
 }
 
@@ -251,7 +251,7 @@
   width: 100%;
   border-collapse: collapse;
   color: #405968;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
   text-align: left;
 }
 
@@ -259,7 +259,7 @@
   padding: 11px 13px;
   color: #718591;
   background: #f6f9fa;
-  font-size: 12px;
+  font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
@@ -275,7 +275,7 @@
 
 .doctor-vitals-labs-table td strong {
   color: #264554;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-labs-table td input {
@@ -284,7 +284,7 @@
   border: 1px solid #d8e2e7;
   border-radius: 8px;
   background: #fff;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-labs-table td input:focus {
@@ -301,13 +301,13 @@
   min-width: 140px;
   margin-top: 4px;
   color: #b54538;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-style: normal;
 }
 
 .doctor-vitals-not-assessed {
   color: #87969e;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-weight: 600;
 }
 
@@ -320,7 +320,7 @@
   border-radius: 10px;
   color: #586f7b;
   background: #f4f8fa;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
 
@@ -362,12 +362,12 @@
 
 .doctor-vitals-alert-heading strong {
   color: #755714;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-alert-heading small {
   color: #897d61;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-vitals-alert-row {
@@ -376,7 +376,7 @@
   gap: 8px;
   padding-left: 44px;
   color: #526b75;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
 
@@ -399,7 +399,7 @@
   border-radius: 11px;
   color: #197258;
   background: #f0faf5;
-  font-size: 13px;
+  font-size: var(--doctor-font-body);
   font-weight: 650;
 }
 
@@ -418,7 +418,7 @@
 .doctor-vitals-actions .doctor-button {
   min-height: 46px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--doctor-font-body);
 }
 
 @media (max-width: 1050px) {
@@ -455,7 +455,7 @@
   }
 
   .doctor-vitals-bmi-value {
-    font-size: 17px;
+    font-size: var(--doctor-font-section);
   }
 
   .doctor-vitals-actions {

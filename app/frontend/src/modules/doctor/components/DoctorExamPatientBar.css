@@ -29,12 +29,12 @@
 
 .doctor-exam-patient-copy strong {
   color: #173347;
-  font-size: 16px;
+  font-size: var(--doctor-font-control);
 }
 
 .doctor-exam-patient-copy > span {
   color: #738793;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
 }
 
 .doctor-exam-patient-package {
@@ -46,7 +46,7 @@
   border-radius: 9px;
   color: #41616c;
   background: #f4f8f9;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-weight: 700;
 }
 
@@ -63,7 +63,7 @@
   gap: 5px;
   padding: 4px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--doctor-font-caption);
   font-weight: 750;
 }
 
@@ -88,7 +88,7 @@
   color: #087f78;
   background: #f8fcfb;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--doctor-font-caption);
   font-weight: 750;
   cursor: pointer;
 }

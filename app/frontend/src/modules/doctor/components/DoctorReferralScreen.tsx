@@ -7,16 +7,11 @@ import {
   ClipboardList,
   FileText,
   Send,
-  ShieldCheck,
   Stethoscope,
 } from "lucide-react";
 import { useState } from "react";
-import {
-  DOCTOR_REFERRAL_CODE,
-  DOCTOR_REFERRAL_DEFAULT_FACILITY,
-  DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS,
-} from "../data/doctorReferralMockData";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsMockData";
+import { DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS } from "../data/doctorReferralConfig";
+import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -110,13 +105,11 @@ function DraftForm({
             <label className="doctor-referral-field">
               <span>Bệnh viện nhận chuyển tuyến <small>Bắt buộc</small></span>
               <input
-                list="doctor-referral-facilities"
                 value={draft.receivingFacility}
                 onChange={(event) => updateDraft({ receivingFacility: event.target.value })}
                 placeholder="Nhập tên bệnh viện"
                 aria-invalid={errors.some((error) => error.includes("bệnh viện"))}
               />
-              <datalist id="doctor-referral-facilities"><option value={DOCTOR_REFERRAL_DEFAULT_FACILITY} /></datalist>
             </label>
 
             <label className="doctor-referral-field">
@@ -202,13 +195,12 @@ function ReferralSent({
         <span className="doctor-referral-result-icon"><CheckCircle2 size={32} /></span>
         <span className="doctor-section-eyebrow">HOÀN TẤT HỒ SƠ CHUYỂN TUYẾN</span>
         <h3>Hồ sơ đã được gửi</h3>
-        <p>Hồ sơ của <strong>{appointment.fullName}</strong> đã sẵn sàng chuyển đến {draft.receivingFacility || DOCTOR_REFERRAL_DEFAULT_FACILITY}.</p>
+        <p>Hồ sơ chuyển tuyến của <strong>{appointment.fullName}</strong> đã được ghi nhận.</p>
 
         <div className="doctor-referral-result-details">
-          <div><span>Mã hồ sơ</span><strong>{DOCTOR_REFERRAL_CODE}</strong></div>
-          <div><span>Cơ sở tiếp nhận</span><strong>{draft.receivingFacility || DOCTOR_REFERRAL_DEFAULT_FACILITY}</strong></div>
+          <div><span>Cơ sở tiếp nhận</span><strong>{draft.receivingFacility}</strong></div>
           <div><span>Thời hạn hồ sơ</span><strong>{DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS} ngày làm việc kể từ khi gửi</strong></div>
-          <div><span>Phản hồi bệnh viện</span><strong className="doctor-referral-accepted"><ShieldCheck size={16} /> Bệnh viện đã tiếp nhận</strong></div>
+          <div><span>Trạng thái</span><strong>Đã gửi</strong></div>
         </div>
       </section>
 
