@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record LoginRequest(
-        @NotBlank(message = "CCCD, số điện thoại hoặc tên đăng nhập không được để trống")
-        @Size(max = 64, message = "Định danh đăng nhập tối đa 64 ký tự")
+        @NotBlank(message = "CCCD hoặc số điện thoại không được để trống")
+        @Size(max = 64, message = "CCCD hoặc số điện thoại không hợp lệ")
         String identifier,
 
         @NotBlank(message = "Mật khẩu không được để trống")

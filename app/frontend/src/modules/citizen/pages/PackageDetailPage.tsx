@@ -46,12 +46,12 @@ export default function PackageDetailPage() {
         <dl><div><dt>Đối tượng áp dụng</dt><dd>{genderLabel(item.gender)} · {ageLabel(item.ageRange)}</dd></div>
           <div><dt>Nhóm đối tượng</dt><dd>{item.targetGroups.length ? item.targetGroups.join(" · ") : "Tất cả nhóm đối tượng"}</dd></div>
           <div><dt>Chu kỳ khám</dt><dd>{cycleLabel(item.cycleMonths)}</dd></div>
-          <div><dt>BHYT / quyền khám miễn phí</dt><dd className="catalog-match">Sẽ kiểm tra khi đăng ký lịch</dd></div></dl>
-        <div className="catalog-benefit-note"><strong>Mức chi trả là tham khảo</strong><p>Quyền lợi thực tế được xác minh trước khi tạo phiếu đăng ký.</p></div>
+          <div><dt>Quyền khám sàng lọc</dt><dd className="catalog-match">Kiểm tra theo năm dương lịch</dd></div></dl>
+        <div className="catalog-benefit-note"><strong>BHYT chưa đối soát tự động</strong><p>Gateway S1 chưa được cấu hình trong project. Trạm y tế cần xác nhận quyền lợi và mức chi trả thực tế.</p></div>
       </aside>
     </div>
     <div className="catalog-detail-actions"><Link className="catalog-button" to={back}><ArrowLeft size={15} />Quay lại danh mục</Link>
-      <div className="catalog-booking"><span id="booking-availability">Chức năng đặt lịch hiện chưa khả dụng.</span><button className="catalog-button catalog-button-primary" disabled aria-describedby="booking-availability">Đăng ký gói này<ArrowRight size={16} /></button></div>
+      <div className="catalog-booking"><span id="booking-availability">Chọn trạm y tế và ca khám còn chỉ tiêu.</span><Link className="catalog-button catalog-button-primary" to={`/citizen/book-appointment?packageCode=${encodeURIComponent(item.code)}`}>Đăng ký gói này<ArrowRight size={16} /></Link></div>
     </div>
   </section>;
 }
