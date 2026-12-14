@@ -14,6 +14,7 @@ import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.Phieu
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.TramYTeRepository;
 import com.nhom09.backend.modules.citizen.catalog.CatalogService;
 import com.nhom09.backend.modules.citizen.catalog.CatalogRepository;
+import com.nhom09.backend.modules.citizen.uc26_verify_bhyt.service.BHYTReconciliationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,8 @@ import java.util.UUID;
 import java.util.Map;
 import java.util.HashMap;
 import java.time.ZoneId;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 
 @Service
 public class AppointmentService {
@@ -39,10 +42,12 @@ public class AppointmentService {
     private final TramYTeRepository tramYTeRepository;
     private final CatalogService catalogService;
     private final CatalogRepository catalogRepository;
+    private final BHYTReconciliationService bhytReconciliationService;
 
     private static final int MAX_DAILY_CAPACITY = 50;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Pattern YEAR_PATTERN = Pattern.compile("(?<!\\d)(19|20)\\d{2}(?!\\d)");
 
     public AppointmentService(
             PhieuDangKyRepository phieuDangKyRepository,
@@ -50,7 +55,8 @@ public class AppointmentService {
             ChiTieuKhamRepository chiTieuKhamRepository,
             TramYTeRepository tramYTeRepository,
             CatalogService catalogService,
-            CatalogRepository catalogRepository
+            CatalogRepository catalogRepository,
+            BHYTReconciliationService bhytReconciliationService
     ) {
         this.phieuDangKyRepository = phieuDangKyRepository;
         this.caKhamRepository = caKhamRepository;
@@ -58,6 +64,7 @@ public class AppointmentService {
         this.tramYTeRepository = tramYTeRepository;
         this.catalogService = catalogService;
         this.catalogRepository = catalogRepository;
+        this.bhytReconciliationService = bhytReconciliationService;
     }
 
     @Transactional(readOnly = true)
@@ -82,8 +89,8 @@ public class AppointmentService {
                 int dailyUsed = doctorDayLoads.getOrDefault(shift.getIdBacSi() + ":" + shift.getNgayKham(), 0);
                 slotLeft = Math.min(slotLeft, Math.max(0, MAX_DAILY_CAPACITY - dailyUsed));
             }
-            int quotaLeft = chiTieuKhamRepository.findByMaTram(shift.getMaTram()).stream()
-                    .mapToInt(quota -> Math.max(0, (quota.getSoLuongToiDa() == null ? 0 : quota.getSoLuongToiDa()) - (quota.getSoLuongDaDat() == null ? 0 : quota.getSoLuongDaDat())))
+            int quotaLeft = applicableQuotas(shift).stream()
+                    .mapToInt(this::remainingQuota)
                     .max().orElse(0);
             int remaining = Math.min(slotLeft, quotaLeft);
             return new AppointmentOptionsResponse.Shift(shift.getIdCaKham(), shift.getMaTram(), shift.getNgayKham(),
@@ -113,6 +120,7 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khung giờ đã qua. Vui lòng chọn lịch khác.");
         }
         ensureAnnualEntitlementAvailable(idNguoiDan, caKham.getNgayKham().getYear(), null);
+        bhytReconciliationService.requireReconciled(idNguoiDan, caKham.getNgayKham());
 
         int currentShiftCount = caKham.getSoLuotDaDat() != null ? caKham.getSoLuotDaDat() : 0;
         if (currentShiftCount >= MAX_DAILY_CAPACITY) {
@@ -128,8 +136,7 @@ public class AppointmentService {
             }
         }
 
-        ChiTieuKham chiTieu = chiTieuKhamRepository.findByMaTram(caKham.getMaTram())
-                .stream()
+        ChiTieuKham chiTieu = applicableQuotas(caKham).stream()
                 .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(
@@ -151,7 +158,8 @@ public class AppointmentService {
         phieu.setMaGoi(req.packageCode());
         phieu.setIdCaKham(caKham.getIdCaKham());
         phieu.setMaChiTieu(chiTieu.getMaChiTieu());
-        phieu.setMaQRHenKham("QR-" + code + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        // QR payload is the opaque appointment code; it contains no health data.
+        phieu.setMaQRHenKham(code);
         phieu.setNgayTao(OffsetDateTime.now());
         phieu.setTrangThai("DA_DAT");
 
@@ -240,22 +248,22 @@ public class AppointmentService {
             }
         }
 
-        if (!oldShift.getMaTram().equals(newShift.getMaTram())) {
-            ChiTieuKham newChiTieu = chiTieuKhamRepository.findByMaTram(newShift.getMaTram())
-                    .stream()
-                    .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạm mới đã hết chỉ tiêu."));
+        List<ChiTieuKham> newApplicableQuotas = applicableQuotas(newShift);
+        ChiTieuKham newChiTieu = newApplicableQuotas.stream()
+                .filter(ct -> java.util.Objects.equals(ct.getMaChiTieu(), phieu.getMaChiTieu()))
+                .findFirst()
+                .orElseGet(() -> newApplicableQuotas.stream().filter(ct -> remainingQuota(ct) > 0).findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạm hoặc kỳ khám mới đã hết chỉ tiêu.")));
 
+        if (phieu.getMaChiTieu() == null || !newChiTieu.getMaChiTieu().equals(phieu.getMaChiTieu())) {
             if (phieu.getMaChiTieu() != null) {
                 chiTieuKhamRepository.findById(phieu.getMaChiTieu()).ifPresent(oldCt -> {
-                    int oldUsed = oldCt.getSoLuongDaDat() != null ? oldCt.getSoLuongDaDat() : 0;
+                    int oldUsed = oldCt.getSoLuongDaDat() == null ? 0 : oldCt.getSoLuongDaDat();
                     oldCt.setSoLuongDaDat(Math.max(0, oldUsed - 1));
                     chiTieuKhamRepository.save(oldCt);
                 });
             }
-
-            int newUsed = newChiTieu.getSoLuongDaDat() != null ? newChiTieu.getSoLuongDaDat() : 0;
+            int newUsed = newChiTieu.getSoLuongDaDat() == null ? 0 : newChiTieu.getSoLuongDaDat();
             newChiTieu.setSoLuongDaDat(newUsed + 1);
             chiTieuKhamRepository.save(newChiTieu);
             phieu.setMaChiTieu(newChiTieu.getMaChiTieu());
@@ -268,7 +276,7 @@ public class AppointmentService {
         caKhamRepository.save(newShift);
 
         phieu.setIdCaKham(newShift.getIdCaKham());
-        phieu.setMaQRHenKham("QR-" + code + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        phieu.setMaQRHenKham(code);
 
         return toResponse(phieuDangKyRepository.save(phieu));
     }
@@ -286,7 +294,7 @@ public class AppointmentService {
         Map<UUID, CaKham> shifts = caKhamRepository.findAllById(shiftIds).stream()
                 .collect(java.util.stream.Collectors.toMap(CaKham::getIdCaKham, java.util.function.Function.identity()));
         boolean entitlementAlreadyHeldOrUsed = bookings.stream()
-                .filter(booking -> !booking.getMaPhieuDK().equals(ignoredBookingCode))
+                .filter(booking -> !java.util.Objects.equals(booking.getMaPhieuDK(), ignoredBookingCode))
                 .filter(booking -> List.of("DA_DAT", "DA_TIEP_NHAN", "DA_KHAM").contains(booking.getTrangThai()))
                 .map(booking -> shifts.get(booking.getIdCaKham()))
                 .filter(java.util.Objects::nonNull)
@@ -295,6 +303,45 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Bạn đã sử dụng hoặc đang giữ quyền khám sàng lọc trong năm " + bookingYear + " (BR-02/UC25).");
         }
+    }
+
+    private List<ChiTieuKham> applicableQuotas(CaKham shift) {
+        if (shift.getMaTram() == null || shift.getNgayKham() == null) return List.of();
+        String stationArea = tramYTeRepository.findById(shift.getMaTram())
+                .map(TramYTe::getKhuVuc).orElse(null);
+        int appointmentYear = shift.getNgayKham().getYear();
+        return chiTieuKhamRepository.findByMaTram(shift.getMaTram()).stream()
+                .filter(quota -> isPeriodForYear(quota.getKyApDung(), appointmentYear))
+                .filter(quota -> areasMatch(stationArea, quota.getKhuVuc()))
+                .toList();
+    }
+
+    private boolean isPeriodForYear(String period, int year) {
+        if (period == null || period.isBlank()) return false;
+        var matcher = YEAR_PATTERN.matcher(period);
+        while (matcher.find()) {
+            if (Integer.parseInt(matcher.group()) == year) return true;
+        }
+        return false;
+    }
+
+    private boolean areasMatch(String stationArea, String quotaArea) {
+        if (quotaArea == null || quotaArea.isBlank()) return true;
+        if (stationArea == null || stationArea.isBlank()) return false;
+        return normalizeArea(stationArea).equals(normalizeArea(quotaArea));
+    }
+
+    private String normalizeArea(String value) {
+        String normalized = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replace('đ', 'd').replace('Đ', 'D');
+        return normalized.toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private int remainingQuota(ChiTieuKham quota) {
+        int maximum = quota.getSoLuongToiDa() == null ? 0 : quota.getSoLuongToiDa();
+        int used = quota.getSoLuongDaDat() == null ? 0 : quota.getSoLuongDaDat();
+        return Math.max(0, maximum - used);
     }
 
     private AppointmentResponse toResponse(PhieuDangKy phieu) {

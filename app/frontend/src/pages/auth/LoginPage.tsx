@@ -52,10 +52,13 @@ export default function LoginPage() {
     e.preventDefault();
 
     const newErrors: { identifier?: string; password?: string } = {};
-    const trimmedIdentifier = identifier.trim();
+    const trimmedIdentifier = identifier.trim().replace(/\s+/g, "");
 
     if (!trimmedIdentifier) {
-      newErrors.identifier = "Vui lòng nhập CCCD, số điện thoại hoặc tên đăng nhập";
+      newErrors.identifier = "Vui lòng nhập CCCD hoặc số điện thoại";
+    } else if (!/^\d{12}$/.test(trimmedIdentifier)
+      && !/^(?:0\d{9,10}|\+84\d{9,10})$/.test(trimmedIdentifier)) {
+      newErrors.identifier = "Nhập CCCD gồm 12 số hoặc số điện thoại hợp lệ";
     }
 
     if (!password) {
@@ -131,8 +134,7 @@ export default function LoginPage() {
             <header>
               <h2 className="login-heading">Đăng nhập</h2>
               <p className="login-description">
-                Đăng nhập bằng CCCD, số điện thoại (Người dân) hoặc tài khoản
-                cán bộ y tế / quản lý.
+                Đăng nhập bằng CCCD hoặc số điện thoại đã liên kết với tài khoản.
               </p>
             </header>
 
@@ -158,7 +160,7 @@ export default function LoginPage() {
 
             <div className="login-field">
               <label htmlFor="identifier" className="login-label">
-                CCCD, số điện thoại hoặc tên đăng nhập
+                CCCD hoặc số điện thoại
               </label>
 
               <input
@@ -166,8 +168,9 @@ export default function LoginPage() {
                 id="identifier"
                 name="identifier"
                 type="text"
+                inputMode="tel"
                 autoComplete="username"
-                placeholder="Nhập CCCD 12 số, SĐT hoặc tên đăng nhập"
+                placeholder="Nhập CCCD 12 số hoặc số điện thoại"
                 value={identifier}
                 onChange={(e) => handleIdentifierChange(e.target.value)}
                 aria-invalid={Boolean(errors.identifier)}
