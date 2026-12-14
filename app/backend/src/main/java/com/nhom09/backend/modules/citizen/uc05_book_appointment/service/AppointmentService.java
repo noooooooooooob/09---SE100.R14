@@ -4,6 +4,7 @@ import com.nhom09.backend.common.model.entity.CaKham;
 import com.nhom09.backend.common.model.entity.ChiTieuKham;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.TramYTe;
+import com.nhom09.backend.common.scheduling.DoctorCapacityService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.CreateAppointmentRequest;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.RescheduleAppointmentRequest;
@@ -17,10 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -30,8 +33,8 @@ public class AppointmentService {
     private final CaKhamRepository caKhamRepository;
     private final ChiTieuKhamRepository chiTieuKhamRepository;
     private final TramYTeRepository tramYTeRepository;
+    private final DoctorCapacityService capacity;
 
-    private static final int MAX_DAILY_CAPACITY = 50;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -39,12 +42,14 @@ public class AppointmentService {
             PhieuDangKyRepository phieuDangKyRepository,
             CaKhamRepository caKhamRepository,
             ChiTieuKhamRepository chiTieuKhamRepository,
-            TramYTeRepository tramYTeRepository
+            TramYTeRepository tramYTeRepository,
+            DoctorCapacityService capacity
     ) {
         this.phieuDangKyRepository = phieuDangKyRepository;
         this.caKhamRepository = caKhamRepository;
         this.chiTieuKhamRepository = chiTieuKhamRepository;
         this.tramYTeRepository = tramYTeRepository;
+        this.capacity = capacity;
     }
 
     public List<AppointmentResponse> getMyAppointments(UUID idNguoiDan) {
@@ -70,18 +75,11 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
 
         int currentShiftCount = caKham.getSoLuotDaDat() != null ? caKham.getSoLuotDaDat() : 0;
-        if (currentShiftCount >= MAX_DAILY_CAPACITY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ca khám đã đầy chỉ tiêu (tối đa 50 lượt).");
-        }
+        // UC20: giới hạn tính theo tổng lượt của bác sĩ trong ngày (tối đa 50, quản lý có thể đặt thấp hơn).
+        capacity.assertCanBook(caKham.getIdBacSi(), caKham.getNgayKham(), 1,
+                "Bác sĩ đã đủ số lượt khám trong ngày. Vui lòng chọn khung giờ hoặc ngày khác.");
 
-        ChiTieuKham chiTieu = chiTieuKhamRepository.findByMaTram(caKham.getMaTram())
-                .stream()
-                .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Trạm y tế đã hết chỉ tiêu khám miễn phí."
-                ));
+        ChiTieuKham chiTieu = pickQuota(caKham, "Trạm y tế đã hết chỉ tiêu khám miễn phí trong thời gian đã chọn.");
 
         int currentQuotaUsed = chiTieu.getSoLuongDaDat() != null ? chiTieu.getSoLuongDaDat() : 0;
         chiTieu.setSoLuongDaDat(currentQuotaUsed + 1);
@@ -164,30 +162,15 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám mới."));
 
         int newShiftCount = newShift.getSoLuotDaDat() != null ? newShift.getSoLuotDaDat() : 0;
-        if (newShiftCount >= MAX_DAILY_CAPACITY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khung giờ mới đã đầy chỉ tiêu.");
+        // Dời trong cùng bác sĩ + cùng ngày thì tổng lượt trong ngày không đổi nên không cần kiểm tra lại.
+        boolean sameDoctorDay = Objects.equals(oldShift.getIdBacSi(), newShift.getIdBacSi())
+                && Objects.equals(oldShift.getNgayKham(), newShift.getNgayKham());
+        if (!sameDoctorDay) {
+            capacity.assertCanBook(newShift.getIdBacSi(), newShift.getNgayKham(), 1,
+                    "Bác sĩ của khung giờ mới đã đủ số lượt khám trong ngày.");
         }
 
-        if (!oldShift.getMaTram().equals(newShift.getMaTram())) {
-            ChiTieuKham newChiTieu = chiTieuKhamRepository.findByMaTram(newShift.getMaTram())
-                    .stream()
-                    .filter(ct -> (ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0) < (ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạm mới đã hết chỉ tiêu."));
-
-            if (phieu.getMaChiTieu() != null) {
-                chiTieuKhamRepository.findById(phieu.getMaChiTieu()).ifPresent(oldCt -> {
-                    int oldUsed = oldCt.getSoLuongDaDat() != null ? oldCt.getSoLuongDaDat() : 0;
-                    oldCt.setSoLuongDaDat(Math.max(0, oldUsed - 1));
-                    chiTieuKhamRepository.save(oldCt);
-                });
-            }
-
-            int newUsed = newChiTieu.getSoLuongDaDat() != null ? newChiTieu.getSoLuongDaDat() : 0;
-            newChiTieu.setSoLuongDaDat(newUsed + 1);
-            chiTieuKhamRepository.save(newChiTieu);
-            phieu.setMaChiTieu(newChiTieu.getMaChiTieu());
-        }
+        reassignQuotaIfNeeded(phieu, newShift);
 
         int oldShiftCount = oldShift.getSoLuotDaDat() != null ? oldShift.getSoLuotDaDat() : 0;
         oldShift.setSoLuotDaDat(Math.max(0, oldShiftCount - 1));
@@ -199,6 +182,52 @@ public class AppointmentService {
         phieu.setMaQRHenKham("QR-" + code + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
 
         return toResponse(phieuDangKyRepository.save(phieu));
+    }
+
+    private static int used(ChiTieuKham ct) {
+        return ct.getSoLuongDaDat() != null ? ct.getSoLuongDaDat() : 0;
+    }
+
+    private static int max(ChiTieuKham ct) {
+        return ct.getSoLuongToiDa() != null ? ct.getSoLuongToiDa() : 0;
+    }
+
+    /** Chỉ tiêu không có ngày (null) áp dụng mọi ngày; có ngày thì ngày khám phải nằm trong [từ ngày, đến ngày]. */
+    private static boolean coversDate(ChiTieuKham ct, LocalDate date) {
+        if (ct.getNgayBatDau() != null && (date == null || date.isBefore(ct.getNgayBatDau()))) return false;
+        if (ct.getNgayKetThuc() != null && (date == null || date.isAfter(ct.getNgayKetThuc()))) return false;
+        return true;
+    }
+
+    /** Chỉ tiêu còn chỗ của trạm trong ca khám, đúng khoảng ngày. */
+    private ChiTieuKham pickQuota(CaKham shift, String errorMessage) {
+        return chiTieuKhamRepository.findByMaTram(shift.getMaTram())
+                .stream()
+                .filter(ct -> coversDate(ct, shift.getNgayKham()))
+                .filter(ct -> used(ct) < max(ct))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, errorMessage));
+    }
+
+    /** Giữ chỉ tiêu hiện tại nếu vẫn đúng trạm và ngày mới còn trong khoảng; ngược lại chuyển sang chỉ tiêu khác còn chỗ. */
+    private void reassignQuotaIfNeeded(PhieuDangKy phieu, CaKham newShift) {
+        ChiTieuKham current = phieu.getMaChiTieu() != null
+                ? chiTieuKhamRepository.findById(phieu.getMaChiTieu()).orElse(null)
+                : null;
+        if (current != null
+                && current.getMaTram() != null
+                && current.getMaTram().equals(newShift.getMaTram())
+                && coversDate(current, newShift.getNgayKham())) {
+            return;
+        }
+        ChiTieuKham next = pickQuota(newShift, "Trạm mới đã hết chỉ tiêu trong thời gian đã chọn.");
+        if (current != null) {
+            current.setSoLuongDaDat(Math.max(0, used(current) - 1));
+            chiTieuKhamRepository.save(current);
+        }
+        next.setSoLuongDaDat(used(next) + 1);
+        chiTieuKhamRepository.save(next);
+        phieu.setMaChiTieu(next.getMaChiTieu());
     }
 
     private long calculateHoursRemaining(CaKham caKham) {
