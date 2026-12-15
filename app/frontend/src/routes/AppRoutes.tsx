@@ -98,10 +98,8 @@ export default function AppRoutes() {
 
       {/* MANAGER AREA (A3) */}
       <Route element={<RoleRoute allowedRoles={["QUAN_LY"]} />}>
-        <Route element={<RoleLayout panelTitle="Quản lý" />}>
-          <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
-        </Route>
         <Route element={<ManagerLayout />}>
+          <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
           <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
           <Route path="/manager/screening-packages" element={<ScreeningPackagesPage />} />
           <Route path="/manager/screening-targets" element={<ScreeningTargetsPage />} />

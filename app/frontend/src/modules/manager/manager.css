@@ -1776,3 +1776,190 @@
   border-bottom-color: #4b5563;
   font-weight: 600;
 }
+
+/* Shared manager shell follows the citizen portal's blue, white and slate style. */
+.mg-shell {
+  --mg-blue: #2463eb;
+  --mg-ink: #193158;
+  --mg-muted: #687fa2;
+  --mg-line: #e0e9f5;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: 76px minmax(calc(100vh - 76px), auto);
+  color: var(--mg-ink);
+  background: #fff;
+  font-family: "Be Vietnam Pro", sans-serif;
+}
+.mg-shell .mg-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--mg-line);
+  background: #fff;
+}
+.mg-shell .mg-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--mg-ink);
+  text-decoration: none;
+}
+.mg-shell .mg-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--mg-blue);
+  background: #eaf1ff;
+}
+.mg-shell .mg-brand-copy { display: grid; gap: 2px; }
+.mg-shell .mg-brand-copy strong { font-size: 14px; letter-spacing: -.2px; }
+.mg-shell .mg-brand-copy small { color: var(--mg-muted); font-size: 9px; font-weight: 700; letter-spacing: .7px; }
+.mg-shell .mg-account { display: flex; align-items: center; gap: 10px; }
+.mg-shell .mg-avatar {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  color: var(--mg-blue);
+  background: #eaf1ff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.mg-shell .mg-account-name { display: grid; gap: 2px; margin-right: 8px; color: var(--mg-ink); font-size: 11px; font-weight: 700; }
+.mg-shell .mg-account-name small { color: var(--mg-muted); font-size: 9px; font-weight: 500; }
+.mg-shell .mg-header-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid var(--mg-line);
+  border-radius: 9px;
+  color: var(--mg-ink);
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mg-shell .mg-header-button:hover { color: var(--mg-blue); border-color: #b7cef5; }
+.mg-shell .mg-header-button.mg-logout { color: #b42318; border-color: #f3d6d4; background: #fffafa; }
+.mg-shell .mg-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100vh - 76px);
+  padding: 23px 14px 18px;
+  border: 0;
+  border-right: 1px solid var(--mg-line);
+  background: #f7f9fc;
+}
+.mg-shell .mg-section-label { padding: 0 12px 4px; color: #8b9ab0; font-size: 9px; font-weight: 800; letter-spacing: .9px; }
+.mg-shell .mg-nav { display: grid; gap: 5px; }
+.mg-shell .mg-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: #506580;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mg-shell .mg-nav-item svg { flex: 0 0 auto; color: #7d91ac; }
+.mg-shell .mg-nav-item:hover { color: var(--mg-blue); background: #eef3fc; }
+.mg-shell .mg-nav-item-active { color: var(--mg-blue); background: #eaf1ff; font-weight: 800; }
+.mg-shell .mg-nav-item-active svg { color: var(--mg-blue); }
+.mg-shell .mg-sidebar-footer { display: grid; gap: 5px; margin: auto 8px 0; padding: 14px 10px 0; border-top: 1px solid var(--mg-line); color: var(--mg-muted); font-size: 9px; }
+.mg-shell .mg-sidebar-footer strong { overflow-wrap: anywhere; color: var(--mg-ink); font-size: 10px; }
+.mg-shell .mg-content {
+  min-width: 0;
+  padding: 28px clamp(16px, 2.7vw, 38px) 42px;
+  background: #f8faff;
+}
+.manager-page { gap: 19px; color: var(--mgr-ink); font-size: 13px; }
+.manager-page-heading { align-items: center; margin-bottom: 1px; }
+.manager-page-heading h1 { font-size: clamp(23px, 2.1vw, 29px); letter-spacing: -.55px; }
+.manager-page-heading p { max-width: 760px; font-size: 13px; }
+.manager-card, .manager-toolbar-card, .manager-filter-card, .manager-report-filters, .manager-stat-card {
+  border-color: var(--mgr-line);
+  box-shadow: 0 5px 18px rgba(25, 49, 88, .035);
+}
+.manager-card { padding: 21px; border-radius: 14px; }
+.manager-card-heading h2 { font-size: 15px; letter-spacing: -.15px; }
+.manager-card-heading p { font-size: 11px; }
+.manager-stat-card { padding: 17px 18px; }
+.manager-stat-card > span { font-size: 11px; font-weight: 600; }
+.manager-stat-card strong { margin: 7px 0 5px; font-size: 25px; letter-spacing: -.5px; }
+.manager-stat-card small { font-size: 10px; }
+.manager-field { gap: 8px; font-size: 11px; }
+.manager-field select, .manager-field input, .manager-field textarea { border-color: #d8e2f0; border-radius: 9px; font-size: 12px; }
+.manager-field select, .manager-field input { min-height: 42px; }
+.manager-button { min-height: 41px; border-radius: 9px; font-size: 12px !important; }
+.manager-status { padding: 5px 9px; font-size: 9.5px; }
+.manager-record-option { padding: 14px; border-radius: 11px; }
+.manager-record-option-top strong { font-size: 12px; }
+.manager-record-option > span:not(.manager-record-option-top) { font-size: 11px; }
+.manager-record-option.selected { background: #f4f7ff; }
+.manager-detail-grid { gap: 14px 16px; }
+.manager-detail-grid span { font-size: 10px; }
+.manager-detail-grid strong { font-size: 12px; }
+.manager-table { font-size: 11.5px; }
+.manager-table th { padding: 12px; font-size: 10px; }
+.manager-table td { padding: 13px 12px; }
+.manager-table td small { font-size: 10px; }
+.manager-empty h2, .manager-empty h3 { font-size: 16px; }
+.manager-empty p { font-size: 12px; }
+.manager-alert, .manager-callout, .manager-flag-box, .manager-reason-box { font-size: 11.5px; }
+.manager-money-breakdown > div { padding: 15px; border-radius: 11px; }
+.manager-money-breakdown span { font-size: 10px; }
+.manager-money-breakdown strong { font-size: 14px; }
+.manager-report-filters, .manager-filter-card, .manager-toolbar-card { padding: 18px; border-radius: 13px; }
+.manager-bars { gap: 13px; }
+.manager-bar-row { grid-template-columns: minmax(155px, .8fr) minmax(120px, 1.6fr) minmax(110px, .5fr); gap: 14px; }
+.manager-bar-label strong, .manager-bar-value { font-size: 11px; }
+.manager-bar-label span { font-size: 10px; }
+
+@media (max-width: 800px) {
+  .mg-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px auto minmax(calc(100vh - 64px), auto); }
+  .mg-shell .mg-header { padding: 0 16px; }
+  .mg-shell .mg-sidebar { min-height: auto; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--mg-line); }
+  .mg-shell .mg-section-label, .mg-shell .mg-sidebar-footer { display: none; }
+  .mg-shell .mg-nav { display: flex; gap: 4px; overflow-x: auto; }
+  .mg-shell .mg-nav-item { flex: 0 0 auto; min-height: 36px; padding: 8px 10px; font-size: 10px; }
+  .mg-shell .mg-content { padding: 22px 15px 34px; }
+}
+@media (max-width: 560px) {
+  .mg-shell .mg-header { gap: 7px; padding: 0 10px; }
+  .mg-shell .mg-brand { gap: 7px; }
+  .mg-shell .mg-brand-mark { width: 32px; height: 32px; }
+  .mg-shell .mg-brand-copy strong { font-size: 11px; }
+  .mg-shell .mg-brand-copy small { font-size: 7px; }
+  .mg-shell .mg-account { gap: 5px; }
+  .mg-shell .mg-account-name { display: none; }
+  .mg-shell .mg-avatar { width: 30px; height: 30px; font-size: 9px; }
+  .mg-shell .mg-header-button { gap: 0; padding: 7px; font-size: 0; }
+  .mg-shell .mg-header-button svg { width: 16px; }
+  .manager-page-heading { align-items: flex-end; }
+  .manager-page-heading p { font-size: 11px; }
+  .manager-page-heading > .manager-button { padding: 8px; font-size: 0 !important; }
+  .manager-stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .manager-card { padding: 14px; }
+  .manager-filter-card, .manager-report-filters { grid-template-columns: minmax(0, 1fr); }
+  .manager-report-filters .report-type-field, .manager-report-filters .report-submit { grid-column: auto; }
+  .manager-toolbar-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .manager-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 9px; }
+  .manager-bar-label { grid-column: 1 / -1; }
+  .manager-bar-track { grid-column: 1; }
+  .manager-bar-value { grid-column: 2; grid-row: 2; }
+}
