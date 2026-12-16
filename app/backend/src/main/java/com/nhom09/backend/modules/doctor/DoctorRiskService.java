@@ -2,7 +2,7 @@ package com.nhom09.backend.modules.doctor;
 
 import com.nhom09.backend.common.model.entity.CanhBao;
 import com.nhom09.backend.common.model.entity.ThamSo;
-import com.nhom09.backend.modules.citizen.healthrecord.CitizenHealthAlertRepository;
+import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenHealthAlertRepository;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Vitals;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

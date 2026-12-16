@@ -11,7 +11,7 @@ import com.nhom09.backend.common.model.entity.SinhHieu;
 import com.nhom09.backend.common.model.entity.SoSucKhoe;
 import com.nhom09.backend.common.model.entity.TheBHYT;
 import com.nhom09.backend.common.model.entity.TramYTe;
-import com.nhom09.backend.modules.citizen.catalog.CatalogRepository;
+import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.repository.CatalogRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

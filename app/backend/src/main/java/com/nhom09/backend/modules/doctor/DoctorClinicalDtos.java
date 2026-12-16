@@ -1,6 +1,6 @@
 package com.nhom09.backend.modules.doctor;
 
-import com.nhom09.backend.modules.citizen.healthrecord.HealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;

@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 import axiosClient from "../../../services/api/axiosClient";
-import type { HealthRecord } from "../../citizen/health-record/healthRecord";
+import type { HealthRecord } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import type {
   DoctorAppointment, DoctorConclusionDraft, DoctorExamCompletionDraft, DoctorPrescriptionDraft,
   DoctorReferralDraft, DoctorRiskLevel, DoctorVitalsDraft, ReceptionMethod,

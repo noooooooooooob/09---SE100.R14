@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterPackages, money, cycleLabel, profileLabel } from "../src/modules/citizen/catalog/catalog.ts";
+import { filterPackages, money, cycleLabel, profileLabel } from "../src/modules/citizen/uc04_view_screening_packages/catalog/catalog.ts";
 
 const packages = [
   { code: "GENERAL", name: "Gói khám sức khỏe tổng quát", ageRange: "40-49", gender: "NU", targetGroups: ["Người trưởng thành"], servicePreview: ["Đường huyết"] },
