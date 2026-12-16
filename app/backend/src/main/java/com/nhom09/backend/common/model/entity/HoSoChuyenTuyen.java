@@ -22,6 +22,12 @@ public class HoSoChuyenTuyen {
     @Column(name = "\"tomTatBenhSu\"", nullable = true)
     private String tomTatBenhSu;
 
+    @Column(name = "\"noiTiepNhan\"", length = 160)
+    private String noiTiepNhan;
+
+    @Column(name = "\"dienBienLamSang\"")
+    private String dienBienLamSang;
+
     @Column(name = "\"ngayLap\"", nullable = true)
     private LocalDate ngayLap;
 

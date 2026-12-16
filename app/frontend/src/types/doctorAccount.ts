@@ -26,12 +26,15 @@ export interface PageResponse<T> {
   totalPages: number;
 }
 
-/** Khớp CreateDoctorAccountRequest ở backend. Mã bác sĩ do hệ thống tự sinh. */
+/** Dữ liệu form tạo tài khoản bác sĩ gửi tới API quản lý. */
 export interface CreateDoctorAccountPayload {
   fullName: string;
+  phoneNumber: string;
+  maBacSi: string;
   soChungChi: string;
+  chuyenKhoa: string;
+  maTram: string;
   password: string;
-  idTram?: string;
 }
 
 export interface HealthStation {
