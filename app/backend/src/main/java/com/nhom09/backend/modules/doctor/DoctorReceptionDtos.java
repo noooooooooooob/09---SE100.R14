@@ -16,7 +16,12 @@ public final class DoctorReceptionDtos {
     public enum InsuranceStatus { VERIFIED, UNVERIFIED, EXPIRED, INVALID }
     public enum CoverageSource { BHYT, NGAN_SACH }
 
-    public record Lookup(@NotNull LookupMethod method, @NotBlank @Size(max = 255) String value) {}
+    public record Lookup(@NotNull LookupMethod method, @NotBlank @Size(max = 255) String value,
+                         @Size(max = 64) String expectedAppointmentId) {
+        public Lookup(LookupMethod method, String value) {
+            this(method, value, null);
+        }
+    }
 
     public record Appointment(
             String id, UUID patientId, String fullName, String maskedCccd, String maskedPhone,
@@ -24,5 +29,6 @@ public final class DoctorReceptionDtos {
             String time, String slot, AppointmentStatus status, InsuranceStatus insuranceStatus,
             CoverageSource coverageSource, Integer queueNumber, String examCode) {}
 
-    public record Schedule(LocalDate date, String stationCode, int dailyLimit, List<Appointment> appointments) {}
+    public record Schedule(LocalDate date, String stationCode, String stationName, int dailyLimit,
+                           List<Appointment> appointments) {}
 }

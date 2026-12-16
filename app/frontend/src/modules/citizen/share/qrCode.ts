@@ -54,7 +54,7 @@ export function encodeShareQr(payload: string): boolean[][] {
       setFunction(x, y, inside && (distance === 3 || distance <= 1));
     }
   };
-  finder(3, 3); finder(SIZE - 4, 3); finder(3, SIZE - 4);
+  finder(0, 0); finder(SIZE - 7, 0); finder(0, SIZE - 7);
   for (let i = 8; i < SIZE - 8; i++) { if (!reserved[6][i]) setFunction(i, 6, i % 2 === 0); if (!reserved[i][6]) setFunction(6, i, i % 2 === 0); }
   setFunction(8, SIZE - 8, true);
   const format = formatBits();

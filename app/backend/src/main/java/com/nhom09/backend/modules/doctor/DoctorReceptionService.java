@@ -13,6 +13,7 @@ import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.PhieuKham;
 import com.nhom09.backend.common.model.entity.ThamSo;
 import com.nhom09.backend.common.model.entity.TheBHYT;
+import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
 import com.nhom09.backend.modules.citizen.catalog.CatalogRepository;
 import com.nhom09.backend.modules.citizen.dashboard.CitizenInsuranceRepository;
@@ -79,9 +80,10 @@ public class DoctorReceptionService {
     public Schedule today(AccountPrincipal principal) {
         BacSi doctor = context.requireDoctor(principal);
         LocalDate date = context.today();
+        String stationName = stations.findById(doctor.getMaTram()).map(TramYTe::getTenTram).orElse(doctor.getMaTram());
         Map<UUID, CaKham> assignedShifts = index(shiftsFor(doctor, date), CaKham::getIdCaKham);
         if (assignedShifts.isEmpty()) {
-            return new Schedule(date, doctor.getMaTram(), capacity.dailyLimit(doctor.getIdNguoiDung(), date), List.of());
+            return new Schedule(date, doctor.getMaTram(), stationName, capacity.dailyLimit(doctor.getIdNguoiDung(), date), List.of());
         }
 
         List<PhieuDangKy> appointments = bookings.findByIdCaKhamInAndTrangThaiIn(assignedShifts.keySet(), SCHEDULE_STATES);
@@ -108,7 +110,7 @@ public class DoctorReceptionService {
                             catalog.get(row.getMaGoi()), examByBooking.get(row.getMaPhieuDK()),
                             insurance, coverage(insurance, people.get(patient), budgetGroups));
                 }).toList();
-        return new Schedule(date, doctor.getMaTram(), capacity.dailyLimit(doctor.getIdNguoiDung(), date), items);
+        return new Schedule(date, doctor.getMaTram(), stationName, capacity.dailyLimit(doctor.getIdNguoiDung(), date), items);
     }
 
     public Appointment lookup(AccountPrincipal principal, Lookup lookup) {
@@ -129,6 +131,9 @@ public class DoctorReceptionService {
         BacSi doctor = context.requireDoctor(principal);
         LocalDate date = context.today();
         String code = appointmentCode(doctor, date, lookup);
+        if (lookup.expectedAppointmentId() != null && !code.equals(lookup.expectedAppointmentId())) {
+            throw conflict("Lịch hẹn đã thay đổi sau khi tra cứu. Vui lòng tra cứu lại.");
+        }
         PhieuDangKy booking = bookings.lockByCode(code).orElseThrow(DoctorReceptionService::notFound);
         CaKham shift = requireAssignedShift(doctor, booking, date);
         requireCurrentQr(booking, lookup);

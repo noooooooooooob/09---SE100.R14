@@ -1,0 +1,115 @@
+.doctor-workflow-stepper {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 11px 17px;
+  border: 1px solid #e1eaee;
+  border-radius: 15px;
+  background: #fff;
+  scrollbar-width: thin;
+}
+
+.doctor-workflow-steps {
+  display: flex;
+  min-width: 820px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doctor-workflow-step-group {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.doctor-workflow-step-group:last-child {
+  flex: 0 0 auto;
+}
+
+.doctor-workflow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #8797a0;
+  white-space: nowrap;
+}
+
+.doctor-workflow-step-number {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dce5e9;
+  border-radius: 50%;
+  color: #82919a;
+  background: #f8fafb;
+  font-size: var(--doctor-font-body);
+  font-weight: 800;
+}
+
+.doctor-workflow-step strong {
+  font-size: var(--doctor-font-body);
+  font-weight: 700;
+}
+
+.doctor-workflow-step.is-complete,
+.doctor-workflow-step.is-current {
+  color: #087f78;
+}
+
+.doctor-workflow-step.is-complete .doctor-workflow-step-number,
+.doctor-workflow-step.is-current .doctor-workflow-step-number {
+  border-color: #087f78;
+  color: #fff;
+  background: #087f78;
+}
+
+.doctor-workflow-connector {
+  height: 2px;
+  min-width: 18px;
+  flex: 1;
+  background: #e7edef;
+}
+
+.doctor-workflow-connector.is-complete {
+  background: #62b9a7;
+}
+
+@media (max-width: 760px) {
+  .doctor-workflow-stepper {
+    min-height: 62px;
+    gap: 12px;
+    padding: 9px 12px;
+  }
+
+  .doctor-workflow-steps {
+    min-width: 770px;
+    gap: 7px;
+  }
+
+  .doctor-workflow-step-group {
+    gap: 7px;
+  }
+
+  .doctor-workflow-step {
+    gap: 6px;
+  }
+
+  .doctor-workflow-step-number {
+    width: 30px;
+    height: 30px;
+  }
+
+  .doctor-workflow-step strong {
+    font-size: var(--doctor-font-caption);
+  }
+}
