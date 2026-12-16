@@ -1,0 +1,443 @@
+.doctor-completion-screen {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+  color: var(--doctor-ink);
+}
+
+.doctor-completion-heading .doctor-page-title {
+  margin: 5px 0;
+}
+
+.doctor-completion-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(310px, 0.75fr);
+  align-items: start;
+  gap: 17px;
+}
+
+.doctor-completion-main {
+  display: grid;
+  min-width: 0;
+  gap: 15px;
+}
+
+.doctor-completion-panel,
+.doctor-completion-checklist {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.doctor-completion-panel-heading,
+.doctor-completion-checklist-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 15px;
+}
+
+.doctor-completion-panel-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
+}
+
+.doctor-completion-panel-icon.is-blue {
+  color: #4778b2;
+  background: #edf4fd;
+}
+
+.doctor-completion-panel-icon.is-green {
+  color: #38825e;
+  background: #edf8f1;
+}
+
+.doctor-completion-panel-icon.is-purple {
+  color: #7156a4;
+  background: #f2eef9;
+}
+
+.doctor-completion-panel-icon.is-teal {
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
+}
+
+.doctor-completion-panel-heading h3,
+.doctor-completion-checklist-heading h3 {
+  margin: 4px 0 0;
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-section);
+  letter-spacing: -0.02em;
+}
+
+.doctor-completion-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.doctor-completion-vitals-grid > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 9px;
+  background: var(--doctor-page);
+}
+
+.doctor-completion-vitals-grid span,
+.doctor-completion-detail-row > span,
+.doctor-completion-conclusion > span {
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-completion-vitals-grid strong,
+.doctor-completion-detail-row > strong {
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-body);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.doctor-completion-labs {
+  display: grid;
+  gap: 0;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--doctor-line);
+}
+
+.doctor-completion-labs h4 {
+  margin: 0 0 5px;
+  color: var(--portal-text);
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-completion-labs > div,
+.doctor-completion-detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--doctor-line);
+}
+
+.doctor-completion-labs > div span {
+  color: var(--portal-text);
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-completion-labs > div strong {
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-body);
+  text-align: right;
+}
+
+.doctor-completion-conclusion {
+  display: grid;
+  gap: 7px;
+  margin-top: 7px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: var(--doctor-page);
+}
+
+.doctor-completion-conclusion p {
+  margin: 0;
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-body);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.doctor-completion-field {
+  display: grid;
+  gap: 8px;
+}
+
+.doctor-completion-field > span,
+.doctor-completion-followup-fields label > span {
+  color: var(--portal-text);
+  font-size: var(--doctor-font-body);
+  font-weight: 700;
+}
+
+.doctor-completion-field > span small {
+  margin-left: 4px;
+  color: #a15e2c;
+  font-size: var(--doctor-font-caption);
+  font-weight: 650;
+}
+
+.doctor-completion-field textarea,
+.doctor-completion-followup-fields input {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 12px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 9px;
+  outline: none;
+  color: var(--doctor-ink);
+  background: #fff;
+  font: inherit;
+  font-size: var(--doctor-font-control);
+}
+
+.doctor-completion-field textarea {
+  min-height: 94px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.doctor-completion-field textarea:focus,
+.doctor-completion-followup-fields input:focus {
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
+}
+
+.doctor-completion-field textarea[aria-invalid="true"] {
+  border-color: #d95748;
+}
+
+.doctor-completion-toggle,
+.doctor-completion-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--portal-text);
+  font-size: var(--doctor-font-body);
+  font-weight: 650;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.doctor-completion-toggle {
+  margin-top: 13px;
+}
+
+.doctor-completion-toggle input,
+.doctor-completion-confirm input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  accent-color: var(--doctor-primary);
+}
+
+.doctor-completion-followup-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 13px;
+}
+
+.doctor-completion-followup-fields label {
+  display: grid;
+  gap: 7px;
+}
+
+.doctor-completion-followup-note {
+  margin: 11px 0 0;
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-caption);
+}
+
+.doctor-completion-optional-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.doctor-completion-summary-panel {
+  padding: 16px;
+}
+
+.doctor-completion-summary-panel .doctor-completion-panel-heading {
+  margin-bottom: 11px;
+}
+
+.doctor-completion-summary-panel .doctor-completion-panel-heading h3 {
+  font-size: var(--doctor-font-control);
+}
+
+.doctor-completion-summary-panel .doctor-completion-panel-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.doctor-completion-medication {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--doctor-line);
+}
+
+.doctor-completion-medication strong {
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-completion-medication span,
+.doctor-completion-instructions {
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-caption);
+  line-height: 1.45;
+}
+
+.doctor-completion-instructions {
+  margin: 6px 0 0;
+}
+
+.doctor-completion-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #197258 !important;
+}
+
+.doctor-completion-checklist {
+  position: sticky;
+  top: 110px;
+}
+
+.doctor-completion-checklist-heading {
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.doctor-completion-checklist-items {
+  display: grid;
+}
+
+.doctor-completion-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--doctor-line);
+}
+
+.doctor-completion-check-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--doctor-muted);
+}
+
+.doctor-completion-check-item.is-complete .doctor-completion-check-icon {
+  background: var(--doctor-primary);
+}
+
+.doctor-completion-check-item.is-pending .doctor-completion-check-icon {
+  color: #93651c;
+  background: #fff2d8;
+}
+
+.doctor-completion-check-item > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.doctor-completion-check-item strong {
+  color: var(--portal-text);
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-completion-check-item span:not(.doctor-completion-check-icon) {
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-caption);
+}
+
+.doctor-completion-check-item.is-complete > div > span {
+  color: #35806d;
+}
+
+.doctor-completion-confirm {
+  margin-top: 13px;
+  padding: 13px 12px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 10px;
+  background: var(--doctor-page);
+}
+
+.doctor-completion-errors {
+  margin-top: 13px;
+  padding: 12px 13px;
+  border: 1px solid #f1c7bd;
+  border-radius: 10px;
+  color: #a33f31;
+  background: #fff6f3;
+  font-size: var(--doctor-font-caption);
+  line-height: 1.45;
+}
+
+.doctor-completion-errors ul {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0 0;
+  padding-left: 17px;
+}
+
+.doctor-completion-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.doctor-completion-actions .doctor-button {
+  min-height: 46px;
+  padding: 0 17px;
+  font-size: var(--doctor-font-body);
+}
+
+@media (max-width: 1100px) {
+  .doctor-completion-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doctor-completion-checklist {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) {
+  .doctor-completion-panel,
+  .doctor-completion-checklist {
+    padding: 15px 13px;
+  }
+
+  .doctor-completion-vitals-grid,
+  .doctor-completion-optional-grid,
+  .doctor-completion-followup-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doctor-completion-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .doctor-completion-actions .doctor-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

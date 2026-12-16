@@ -1,0 +1,99 @@
+.doctor-app-shell {
+  --doctor-ink: var(--portal-ink);
+  --doctor-muted: var(--portal-muted);
+  --doctor-line: var(--portal-line);
+  --doctor-primary: var(--portal-primary);
+  --doctor-primary-dark: var(--portal-primary-hover);
+  --doctor-primary-soft: var(--portal-primary-soft);
+  --doctor-page: var(--portal-surface);
+  --doctor-font-caption: 11px;
+  --doctor-font-body: 13px;
+  --doctor-font-control: 14px;
+  --doctor-font-section: 16px;
+  --doctor-font-heading: 18px;
+  --doctor-font-metric: clamp(20px, 2vw, 25px);
+  --doctor-font-page-title: clamp(22px, 2.5vw, 29px);
+}
+
+.doctor-app-shell .portal-main > * {
+  max-width: 1320px;
+  margin-inline: auto;
+}
+
+.doctor-page-title {
+  margin: 0;
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-page-title);
+  font-weight: 750;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+
+.doctor-page-subtitle {
+  max-width: 700px;
+  margin: 7px 0 0;
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-body);
+  line-height: 1.5;
+}
+
+.doctor-sidebar-station {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 44px 6px 0;
+  padding: 18px 12px 0;
+  border-top: 1px solid var(--doctor-line);
+  color: var(--doctor-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.doctor-sidebar-station svg { flex-shrink: 0; color: var(--doctor-primary); }
+.doctor-sidebar-station span { overflow-wrap: anywhere; }
+
+.doctor-location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--doctor-primary-dark);
+  background: var(--doctor-primary-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.doctor-location-pill svg { flex-shrink: 0; }
+
+.doctor-record-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 18px;
+  color: var(--doctor-muted);
+  font-size: 12px;
+}
+
+.doctor-record-pagination button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 10px;
+  color: var(--doctor-ink);
+  background: #fff;
+}
+
+.doctor-record-pagination button:hover:not(:disabled) {
+  border-color: var(--portal-primary-line);
+  color: var(--doctor-primary-dark);
+  background: var(--doctor-primary-soft);
+}
+
+.doctor-record-pagination button:disabled { opacity: 0.45; }
+
+@media (max-width: 720px) {
+  .doctor-sidebar-station { display: none; }
+}

@@ -5,6 +5,7 @@ import com.nhom09.backend.common.model.entity.ChiTieuKham;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
+import com.nhom09.backend.common.scheduling.AppointmentQr;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentOptionsResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.CreateAppointmentRequest;
@@ -154,8 +155,7 @@ public class AppointmentService {
         phieu.setMaGoi(req.packageCode());
         phieu.setIdCaKham(caKham.getIdCaKham());
         phieu.setMaChiTieu(chiTieu.getMaChiTieu());
-        // QR payload is the opaque appointment code; it contains no health data.
-        phieu.setMaQRHenKham(code);
+        phieu.setMaQRHenKham(AppointmentQr.issue());
         phieu.setNgayTao(OffsetDateTime.now());
         phieu.setTrangThai("DA_DAT");
 
@@ -164,7 +164,7 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse cancelAppointment(UUID idNguoiDan, String code) {
-        PhieuDangKy phieu = phieuDangKyRepository.findByMaPhieuDKAndIdNguoiDan(code, idNguoiDan)
+        PhieuDangKy phieu = phieuDangKyRepository.lockOwnedBooking(code, idNguoiDan)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu đăng ký."));
 
         if (!"DA_DAT".equals(phieu.getTrangThai())) {
@@ -201,7 +201,7 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse rescheduleAppointment(UUID idNguoiDan, String code, RescheduleAppointmentRequest req) {
-        PhieuDangKy phieu = phieuDangKyRepository.findByMaPhieuDKAndIdNguoiDan(code, idNguoiDan)
+        PhieuDangKy phieu = phieuDangKyRepository.lockOwnedBooking(code, idNguoiDan)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu đăng ký."));
 
         if (!"DA_DAT".equals(phieu.getTrangThai())) {
@@ -281,7 +281,7 @@ public class AppointmentService {
         caKhamRepository.save(newShift);
 
         phieu.setIdCaKham(newShift.getIdCaKham());
-        phieu.setMaQRHenKham(code);
+        phieu.setMaQRHenKham(AppointmentQr.issue());
 
         return toResponse(phieuDangKyRepository.save(phieu));
     }

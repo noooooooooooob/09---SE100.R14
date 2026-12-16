@@ -1,0 +1,9 @@
+ALTER TABLE public."PHIEUKHAM"
+    ADD COLUMN IF NOT EXISTS "lyDoDieuChinh" text,
+    ADD COLUMN IF NOT EXISTS "loiDanSauKham" text;
+
+ALTER TABLE public."HOSOCHUYENTUYEN"
+    ADD COLUMN IF NOT EXISTS "noiTiepNhan" varchar(160),
+    ADD COLUMN IF NOT EXISTS "dienBienLamSang" text;
+
+ALTER TABLE public."LICHTAIKHAM" ADD COLUMN IF NOT EXISTS "gioTaiKham" time;

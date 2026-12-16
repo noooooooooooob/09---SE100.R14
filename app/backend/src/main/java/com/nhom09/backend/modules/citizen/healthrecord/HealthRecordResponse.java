@@ -2,6 +2,7 @@ package com.nhom09.backend.modules.citizen.healthrecord;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -29,9 +30,9 @@ public record HealthRecordResponse(
                            String dosage, String instruction, Integer days) {}
     public record Prescription(String code, LocalDate prescribedAt, String advice,
                                String status, List<Medicine> medicines) {}
-    public record FollowUp(LocalDate date, String advice, String status) {}
+    public record FollowUp(LocalDate date, String advice, String status, LocalTime time) {}
     public record Exam(String code, OffsetDateTime examinedAt, String preliminaryDiagnosis,
                        Integer confirmedRiskLevel, String conclusion, String status,
                        VitalSigns vitals, List<LabResult> labResults, List<HealthAlert> alerts,
-                       List<Prescription> prescriptions, List<FollowUp> followUps) {}
+                       List<Prescription> prescriptions, List<FollowUp> followUps, String advice) {}
 }

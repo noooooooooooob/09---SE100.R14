@@ -112,12 +112,11 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
-        String raw = request.identifier().trim().replaceAll("\\s+", "");
-        if (!raw.matches("\\d{12}") && !raw.matches("(?:0\\d{9,10}|\\+84\\d{9,10})")) {
-            throw new BadCredentialsException("Vui lòng đăng nhập bằng CCCD 12 số hoặc số điện thoại hợp lệ.");
-        }
-        String normalized = raw.toLowerCase(Locale.ROOT);
-        String phone = AccountUserDetailsService.toLocalPhone(raw);
+        String identifier = request.identifier().strip().toLowerCase(Locale.ROOT);
+        String compact = identifier.replaceAll("\\s+", "");
+        boolean numericIdentifier = compact.matches("(?:\\d{12}|0\\d{9,10}|\\+84\\d{9,10})");
+        String normalized = numericIdentifier ? compact : identifier;
+        String phone = numericIdentifier ? AccountUserDetailsService.toLocalPhone(normalized) : normalized;
         String altPhone = AccountUserDetailsService.toIntlPhone(phone);
 
         Account account = accountRepository.findByLoginIdentifier(normalized, phone, altPhone)

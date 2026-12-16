@@ -1,4 +1,4 @@
-import type { PackageGender, ScreeningPackage } from '../../../types/screeningPackage';
+import type { PackageGender, ScreeningPackage } from '../types/screeningPackage';
 
 /** "18-59" -> "18–59", ">= 60" -> "≥ 60", null -> "Tất cả". */
 export function formatAge(ageRange: string | null): string {

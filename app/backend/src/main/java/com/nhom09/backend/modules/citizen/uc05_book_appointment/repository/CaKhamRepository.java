@@ -14,4 +14,6 @@ public interface CaKhamRepository extends JpaRepository<CaKham, UUID> {
             String maTram, LocalDate ngayKham
     );
     List<CaKham> findByNgayKhamGreaterThanEqualOrderByNgayKhamAscGioBatDauAsc(LocalDate ngayKham);
+
+    List<CaKham> findByIdBacSiAndMaTramAndNgayKhamOrderByGioBatDauAsc(UUID doctorId, String stationCode, LocalDate date);
 }

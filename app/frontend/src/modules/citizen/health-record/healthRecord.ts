@@ -7,7 +7,7 @@ export interface HealthRecord {
   medicalNotes: { type: string | null; content: string | null; recordedAt: string | null }[];
   immunizations: { vaccineName: string | null; vaccinatedAt: string | null; dose: number | null }[];
   exams: {
-    code: string; examinedAt: string | null; preliminaryDiagnosis: string | null; confirmedRiskLevel: number | null; conclusion: string | null; status: string | null;
+    code: string; examinedAt: string | null; preliminaryDiagnosis: string | null; confirmedRiskLevel: number | null; conclusion: string | null; status: string | null; advice?: string | null;
     vitals: { heightCm: number | null; weightKg: number | null; waistCm: number | null; systolic: number | null; diastolic: number | null; heartRate: number | null; temperatureC: number | null; bmi: number | null } | null;
     labResults: { name: string | null; value: string | null; unit: string | null; recordedAt: string | null }[];
     alerts: { type: string | null; message: string | null; suggestedRisk: number | null; createdAt: string | null }[];

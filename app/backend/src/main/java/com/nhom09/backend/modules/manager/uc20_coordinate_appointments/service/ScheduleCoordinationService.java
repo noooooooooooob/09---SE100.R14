@@ -6,6 +6,7 @@ import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.common.scheduling.DinhMucBacSiRepository;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
+import com.nhom09.backend.common.scheduling.AppointmentQr;
 import com.nhom09.backend.common.scheduling.DoctorLoadRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.TramYTeRepository;
 import com.nhom09.backend.modules.manager.uc20_coordinate_schedules.dto.AdjustDailyLimitRequest;
@@ -137,8 +138,7 @@ public class ScheduleCoordinationService {
         for (PhieuDangKy phieu : moving) {
             phieu.setIdCaKham(to.getIdCaKham());
             // Cấp lại mã QR như khi người dân dời lịch.
-            phieu.setMaQRHenKham("QR-" + phieu.getMaPhieuDK() + "-"
-                    + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+            phieu.setMaQRHenKham(AppointmentQr.issue());
         }
         appointmentRepository.saveAll(moving);
 

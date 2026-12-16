@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -57,7 +58,9 @@ public class HealthRecordService {
                             user.getSoDienThoai(), citizen.getNhomDoiTuong()), List.of(), List.of(), List.of());
         }
 
-        List<PhieuKham> examRows = exams.findByMaSoOrderByNgayKhamDesc(record.getMaSo());
+        List<PhieuKham> examRows = exams.findByMaSoOrderByNgayKhamDesc(record.getMaSo()).stream()
+                .filter(HealthRecordService::isCompleted)
+                .toList();
         List<String> examCodes = examRows.stream().map(PhieuKham::getMaPhieuKham).filter(Objects::nonNull).toList();
         if (examCodes.isEmpty()) return responseWithoutExams(citizen, user, record);
 
@@ -99,9 +102,11 @@ public class HealthRecordService {
                 return new HealthRecordResponse.Prescription(rx.getMaDonThuoc(), rx.getNgayKe(), rx.getLoiDan(), rx.getTrangThai(), medicineDtos);
             }).toList();
             List<HealthRecordResponse.FollowUp> followUpDtos = followUpsByExam.getOrDefault(exam.getMaPhieuKham(), List.of()).stream()
-                    .map(item -> new HealthRecordResponse.FollowUp(item.getNgayTaiKham(), item.getLoiDan(), item.getTrangThai())).toList();
+                    .map(item -> new HealthRecordResponse.FollowUp(item.getNgayTaiKham(), item.getLoiDan(), item.getTrangThai(),
+                            item.getGioTaiKham())).toList();
             return new HealthRecordResponse.Exam(exam.getMaPhieuKham(), exam.getNgayKham(), exam.getChanDoanSoBo(),
-                    exam.getMucNguyCoXacNhan(), exam.getKetLuan(), exam.getTrangThai(), vitalDto, labDtos, alertDtos, rxDtos, followUpDtos);
+                    exam.getMucNguyCoXacNhan(), exam.getKetLuan(), exam.getTrangThai(), vitalDto, labDtos, alertDtos, rxDtos,
+                    followUpDtos, exam.getLoiDanSauKham());
         }).toList();
 
         return new HealthRecordResponse(record.getMaSo(), record.getNhomMau(), record.getNgayKhoiTao(), record.getNgayCapNhat(),
@@ -128,6 +133,12 @@ public class HealthRecordService {
 
     private String maskCccd(String value) {
         return value == null || value.length() < 4 ? null : "••••••••" + value.substring(value.length() - 4);
+    }
+
+    private static boolean isCompleted(PhieuKham exam) {
+        String normalized = Normalizer.normalize(Objects.toString(exam.getTrangThai(), ""), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").strip().toUpperCase(Locale.ROOT).replace('Đ', 'D').replace(' ', '_');
+        return Set.of("HOAN_TAT", "DA_KHAM", "COMPLETED").contains(normalized);
     }
 
     private BigDecimal calculateBmi(SinhHieu vital) {

@@ -32,6 +32,12 @@ public class PhieuKham {
     @Column(name = "\"ketLuan\"", nullable = true)
     private String ketLuan;
 
+    @Column(name = "\"lyDoDieuChinh\"")
+    private String lyDoDieuChinh;
+
+    @Column(name = "\"loiDanSauKham\"")
+    private String loiDanSauKham;
+
     @Column(name = "\"trangThai\"", nullable = true)
     private String trangThai;
 
