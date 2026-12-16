@@ -79,7 +79,7 @@ export default function StatisticsReportsPage() {
 
   return <section className="manager-page">
     <div className="manager-page-heading">
-      <div><span className="manager-eyebrow">UC24 · TỔNG HỢP DỮ LIỆU</span><h1>Báo cáo thống kê</h1>
+      <div><h1>Báo cáo thống kê</h1>
         <p>Chọn chỉ tiêu, khoảng thời gian và khu vực để tổng hợp trực tiếp từ dữ liệu hệ thống.</p></div>
       <button className="manager-button secondary" type="button" onClick={() => void runReport()} disabled={loading || !report}><RefreshCw size={16} /> Cập nhật báo cáo</button>
     </div>

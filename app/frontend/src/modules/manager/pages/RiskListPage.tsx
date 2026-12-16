@@ -41,7 +41,7 @@ export default function RiskListPage() {
 
   return <section className="manager-page">
     <div className="manager-page-heading">
-      <div><span className="manager-eyebrow">UC23 · THEO DÕI LÂM SÀNG</span><h1>Danh sách nguy cơ</h1>
+      <div><h1>Danh sách nguy cơ</h1>
         <p>Danh sách chỉ lấy mức nguy cơ đã được bác sĩ xác nhận là 3 hoặc 4.</p></div>
       <button className="manager-button secondary" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={16} /> Làm mới</button>
     </div>

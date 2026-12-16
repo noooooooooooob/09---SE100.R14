@@ -102,7 +102,7 @@ export default function ReviewManagementPage() {
   return (
     <section className="manager-page">
       <div className="manager-page-heading">
-        <div><span className="manager-eyebrow">UC21 · KIỂM TRA HỒ SƠ</span><h1>Giám định hồ sơ khám</h1>
+        <div><h1>Giám định hồ sơ khám</h1>
           <p>Rà soát phiếu khám hoàn tất, ghi nhận kết quả hợp lệ hoặc xuất toán kèm lý do.</p></div>
         <button className="manager-button secondary" type="button" onClick={() => void loadBatches(batchId)} disabled={loading || busy}><RefreshCw size={16} /> Làm mới</button>
       </div>

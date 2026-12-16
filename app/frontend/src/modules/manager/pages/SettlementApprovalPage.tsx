@@ -61,7 +61,7 @@ export default function SettlementApprovalPage() {
 
   return <section className="manager-page">
     <div className="manager-page-heading">
-      <div><span className="manager-eyebrow">UC22 · PHÂN BỔ KINH PHÍ</span><h1>Phê duyệt quyết toán</h1>
+      <div><h1>Phê duyệt quyết toán</h1>
         <p>Kiểm tra hồ sơ giám định hoàn tất, phần BHYT và phần ngân sách trước khi ra quyết định.</p></div>
       <button className="manager-button secondary" type="button" onClick={() => void refresh()} disabled={loading || busy}><RefreshCw size={16} /> Làm mới</button>
     </div>
