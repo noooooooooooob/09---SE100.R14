@@ -2,7 +2,7 @@
   display: grid;
   gap: 20px;
   min-width: 0;
-  color: #173347;
+  color: var(--doctor-ink);
 }
 
 .doctor-referrals-intro .doctor-section-eyebrow,
@@ -34,10 +34,9 @@
   align-items: center;
   gap: 13px;
   padding: 17px 18px;
-  border: 1px solid #e0e9ec;
+  border: 1px solid var(--doctor-line);
   border-radius: 15px;
   background: #fff;
-  box-shadow: 0 7px 22px rgb(25 57 73 / 4%);
 }
 
 .doctor-referral-summary-icon {
@@ -47,8 +46,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 13px;
-  color: #087f78;
-  background: #e9f7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-referral-summary-card > div {
@@ -57,13 +56,13 @@
 }
 
 .doctor-referral-summary-card > div > span {
-  color: #718390;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
 
 .doctor-referral-summary-card > div > strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-metric);
   font-weight: 780;
   line-height: 1;
@@ -87,17 +86,16 @@
 .doctor-referrals-card {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e0e9ec;
+  border: 1px solid var(--doctor-line);
   border-radius: 17px;
   background: #fff;
-  box-shadow: 0 8px 24px rgb(25 57 73 / 4%);
 }
 
 .doctor-referrals-toolbar {
   display: grid;
   gap: 15px;
   padding: 20px 22px 17px;
-  border-bottom: 1px solid #e8eff1;
+  border-bottom: 1px solid var(--doctor-line);
 }
 
 .doctor-referrals-search {
@@ -106,15 +104,15 @@
   align-items: center;
   gap: 10px;
   padding: 0 14px;
-  border: 1px solid #d3e0e4;
+  border: 1px solid var(--doctor-line);
   border-radius: 11px;
-  color: #8396a2;
+  color: var(--doctor-muted);
   background: #fff;
 }
 
 .doctor-referrals-search:focus-within {
-  border-color: #43a69a;
-  box-shadow: 0 0 0 3px rgb(8 127 120 / 11%);
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 11%, transparent);
 }
 
 .doctor-referrals-search input {
@@ -124,14 +122,14 @@
   padding: 0;
   border: 0;
   outline: 0;
-  color: #173347;
+  color: var(--doctor-ink);
   background: transparent;
   font: inherit;
   font-size: var(--doctor-font-control);
 }
 
 .doctor-referrals-search input::placeholder {
-  color: #93a2aa;
+  color: var(--doctor-muted);
 }
 
 .doctor-referrals-filters {
@@ -147,9 +145,9 @@
   align-items: center;
   gap: 8px;
   padding: 0 13px;
-  border: 1px solid #dce7ea;
+  border: 1px solid var(--doctor-line);
   border-radius: 999px;
-  color: #5e7380;
+  color: var(--portal-text);
   background: #fff;
   cursor: pointer;
   font: inherit;
@@ -160,9 +158,9 @@
 
 .doctor-referrals-filter:hover,
 .doctor-referrals-filter.is-active {
-  border-color: #b7ded8;
-  color: #087f78;
-  background: #eaf7f5;
+  border-color: var(--portal-primary-line);
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-referrals-filter > span {
@@ -171,8 +169,8 @@
   height: 21px;
   place-items: center;
   border-radius: 999px;
-  color: #6c7f89;
-  background: #eff3f4;
+  color: var(--doctor-muted);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-caption);
   font-weight: 750;
 }
@@ -182,7 +180,7 @@
   margin-left: auto;
   padding: 0 9px;
   border: 0;
-  color: #087f78;
+  color: var(--doctor-primary);
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -206,8 +204,8 @@
 
 .doctor-referrals-table th {
   padding: 15px 16px;
-  color: #738694;
-  background: #f8fafb;
+  color: var(--doctor-muted);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-body);
   font-weight: 750;
   white-space: nowrap;
@@ -215,18 +213,18 @@
 
 .doctor-referrals-table td {
   padding: 16px;
-  border-top: 1px solid #eaf0f2;
-  color: #405b6b;
+  border-top: 1px solid var(--doctor-line);
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   vertical-align: middle;
 }
 
 .doctor-referrals-table tbody tr:hover {
-  background: #fbfdfd;
+  background: var(--doctor-page);
 }
 
 .doctor-referral-code {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
   font-weight: 750;
   white-space: nowrap;
@@ -239,12 +237,12 @@
 }
 
 .doctor-referral-patient strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-referral-patient span {
-  color: #81919b;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   white-space: nowrap;
 }
@@ -256,7 +254,7 @@
 }
 
 .doctor-referral-expiry > strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
   font-weight: 750;
   white-space: nowrap;
@@ -277,8 +275,8 @@
 }
 
 .send-sent {
-  color: #3973a4;
-  background: #edf5fc;
+  color: var(--portal-text);
+  background: var(--doctor-page);
 }
 
 .send-pending {
@@ -321,8 +319,8 @@
   padding: 0 12px;
   border: 0;
   border-radius: 9px;
-  color: #087f78;
-  background: #eaf7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
   cursor: pointer;
   font: inherit;
   font-size: var(--doctor-font-body);
@@ -332,8 +330,8 @@
 
 .doctor-referral-view-button:hover,
 .doctor-referral-back-link:hover {
-  color: #066b65;
-  background: #dff2ef;
+  color: var(--doctor-primary-dark);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-referrals-empty {
@@ -343,26 +341,26 @@
   justify-items: center;
   gap: 9px;
   padding: 25px;
-  color: #82939d;
+  color: var(--doctor-muted);
   text-align: center;
 }
 
 .doctor-referrals-empty svg {
   margin-bottom: 5px;
-  color: #6c9f9b;
+  color: var(--doctor-muted);
 }
 
 .doctor-referrals-empty strong {
-  color: #345265;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-section);
 }
 
 .doctor-referrals-empty button {
   margin-top: 6px;
   padding: 8px 13px;
-  border: 1px solid #cce4e0;
+  border: 1px solid var(--portal-primary-line);
   border-radius: 8px;
-  color: #087f78;
+  color: var(--doctor-primary);
   background: #fff;
   cursor: pointer;
   font: inherit;
@@ -390,9 +388,9 @@
   justify-content: center;
   gap: 8px;
   padding: 0 13px;
-  border: 1px solid #dce7ea;
+  border: 1px solid var(--doctor-line);
   border-radius: 10px;
-  color: #536b78;
+  color: var(--portal-text);
   background: #fff;
   cursor: pointer;
   font: inherit;
@@ -403,8 +401,8 @@
 
 .doctor-referral-secondary-button:hover,
 .doctor-referral-back-button:hover {
-  border-color: #acd6d0;
-  color: #087f78;
+  border-color: var(--portal-primary-line);
+  color: var(--doctor-primary);
   background: #f8fcfb;
 }
 
@@ -425,10 +423,9 @@
   align-items: center;
   gap: 14px;
   padding: 16px 19px;
-  border: 1px solid #e0e9ec;
+  border: 1px solid var(--doctor-line);
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 7px 22px rgb(25 57 73 / 4%);
 }
 
 .doctor-referral-person-avatar {
@@ -438,8 +435,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 15px;
-  color: #087f78;
-  background: #e9f7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-referral-person-copy {
@@ -449,12 +446,12 @@
 }
 
 .doctor-referral-person-copy strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-heading);
 }
 
 .doctor-referral-person-copy span {
-  color: #748895;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
 }
 
@@ -469,18 +466,18 @@
   min-width: 82px;
   gap: 3px;
   padding: 8px 11px;
-  border: 1px solid #e1eaed;
+  border: 1px solid var(--doctor-line);
   border-radius: 10px;
   text-align: center;
 }
 
 .doctor-referral-person-chips strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-referral-person-chips small {
-  color: #7a8d99;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
 }
 
@@ -489,7 +486,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 15px 18px;
-  border: 1px solid #e0e9ec;
+  border: 1px solid var(--doctor-line);
   border-radius: 15px;
   background: #fff;
   list-style: none;
@@ -501,7 +498,7 @@
   min-width: 0;
   align-items: center;
   gap: 10px;
-  color: #8a9aa3;
+  color: var(--doctor-muted);
 }
 
 .doctor-referral-timeline li:not(:last-child)::after {
@@ -510,12 +507,12 @@
   right: 10px;
   left: 39px;
   height: 2px;
-  background: #e5ecee;
+  background: var(--doctor-line);
   content: "";
 }
 
 .doctor-referral-timeline li.is-complete:not(:last-child)::after {
-  background: #67b5a8;
+  background: var(--doctor-muted);
 }
 
 .doctor-referral-step-icon {
@@ -525,9 +522,9 @@
   height: 35px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #dce7ea;
+  border: 1px solid var(--doctor-line);
   border-radius: 50%;
-  color: #84969f;
+  color: var(--doctor-muted);
   background: #fff;
   font-size: var(--doctor-font-body);
   font-weight: 750;
@@ -542,27 +539,27 @@
 }
 
 .doctor-referral-timeline li > div strong {
-  color: #647985;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   white-space: nowrap;
 }
 
 .doctor-referral-timeline li > div span {
-  color: #8a9aa3;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   white-space: nowrap;
 }
 
 .doctor-referral-timeline li.is-complete .doctor-referral-step-icon,
 .doctor-referral-timeline li.is-current .doctor-referral-step-icon {
-  border-color: #087f78;
+  border-color: var(--doctor-primary);
   color: #fff;
-  background: #087f78;
+  background: var(--doctor-primary);
 }
 
 .doctor-referral-timeline li.is-complete > div strong,
 .doctor-referral-timeline li.is-current > div strong {
-  color: #087f78;
+  color: var(--doctor-primary);
 }
 
 .doctor-referral-timeline li.is-rejected .doctor-referral-step-icon {
@@ -627,10 +624,9 @@
 .doctor-referral-detail-card {
   min-width: 0;
   padding: 18px 20px;
-  border: 1px solid #e0e9ec;
+  border: 1px solid var(--doctor-line);
   border-radius: 15px;
   background: #fff;
-  box-shadow: 0 7px 22px rgb(25 57 73 / 4%);
 }
 
 .doctor-referral-detail-card-heading {
@@ -642,7 +638,7 @@
 
 .doctor-referral-detail-card-heading h3 {
   margin: 0;
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-section);
   font-weight: 750;
 }
@@ -654,8 +650,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 11px;
-  color: #087f78;
-  background: #e9f7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-referral-detail-icon.icon-blue {
@@ -683,7 +679,7 @@
   grid-template-columns: minmax(105px, 0.8fr) minmax(0, 1.2fr);
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid #edf1f2;
+  border-top: 1px solid var(--doctor-line);
 }
 
 .doctor-referral-facts > div:first-child {
@@ -692,7 +688,7 @@
 }
 
 .doctor-referral-facts dt {
-  color: #768994;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
   font-weight: 600;
 }
@@ -703,7 +699,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
   font-weight: 700;
   line-height: 1.5;
@@ -711,14 +707,14 @@
 }
 
 .doctor-referral-days-note {
-  color: #758894;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
   font-weight: 550;
 }
 
 .doctor-referral-reason {
   margin: 0;
-  color: #405b6b;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   line-height: 1.65;
 }
@@ -727,7 +723,7 @@
   display: grid;
   gap: 5px;
   padding: 10px 0;
-  border-top: 1px solid #edf1f2;
+  border-top: 1px solid var(--doctor-line);
 }
 
 .doctor-referral-summary-block:first-of-type {
@@ -736,13 +732,13 @@
 }
 
 .doctor-referral-summary-block > strong {
-  color: #718591;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
 }
 
 .doctor-referral-summary-block p {
   margin: 0;
-  color: #405b6b;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   line-height: 1.55;
 }
@@ -750,14 +746,14 @@
 .doctor-referral-detail-measurements {
   margin-top: 8px;
   padding: 12px;
-  border: 1px solid #e7eef0;
+  border: 1px solid var(--doctor-line);
   border-radius: 11px;
-  background: #f8fbfb;
+  background: var(--doctor-page);
 }
 
 .doctor-referral-detail-measurements > strong {
   display: block;
-  color: #718591;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
 }
 
@@ -776,15 +772,15 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px;
-  border: 1px solid #e1eaee;
+  border: 1px solid var(--doctor-line);
   border-radius: 8px;
-  color: #526c7b;
+  color: var(--portal-text);
   background: #fff;
   font-size: var(--doctor-font-caption);
 }
 
 .doctor-referral-detail-measurements b {
-  color: #173347;
+  color: var(--doctor-ink);
   text-align: right;
 }
 
@@ -800,18 +796,18 @@
   display: grid;
   gap: 4px;
   padding: 11px 12px;
-  border: 1px solid #e7eef0;
+  border: 1px solid var(--doctor-line);
   border-radius: 10px;
-  background: #fafcfc;
+  background: var(--doctor-page);
 }
 
 .doctor-referral-medications strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-referral-medications span {
-  color: #687f8d;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
 }
 
@@ -819,8 +815,8 @@
   margin: 0;
   padding: 12px;
   border-radius: 9px;
-  color: #758894;
-  background: #f7f9fa;
+  color: var(--doctor-muted);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-body);
 }
 
@@ -830,16 +826,16 @@
   gap: 12px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #edf1f2;
+  border-top: 1px solid var(--doctor-line);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-referral-allergies strong {
-  color: #768994;
+  color: var(--doctor-muted);
 }
 
 .doctor-referral-allergies span {
-  color: #173347;
+  color: var(--doctor-ink);
   font-weight: 700;
 }
 
@@ -849,8 +845,8 @@
 }
 
 .doctor-referral-back-button {
-  color: #087f78;
-  border-color: #cde5e1;
+  color: var(--doctor-primary);
+  border-color: var(--portal-primary-line);
   background: #fff;
 }
 
@@ -994,21 +990,9 @@
 }
 
 @media print {
-  .doctor-sidebar,
-  .doctor-topbar,
   .doctor-referral-detail-actions-top,
   .doctor-referral-detail-actions-bottom {
     display: none !important;
-  }
-
-  .doctor-app-shell {
-    display: block;
-    background: #fff;
-  }
-
-  .doctor-content {
-    width: 100%;
-    padding: 0;
   }
 
   .doctor-referral-person-card,

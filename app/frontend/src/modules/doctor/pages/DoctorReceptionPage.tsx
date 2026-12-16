@@ -1,7 +1,6 @@
-import { Activity, CalendarDays, CheckCircle2, ChevronRight, Clock3, IdCard, MapPin, QrCode, Search, UserCheck } from "lucide-react";
+import { Activity, CalendarDays, CheckCircle2, ChevronRight, Clock3, IdCard, QrCode, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useAuth } from "../../../hooks/useAuth";
 import DoctorIntakeScreen from "../components/DoctorIntakeScreen";
 import { doctorApi, doctorRequestError, type DoctorSchedule } from "../services/doctorApi";
 import type { AppointmentStatus, DoctorAppointment, DoctorLayoutContext, ReceptionMethod } from "../types/doctor";
@@ -22,8 +21,12 @@ const statLabels = [
   ["COMPLETED", CheckCircle2, "green"],
 ] as const;
 
+const scheduleDateFormatter = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "full",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
 export default function DoctorReceptionPage() {
-  const { user } = useAuth();
   const layout = useOutletContext<DoctorLayoutContext>();
   const { section, setStationName } = layout;
   const [schedule, setSchedule] = useState<DoctorSchedule>();
@@ -90,18 +93,22 @@ export default function DoctorReceptionPage() {
     && [appointment.fullName, appointment.maskedCccd, appointment.id].some((value) => value.toLocaleLowerCase("vi-VN").includes(keyword)));
 
   return (
-    <section className="doctor-page-content">
+    <section className="doctor-page-content" aria-labelledby="doctor-schedule-title">
       <div className="doctor-page-intro doctor-page-intro--dashboard">
-        <div><span className="doctor-section-eyebrow">XIN CHÀO, {user?.fullName?.toLocaleUpperCase("vi-VN") || "BÁC SĨ"}</span>
-          <h2 className="doctor-page-title">Lịch khám hôm nay</h2><p className="doctor-page-subtitle">Lịch hẹn thuộc các ca được phân công.</p></div>
-        {layout.stationName && <span className="doctor-location-pill"><MapPin size={17} /> {layout.stationName}</span>}
+        <div>
+          <h1 className="doctor-page-title" id="doctor-schedule-title">Lịch khám hôm nay</h1>
+          <p className="doctor-page-subtitle">{layout.stationName || "Lịch hẹn thuộc các ca được phân công."}</p>
+        </div>
+        {schedule && <time className="doctor-location-pill" dateTime={schedule.date}>
+          <CalendarDays size={15} aria-hidden="true" />{scheduleDateFormatter.format(new Date(`${schedule.date}T00:00:00+07:00`))}
+        </time>}
       </div>
       <div className="doctor-stats-grid">
-        <article className="doctor-stat-card stat-teal"><span className="doctor-stat-icon"><CalendarDays size={18} /></span>
+        <article className="doctor-stat-card stat-primary"><span className="doctor-stat-icon"><CalendarDays size={18} aria-hidden="true" /></span>
           <div className="doctor-stat-copy"><span>Lượt khám hôm nay</span><strong>{schedule ? `${appointments.length} / ${schedule.dailyLimit}` : "—"}</strong>
             <small>Định mức theo bác sĩ</small></div></article>
         {statLabels.map(([key, Icon, tone]) => <article key={key} className={`doctor-stat-card stat-${tone}`}>
-          <span className="doctor-stat-icon"><Icon size={18} /></span>
+          <span className="doctor-stat-icon"><Icon size={18} aria-hidden="true" /></span>
           <div className="doctor-stat-copy"><span>{statuses[key]}</span><strong>{schedule ? counts[key] : "—"}</strong></div>
         </article>)}
       </div>
@@ -155,12 +162,15 @@ export default function DoctorReceptionPage() {
           </div>
         </section>
         <aside className="doctor-quick-card">
-          <div className="doctor-card-heading"><h2>Tiếp nhận nhanh</h2><span className="doctor-card-heading-icon"><UserCheck size={18} /></span></div>
-          <div className="doctor-qr-panel"><QrCode size={40} /><strong>Quét mã QR hẹn khám</strong>
-            <button type="button" className="doctor-button doctor-button--soft" onClick={() => openIntake("QR")}>Tra cứu bằng QR</button></div>
-          <button type="button" className="doctor-button doctor-button--primary doctor-lookup-button" onClick={() => openIntake("CCCD")}>
-            <IdCard size={17} /> Tra cứu bằng CCCD
-          </button>
+          <div className="doctor-card-heading"><h2>Tiếp nhận nhanh</h2></div>
+          <div className="doctor-quick-actions">
+            <button type="button" className="doctor-button doctor-button--primary" onClick={() => openIntake("QR")}>
+              <QrCode size={17} aria-hidden="true" />Tra cứu bằng QR
+            </button>
+            <button type="button" className="doctor-button doctor-button--secondary" onClick={() => openIntake("CCCD")}>
+              <IdCard size={17} aria-hidden="true" />Tra cứu bằng CCCD
+            </button>
+          </div>
         </aside>
       </div>
     </section>

@@ -101,8 +101,7 @@ function ReferralsList({ onOpen }: { onOpen: (code: string) => void }) {
     <section className="doctor-referrals-page">
       <header className="doctor-referrals-intro">
         <div>
-          <span className="doctor-section-eyebrow">CHUYỂN TUYẾN</span>
-          <h2 className="doctor-page-title">Hồ sơ chuyển tuyến</h2>
+          <h1 className="doctor-page-title">Hồ sơ chuyển tuyến</h1>
           <p className="doctor-page-subtitle">Theo dõi tình trạng gửi và thời hạn của hồ sơ đã lập.</p>
         </div>
       </header>

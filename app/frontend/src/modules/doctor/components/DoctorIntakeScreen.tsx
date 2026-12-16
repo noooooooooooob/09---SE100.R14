@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, FileText, IdCard, MapPin, QrCode, Search, ShieldCheck, UserRound } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { doctorApi, doctorRequestError, type ReceptionProof } from "../services/doctorApi";
 import type { DoctorAppointment, ReceptionMethod } from "../types/doctor";
 import DoctorPatientRecordsScreen from "./DoctorPatientRecordsScreen";
@@ -37,6 +37,10 @@ export default function DoctorIntakeScreen({
   const [busy, setBusy] = useState(false);
   const [showRecord, setShowRecord] = useState(Boolean(initialAppointment?.examCode && initialAppointment.status === "IN_PROGRESS"));
   const requestPending = useRef(false);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [showRecord]);
 
   const perform = async (operation: () => Promise<void>) => {
     if (requestPending.current) return;
@@ -105,11 +109,11 @@ export default function DoctorIntakeScreen({
   return (
     <section className="doctor-intake-page">
       <div className="doctor-intake-heading">
-        <div><h2 className="doctor-page-title">Tiếp nhận người dân</h2>
+        <div><h1 className="doctor-page-title">Tiếp nhận người dân</h1>
           <p className="doctor-page-subtitle">{initialAppointment?.status === "WAITING"
             ? `Xác thực lịch ${initialAppointment.id} của ${initialAppointment.fullName}.`
             : "Tra cứu lịch hẹn bằng mã QR hoặc số CCCD."}</p></div>
-        {station && <div className="doctor-location-pill"><MapPin size={17} />{station}</div>}
+        {station && <div className="doctor-location-pill"><MapPin size={17} aria-hidden="true" />{station}</div>}
       </div>
       <DoctorWorkflowStepper currentStep={1} completedThrough={received ? 1 : 0} />
       <div className="doctor-intake-grid">

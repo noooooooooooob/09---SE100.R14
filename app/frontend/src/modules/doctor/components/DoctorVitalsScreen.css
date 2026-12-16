@@ -2,7 +2,7 @@
   display: grid;
   gap: 18px;
   min-width: 0;
-  color: #173347;
+  color: var(--doctor-ink);
 }
 
 .doctor-vitals-heading {
@@ -24,10 +24,9 @@
 .doctor-vitals-panel {
   min-width: 0;
   padding: 19px;
-  border: 1px solid #e2eaee;
+  border: 1px solid var(--doctor-line);
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 5px 18px rgba(25, 57, 72, 0.035);
 }
 
 .doctor-vitals-panel-heading {
@@ -40,20 +39,20 @@
 
 .doctor-vitals-panel-heading h3 {
   margin: 4px 0 4px;
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-heading);
   letter-spacing: -0.02em;
 }
 
 .doctor-vitals-panel-heading h3 small {
-  color: #7d8f99;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
   font-weight: 600;
 }
 
 .doctor-vitals-panel-heading p {
   margin: 0;
-  color: #778995;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
@@ -65,8 +64,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 12px;
-  color: #087f78;
-  background: #eaf7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-vitals-panel-icon.is-blue {
@@ -88,7 +87,7 @@
 }
 
 .doctor-vitals-field > span {
-  color: #435d6b;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   font-weight: 700;
 }
@@ -100,20 +99,20 @@
   align-items: center;
   gap: 9px;
   padding-left: 12px;
-  border: 1px solid #d8e2e7;
+  border: 1px solid var(--doctor-line);
   border-radius: 10px;
   background: #fff;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .doctor-vitals-input-wrap:focus-within {
-  border-color: #26a092;
-  box-shadow: 0 0 0 3px rgba(38, 160, 146, 0.12);
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
 }
 
 .doctor-vitals-input-wrap > svg {
   flex: 0 0 auto;
-  color: #78909a;
+  color: var(--doctor-muted);
 }
 
 .doctor-vitals-input-wrap input,
@@ -124,7 +123,7 @@
   padding: 0 8px;
   border: 0;
   outline: 0;
-  color: #203e4e;
+  color: var(--doctor-ink);
   background: transparent;
   font: inherit;
   font-size: var(--doctor-font-control);
@@ -133,7 +132,7 @@
 
 .doctor-vitals-input-wrap input::placeholder,
 .doctor-vitals-labs-table input::placeholder {
-  color: #a0adb5;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-control);
   font-weight: 450;
 }
@@ -145,8 +144,8 @@
   flex: 0 0 auto;
   place-items: center;
   padding: 0 8px;
-  border-left: 1px solid #e5ecef;
-  color: #718591;
+  border-left: 1px solid var(--doctor-line);
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   font-weight: 650;
 }
@@ -170,7 +169,7 @@
 }
 
 .doctor-vitals-bp-inputs > span {
-  color: #718591;
+  color: var(--doctor-muted);
   text-align: center;
   font-size: var(--doctor-font-section);
 }
@@ -196,9 +195,9 @@
   gap: 11px;
   margin-top: 17px;
   padding: 13px 14px;
-  border: 1px solid #dcebe8;
+  border: 1px solid var(--portal-primary-line);
   border-radius: 12px;
-  background: #f5faf9;
+  background: var(--doctor-page);
 }
 
 .doctor-vitals-bmi-icon {
@@ -208,8 +207,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 11px;
-  color: #087f78;
-  background: #e5f4f1;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-vitals-bmi-summary > div {
@@ -218,12 +217,12 @@
 }
 
 .doctor-vitals-bmi-summary > div strong {
-  color: #355661;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-bmi-summary > div span {
-  color: #738793;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   line-height: 1.4;
 }
@@ -232,13 +231,13 @@
   display: grid;
   gap: 1px;
   margin-left: auto;
-  color: #087f78;
+  color: var(--doctor-primary);
   font-size: var(--doctor-font-heading);
   text-align: right;
 }
 
 .doctor-vitals-bmi-value small {
-  color: #718591;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   font-weight: 600;
 }
@@ -250,22 +249,22 @@
 .doctor-vitals-labs-table {
   width: 100%;
   border-collapse: collapse;
-  color: #405968;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   text-align: left;
 }
 
 .doctor-vitals-labs-table th {
   padding: 11px 13px;
-  color: #718591;
-  background: #f6f9fa;
+  color: var(--doctor-muted);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-body);
   font-weight: 750;
 }
 
 .doctor-vitals-labs-table td {
   padding: 8px 13px;
-  border-bottom: 1px solid #edf1f3;
+  border-bottom: 1px solid var(--doctor-line);
   line-height: 1.4;
 }
 
@@ -274,22 +273,22 @@
 }
 
 .doctor-vitals-labs-table td strong {
-  color: #264554;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-labs-table td input {
   width: 150px;
   height: 39px;
-  border: 1px solid #d8e2e7;
+  border: 1px solid var(--doctor-line);
   border-radius: 8px;
   background: #fff;
   font-size: var(--doctor-font-body);
 }
 
 .doctor-vitals-labs-table td input:focus {
-  border-color: #26a092;
-  box-shadow: 0 0 0 3px rgba(38, 160, 146, 0.12);
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
 }
 
 .doctor-vitals-labs-table td input.has-error {
@@ -306,7 +305,7 @@
 }
 
 .doctor-vitals-not-assessed {
-  color: #87969e;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
   font-weight: 600;
 }
@@ -318,8 +317,8 @@
   margin-top: 13px;
   padding: 11px 13px;
   border-radius: 10px;
-  color: #586f7b;
-  background: #f4f8fa;
+  color: var(--portal-text);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-caption);
   line-height: 1.5;
 }
@@ -327,7 +326,7 @@
 .doctor-vitals-threshold-note svg {
   flex: 0 0 auto;
   margin-top: 1px;
-  color: #63889c;
+  color: var(--doctor-muted);
 }
 
 .doctor-vitals-alert-panel {
@@ -375,7 +374,7 @@
   align-items: flex-start;
   gap: 8px;
   padding-left: 44px;
-  color: #526b75;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   line-height: 1.5;
 }
@@ -383,11 +382,11 @@
 .doctor-vitals-alert-row svg {
   flex: 0 0 auto;
   margin-top: 1px;
-  color: #248477;
+  color: var(--doctor-primary);
 }
 
 .doctor-vitals-alert-row.is-muted svg {
-  color: #8798a0;
+  color: var(--doctor-muted);
 }
 
 .doctor-vitals-save-message {

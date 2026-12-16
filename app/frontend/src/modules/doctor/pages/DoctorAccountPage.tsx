@@ -127,8 +127,7 @@ export default function DoctorAccountPage() {
     <section className="doctor-account-page">
       <header className="doctor-account-intro">
         <div>
-          <span className="doctor-section-eyebrow">THÔNG TIN CÁ NHÂN VÀ BẢO MẬT</span>
-          <h2 className="doctor-page-title">Tài khoản của tôi</h2>
+          <h1 className="doctor-page-title">Tài khoản của tôi</h1>
           <p className="doctor-page-subtitle">Xem thông tin tài khoản và cập nhật mật khẩu.</p>
         </div>
       </header>
@@ -138,7 +137,6 @@ export default function DoctorAccountPage() {
           <div className="doctor-account-card-heading">
             <span className="doctor-account-icon"><UserRound size={22} aria-hidden="true" /></span>
             <div>
-              <span className="doctor-section-eyebrow">TÀI KHOẢN BÁC SĨ</span>
               <h3>Hồ sơ cá nhân</h3>
             </div>
           </div>
@@ -152,7 +150,6 @@ export default function DoctorAccountPage() {
           <div className="doctor-account-card-heading">
             <span className="doctor-account-icon doctor-account-icon--security"><KeyRound size={21} aria-hidden="true" /></span>
             <div>
-              <span className="doctor-section-eyebrow">BẢO MẬT</span>
               <h3>Đổi mật khẩu</h3>
             </div>
           </div>

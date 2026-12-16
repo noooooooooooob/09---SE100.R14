@@ -33,10 +33,9 @@
 .doctor-account-card {
   min-width: 0;
   padding: 26px 28px 28px;
-  border: 1px solid #e1eaed;
+  border: 1px solid var(--doctor-line);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 10px 32px rgb(27 61 78 / 4%);
 }
 
 .doctor-account-card-heading {
@@ -44,7 +43,7 @@
   align-items: center;
   gap: 13px;
   padding-bottom: 19px;
-  border-bottom: 1px solid #e9eff1;
+  border-bottom: 1px solid var(--doctor-line);
 }
 
 .doctor-account-icon {
@@ -54,8 +53,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 15px;
-  color: #087f78;
-  background: #e9f7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-account-icon--security {
@@ -70,7 +69,7 @@
 
 .doctor-account-card-heading h3 {
   margin: 0;
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-heading);
   font-weight: 760;
   letter-spacing: -0.025em;
@@ -78,7 +77,7 @@
 
 .doctor-account-profile-list {
   margin: 0;
-  border-top: 1px solid #e9eff1;
+  border-top: 1px solid var(--doctor-line);
 }
 
 .doctor-account-profile-row {
@@ -86,27 +85,27 @@
   grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
   gap: 18px;
   padding: 17px 2px;
-  border-bottom: 1px solid #e9eff1;
+  border-bottom: 1px solid var(--doctor-line);
 }
 
 .doctor-account-profile-row dt {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #718390;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
   font-weight: 600;
 }
 
 .doctor-account-profile-row dt svg {
   flex: 0 0 auto;
-  color: #8297a4;
+  color: var(--doctor-muted);
 }
 
 .doctor-account-profile-row dd {
   margin: 0;
   overflow-wrap: anywhere;
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-control);
   font-weight: 700;
 }
@@ -123,7 +122,7 @@
 }
 
 .doctor-account-field > label {
-  color: #405b6b;
+  color: var(--portal-text);
   font-size: var(--doctor-font-body);
   font-weight: 700;
 }
@@ -132,15 +131,15 @@
   display: flex;
   min-height: 52px;
   align-items: center;
-  border: 1px solid #cfdee3;
+  border: 1px solid var(--doctor-line);
   border-radius: 11px;
   background: #fff;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .doctor-account-input-wrap:focus-within {
-  border-color: #43a69a;
-  box-shadow: 0 0 0 3px rgb(8 127 120 / 12%);
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
 }
 
 .doctor-account-input-wrap.has-error {
@@ -155,14 +154,14 @@
   border: 0;
   outline: 0;
   border-radius: inherit;
-  color: #173347;
+  color: var(--doctor-ink);
   background: transparent;
   font: inherit;
   font-size: var(--doctor-font-control);
 }
 
 .doctor-account-input-wrap input::placeholder {
-  color: #9aa9b1;
+  color: var(--doctor-muted);
 }
 
 .doctor-account-visibility {
@@ -173,19 +172,19 @@
   place-items: center;
   border: 0;
   border-radius: 9px;
-  color: #748894;
+  color: var(--doctor-muted);
   background: transparent;
   cursor: pointer;
 }
 
 .doctor-account-visibility:hover {
-  color: #087f78;
-  background: #f1f8f7;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-account-password-hint {
   margin: -10px 0 -2px;
-  color: #778995;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-body);
 }
 

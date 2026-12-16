@@ -20,8 +20,8 @@ export interface DoctorExamRecord {
   diagnosis: string;
   advice: string;
   followUp?: { date: string; time: string; note?: string };
-  prescriptions: Array<{ name: string; dosage: string; timing: string; duration: string }>;
-  referral?: { code: string; facility: string; validUntil: string; reason: string };
+  prescription: DoctorExamDetail["prescription"];
+  referral: DoctorExamDetail["referral"];
 }
 
 export function examStatusLabel(status: string) {
@@ -63,15 +63,7 @@ export function presentExam(detail: DoctorExamDetail, history: HealthRecord | nu
     diagnosis: detail.conclusion || "Chưa ghi nhận",
     advice: detail.advice || "Chưa ghi nhận",
     followUp: followUp && { date: displayDate(followUp.date), time: followUp.time?.slice(0, 5) || "", note: followUp.advice ?? undefined },
-    prescriptions: (prescription?.medicines ?? []).map((item) => ({
-      name: item.name || item.code,
-      dosage: item.dosage || "—",
-      timing: item.instruction || "—",
-      duration: item.days == null ? "—" : `${item.days} ngày`,
-    })),
-    referral: referral ? {
-      code: referral.code, facility: referral.receivingFacility || "—", validUntil: displayDate(referral.validUntil),
-      reason: referral.referralReason || "—",
-    } : undefined,
+    prescription,
+    referral,
   };
 }

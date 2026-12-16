@@ -14,7 +14,7 @@ import {
   Syringe,
   UserRound,
 } from "lucide-react";
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { displayDate, type HealthRecord as PatientHistory } from "../../citizen/health-record/healthRecord";
 import { doctorApi, doctorRequestError, type DoctorExamDetail } from "../services/doctorApi";
@@ -377,6 +377,10 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   const [completionReturnView, setCompletionReturnView] = useState<RecordView>("conclusion");
   const [healthRecordReturnView, setHealthRecordReturnView] = useState<RecordView>("profile");
   const currentVisit = selectedVisit;
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   const save = async (request: () => Promise<void>) => {
     if (saving.current) return false;

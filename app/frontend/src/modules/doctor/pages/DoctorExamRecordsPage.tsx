@@ -16,6 +16,7 @@ import {
 import { displayDate } from "../../citizen/health-record/healthRecord";
 import DoctorRecordPagination from "../components/DoctorRecordPagination";
 import { examStatusLabel, presentExam, type DoctorExamRecord } from "../data/doctorExamRecordsData";
+import { REFERRAL_STATUS_LABELS } from "../data/doctorReferralsData";
 import { doctorApi, doctorRequestError, type DoctorExamSummary } from "../services/doctorApi";
 import { useDoctorRecordPage } from "../services/useDoctorRecordPage";
 import "./DoctorExamRecordsPage.css";
@@ -51,8 +52,7 @@ function RecordsList({ onOpen }: { onOpen: (record: DoctorExamSummary) => void }
     <section className="doctor-records-page">
       <header className="doctor-records-intro">
         <div>
-          <span className="doctor-section-eyebrow">HỒ SƠ KHÁM</span>
-          <h2 className="doctor-page-title">Phiếu khám đã lập</h2>
+          <h1 className="doctor-page-title">Phiếu khám đã lập</h1>
         </div>
         <div className="doctor-records-summary"><ClipboardList size={19} /><span><strong>{result?.totalElements ?? "—"}</strong> phiếu đã lập</span></div>
       </header>
@@ -154,6 +154,7 @@ function PatientHealthDialog({ record, onClose }: { record: DoctorExamRecord; on
 
 function RecordDetail({ record, onBack }: { record: DoctorExamRecord; onBack: () => void }) {
   const [showHealth, setShowHealth] = useState(false);
+  const { prescription, referral } = record;
 
   return (
     <section className="doctor-records-page doctor-record-detail-page">
@@ -213,21 +214,47 @@ function RecordDetail({ record, onBack }: { record: DoctorExamRecord; onBack: ()
 
         <section className="doctor-record-detail-card">
           <div className="doctor-record-card-title"><span className="doctor-record-card-icon icon-mint"><Pill size={19} /></span><h3>Đơn thuốc BHYT</h3></div>
-          {record.prescriptions.length ? (
+          {prescription ? (
             <div className="doctor-record-prescriptions">
-              {record.prescriptions.map((item) => <article key={item.name}><strong>{item.name}</strong><span>{item.dosage} · {item.timing} · {item.duration}</span></article>)}
+              {prescription.medicines.map((item) => {
+                const quantity = item.quantity == null
+                  ? "Chưa ghi nhận"
+                  : [String(item.quantity), item.unit?.trim()].filter(Boolean).join(" ");
+
+                return (
+                  <article key={item.code}>
+                    <strong>{item.name || item.code}</strong>
+                    <span>Số lượng <strong>{quantity}</strong></span>
+                    <span>{item.dosage || "—"} · {item.instruction || "—"} · {item.days == null ? "—" : `${item.days} ngày`}</span>
+                  </article>
+                );
+              })}
+              {!prescription.medicines.length && <div className="doctor-record-no-data">Đơn thuốc chưa có mục thuốc.</div>}
+              <p className="doctor-record-prescription-advice">
+                <strong>Lời dặn</strong>
+                <span>{prescription.advice?.trim() || "Chưa ghi nhận"}</span>
+              </p>
             </div>
           ) : <div className="doctor-record-no-data">Phiếu khám này không có đơn thuốc.</div>}
         </section>
 
         <section className="doctor-record-detail-card doctor-record-referral-card">
           <div className="doctor-record-card-title"><span className="doctor-record-card-icon icon-amber"><ArrowRight size={19} /></span><h3>Hồ sơ chuyển tuyến</h3></div>
-          {record.referral ? (
+          {referral ? (
             <dl className="doctor-record-facts doctor-record-facts--stacked">
-              <div><dt>Mã hồ sơ</dt><dd>{record.referral.code}</dd></div>
-              <div><dt>Bệnh viện tiếp nhận</dt><dd>{record.referral.facility}</dd></div>
-              <div><dt>Hiệu lực đến</dt><dd>{record.referral.validUntil}</dd></div>
-              <div><dt>Lý do chuyển tuyến</dt><dd>{record.referral.reason}</dd></div>
+              <div><dt>Mã hồ sơ</dt><dd>{referral.code}</dd></div>
+              <div><dt>Bệnh viện tiếp nhận</dt><dd>{referral.receivingFacility || "—"}</dd></div>
+              <div><dt>Hiệu lực đến</dt><dd>{displayDate(referral.validUntil)}</dd></div>
+              <div><dt>Trạng thái gửi</dt><dd>{REFERRAL_STATUS_LABELS[referral.sendStatus] ?? "Chưa ghi nhận"}</dd></div>
+              <div><dt>Lý do chuyển tuyến</dt><dd>{referral.referralReason || "—"}</dd></div>
+              <div>
+                <dt>Tóm tắt bệnh sử</dt>
+                <dd className="doctor-record-referral-note">{referral.medicalHistory?.trim() || "Chưa ghi nhận"}</dd>
+              </div>
+              <div>
+                <dt>Diễn biến lâm sàng</dt>
+                <dd className="doctor-record-referral-note">{referral.clinicalProgress?.trim() || "Chưa ghi nhận"}</dd>
+              </div>
             </dl>
           ) : <div className="doctor-record-no-data">Không lập hồ sơ chuyển tuyến cho lượt khám này.</div>}
         </section>

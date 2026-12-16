@@ -5,7 +5,7 @@
   align-items: center;
   gap: 12px;
   padding: 13px 15px;
-  border: 1px solid #e1eaee;
+  border: 1px solid var(--doctor-line);
   border-radius: 15px;
   background: #fff;
 }
@@ -17,8 +17,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 13px;
-  color: #087f78;
-  background: #eaf7f5;
+  color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
 }
 
 .doctor-exam-patient-copy {
@@ -28,12 +28,12 @@
 }
 
 .doctor-exam-patient-copy strong {
-  color: #173347;
+  color: var(--doctor-ink);
   font-size: var(--doctor-font-control);
 }
 
 .doctor-exam-patient-copy > span {
-  color: #738793;
+  color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
 }
 
@@ -44,8 +44,8 @@
   margin-left: auto;
   padding: 8px 10px;
   border-radius: 9px;
-  color: #41616c;
-  background: #f4f8f9;
+  color: var(--portal-text);
+  background: var(--doctor-page);
   font-size: var(--doctor-font-caption);
   font-weight: 700;
 }
@@ -83,9 +83,9 @@
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid #d8eae7;
+  border: 1px solid var(--portal-primary-line);
   border-radius: 9px;
-  color: #087f78;
+  color: var(--doctor-primary);
   background: #f8fcfb;
   font: inherit;
   font-size: var(--doctor-font-caption);
@@ -94,7 +94,7 @@
 }
 
 .doctor-exam-record-link:hover {
-  background: #eaf7f5;
+  background: var(--doctor-primary-soft);
 }
 
 @media (max-width: 1050px) {
