@@ -13,7 +13,7 @@ import {
   Syringe,
   X,
 } from "lucide-react";
-import { displayDate } from "../../citizen/health-record/healthRecord";
+import { displayDate } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import DoctorRecordPagination from "../components/DoctorRecordPagination";
 import { examStatusLabel, presentExam, type DoctorExamRecord } from "../data/doctorExamRecordsData";
 import { REFERRAL_STATUS_LABELS } from "../data/doctorReferralsData";

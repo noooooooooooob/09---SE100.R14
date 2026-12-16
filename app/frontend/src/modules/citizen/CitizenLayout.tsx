@@ -1,11 +1,14 @@
-import { CalendarDays, ClipboardList, Heart, HelpCircle, Home, KeyRound, Share2 } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { CalendarDays, ClipboardList, Heart, HelpCircle, Home, Share2 } from "lucide-react";
+import { NavLink, Outlet } from "react-router-dom";
 import PortalLayout from "../../components/layout/PortalLayout";
 import "./CitizenLayout.css";
 
 export default function CitizenLayout() {
   return (
-    <PortalLayout area="citizen" home="/citizen/dashboard" profile={{ to: "/citizen/profile" }}
+    <PortalLayout
+      area="citizen"
+      home="/citizen/dashboard"
+      profile={{ to: "/citizen/profile" }}
       navigation={
         <>
           <NavLink to="/citizen/dashboard"><Home size={18} aria-hidden="true" />Tổng quan</NavLink>
@@ -18,9 +21,12 @@ export default function CitizenLayout() {
       }
       sidebarExtras={
         <>
-          <div className="portal-support"><span>Hỗ trợ</span>
-            <details><summary><HelpCircle size={18} aria-hidden="true" />Trung tâm trợ giúp</summary><p>Liên hệ trạm y tế để được hỗ trợ thông tin hồ sơ và quyền lợi khám sàng lọc.</p></details>
-            <Link to="/change-password"><KeyRound size={18} aria-hidden="true" />Đổi mật khẩu</Link>
+          <div className="portal-support">
+            <span>Hỗ trợ</span>
+            <details>
+              <summary><HelpCircle size={18} aria-hidden="true" />Trung tâm trợ giúp</summary>
+              <p>Liên hệ trạm y tế để được hỗ trợ thông tin hồ sơ và quyền lợi khám sàng lọc.</p>
+            </details>
           </div>
           <small className="portal-sidebar-footer">Chủ động chăm sóc sức khỏe</small>
         </>

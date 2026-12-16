@@ -15,7 +15,7 @@ import com.nhom09.backend.common.model.entity.ThamSo;
 import com.nhom09.backend.common.model.entity.TheBHYT;
 import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
-import com.nhom09.backend.modules.citizen.catalog.CatalogRepository;
+import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.repository.CatalogRepository;
 import com.nhom09.backend.modules.citizen.dashboard.CitizenInsuranceRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.CaKhamRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.PhieuDangKyRepository;

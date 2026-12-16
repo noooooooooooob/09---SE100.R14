@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import jsQR from 'jsqr'
-import { encodeShareQr } from '../src/modules/citizen/share/qrCode.ts'
+import { encodeShareQr } from '../src/modules/citizen/uc08_share_health_record_qr_otp/share/qrCode.ts'
 
 test('doctor scanner reads QR codes generated for citizens', () => {
   const quietZone = 4

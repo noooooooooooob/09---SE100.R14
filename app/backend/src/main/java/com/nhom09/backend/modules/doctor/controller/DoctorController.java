@@ -1,7 +1,7 @@
 package com.nhom09.backend.modules.doctor.controller;
 
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
-import com.nhom09.backend.modules.citizen.healthrecord.HealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Completion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Conclusion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamDetail;

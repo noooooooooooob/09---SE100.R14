@@ -1,4 +1,4 @@
-import { displayDate, type HealthRecord } from "../../citizen/health-record/healthRecord";
+import { displayDate, type HealthRecord } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import type { DoctorExamDetail } from "../services/doctorApi";
 
 export interface DoctorExamRecord {

@@ -38,7 +38,7 @@ export default function ManagerPasswordPage() {
   };
 
   return <section className="manager-page">
-    <div className="manager-page-heading"><div><span className="manager-eyebrow">UC02 · FR-06</span><h1>Đổi mật khẩu</h1><p>Sau khi cập nhật, hệ thống sẽ đăng xuất để bạn đăng nhập lại bằng mật khẩu mới.</p></div></div>
+    <div className="manager-page-heading"><div><h1>Đổi mật khẩu</h1><p>Sau khi cập nhật, hệ thống sẽ đăng xuất để bạn đăng nhập lại bằng mật khẩu mới.</p></div></div>
     {error && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error}</div>}
     {success && <div className="manager-alert success" role="status"><Check size={18} />{success}</div>}
     <section className="manager-card manager-password-card">

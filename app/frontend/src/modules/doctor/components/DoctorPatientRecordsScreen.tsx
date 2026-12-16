@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { displayDate, type HealthRecord as PatientHistory } from "../../citizen/health-record/healthRecord";
+import { displayDate, type HealthRecord as PatientHistory } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import { doctorApi, doctorRequestError, type DoctorExamDetail } from "../services/doctorApi";
 import { createEmptyDoctorReferralDraft } from "../data/doctorReferralConfig";
 import { createEmptyDoctorPrescriptionDraft } from "../data/doctorPrescriptionConfig";
