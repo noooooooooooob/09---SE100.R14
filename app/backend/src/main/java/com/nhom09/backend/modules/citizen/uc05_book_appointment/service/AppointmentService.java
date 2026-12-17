@@ -113,7 +113,7 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse createAppointment(UUID idNguoiDan, CreateAppointmentRequest req) {
         catalogService.detail(idNguoiDan, req.packageCode());
-        CaKham caKham = caKhamRepository.findById(req.shiftId())
+        CaKham caKham = caKhamRepository.lockById(req.shiftId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
 
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -171,7 +171,7 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ có thể hủy lịch ở trạng thái Đã đặt.");
         }
 
-        CaKham caKham = caKhamRepository.findById(phieu.getIdCaKham())
+        CaKham caKham = caKhamRepository.lockById(phieu.getIdCaKham())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
 
         if (calculateHoursRemaining(caKham) < 24) {
@@ -208,7 +208,8 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ có thể dời lịch ở trạng thái Đã đặt.");
         }
 
-        CaKham oldShift = caKhamRepository.findById(phieu.getIdCaKham())
+        List<CaKham> lockedShifts = caKhamRepository.lockByIds(List.of(phieu.getIdCaKham(), req.newShiftId()));
+        CaKham oldShift = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(phieu.getIdCaKham())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám cũ."));
 
         if (calculateHoursRemaining(oldShift) < 24) {
@@ -218,7 +219,7 @@ public class AppointmentService {
             );
         }
 
-        CaKham newShift = caKhamRepository.findById(req.newShiftId())
+        CaKham newShift = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(req.newShiftId())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám mới."));
         if (newShift.getIdCaKham().equals(oldShift.getIdCaKham())) return toResponse(phieu);
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));

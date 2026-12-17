@@ -1,23 +1,16 @@
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { ScheduleOverview } from '../../../types/scheduleCoordination';
 import ScheduleAdjustDialog from '../components/ScheduleAdjustDialog';
 import ScheduleTable from '../components/ScheduleTable';
 import { useScheduleCoordination } from '../hooks/useScheduleCoordination';
+import { managerDateParam, todayInVietnam } from '../managerDate';
 import { adjustDailyLimit, transferAppointments } from '../services/scheduleCoordinationService';
-
-function todayIso(): string {
-  const parts = new Intl.DateTimeFormat('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts();
-  return ['year', 'month', 'day'].map((part) => parts.find(({ type }) => type === part)?.value).join('-');
-}
 
 /** UC20 – Điều phối lịch khám. */
 export default function ScheduleCoordinationPage() {
-  const [date, setDate] = useState(todayIso);
+  const [params, setParams] = useSearchParams();
+  const date = managerDateParam(params.get('date'));
   const list = useScheduleCoordination(date);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +18,7 @@ export default function ScheduleCoordinationPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const summary = list.data?.summary;
-  const isPast = date < todayIso();
+  const isPast = date < todayInVietnam();
 
   async function run(action: () => Promise<ScheduleOverview>, message: string) {
     setBusy(true);
@@ -49,6 +42,7 @@ export default function ScheduleCoordinationPage() {
           <h1>Điều phối lịch khám</h1>
           <p>Theo dõi công suất theo bác sĩ, ca khám và trạm y tế trong ngày.</p>
         </div>
+        <Link className="manager-button secondary" to={`/manager/exam-shifts?date=${date}`}>Quản lý ca khám</Link>
       </header>
 
       <div className="manager-toolbar-card schedule-toolbar">
@@ -62,7 +56,7 @@ export default function ScheduleCoordinationPage() {
               if (!ev.target.value || ev.target.value === date) return;
               setNotice(null);
               list.reload();
-              setDate(ev.target.value);
+              setParams({ date: ev.target.value }, { replace: true });
             }}
           />
         </label>
