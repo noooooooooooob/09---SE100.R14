@@ -3,16 +3,39 @@ package com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.repositor
 import com.nhom09.backend.common.identity.user.model.enums.AccountStatus;
 import com.nhom09.backend.common.model.entity.BacSi;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.DoctorAccountResponse;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
+
+    interface ShiftDoctor {
+        UUID getId();
+        String getName();
+        String getCode();
+        AccountStatus getStatus();
+    }
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from BacSi b where b.idNguoiDung = :id")
+    Optional<BacSi> lockById(UUID id);
+
+    @Query("""
+            select b.idNguoiDung as id, nd.hoTen as name, b.maBacSi as code, a.status as status
+            from BacSi b join NguoiDung nd on nd.idNguoiDung = b.idNguoiDung
+            join nd.taiKhoan a
+            where b.maTram = :stationCode and a.role = com.nhom09.backend.common.identity.user.model.enums.Role.BAC_SI
+            order by nd.hoTen, b.maBacSi
+            """)
+    List<ShiftDoctor> findShiftDoctors(String stationCode);
 
     boolean existsByMaBacSi(String maBacSi);
 

@@ -37,7 +37,6 @@ export function unlockDoctorAccount(id: string): Promise<DoctorAccount> {
   return http<DoctorAccount>(`${BASE}/${id}/unlock`, { method: 'PATCH' });
 }
 
-/** Danh sách trạm y tế cho ô chọn "Trạm y tế" (endpoint backend sẽ bổ sung). */
-export function listHealthStations(): Promise<HealthStation[]> {
-  return http<HealthStation[]>('/api/v1/manager/health-stations');
+export function listHealthStations(signal?: AbortSignal): Promise<HealthStation[]> {
+  return http<HealthStation[]>('/api/v1/manager/health-stations', { signal });
 }

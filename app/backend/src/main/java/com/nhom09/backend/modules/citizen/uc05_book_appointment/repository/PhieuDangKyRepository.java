@@ -18,6 +18,10 @@ public interface PhieuDangKyRepository extends JpaRepository<PhieuDangKy, String
     List<PhieuDangKy> findByIdNguoiDanOrderByNgayTaoDesc(UUID idNguoiDan);
     Optional<PhieuDangKy> findByMaPhieuDKAndIdNguoiDan(String maPhieuDK, UUID idNguoiDan);
     boolean existsByIdNguoiDanAndTrangThaiIn(UUID idNguoiDan, List<String> trangThais);
+    boolean existsByIdCaKham(UUID idCaKham);
+
+    @Query("select distinct p.idCaKham from PhieuDangKy p where p.idCaKham in :ids")
+    List<UUID> findReferencedShiftIds(Collection<UUID> ids);
 
     List<PhieuDangKy> findByIdCaKhamInAndTrangThaiIn(Collection<UUID> shiftIds, Collection<String> statuses);
 

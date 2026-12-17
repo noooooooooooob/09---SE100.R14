@@ -8,6 +8,7 @@ import com.nhom09.backend.common.scheduling.DinhMucBacSiRepository;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
 import com.nhom09.backend.common.scheduling.AppointmentQr;
 import com.nhom09.backend.common.scheduling.DoctorLoadRepository;
+import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.CaKhamRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.TramYTeRepository;
 import com.nhom09.backend.modules.manager.uc20_coordinate_schedules.dto.AdjustDailyLimitRequest;
 import com.nhom09.backend.modules.manager.uc20_coordinate_schedules.dto.ScheduleCoordinationResponse;
@@ -49,6 +50,7 @@ public class ScheduleCoordinationService {
     private static final String STATUS_BOOKED = "DA_DAT";
 
     private final DoctorLoadRepository shiftRepository;
+    private final CaKhamRepository shiftLocks;
     private final DinhMucBacSiRepository limitRepository;
     private final ScheduleAppointmentRepository appointmentRepository;
     private final TramYTeRepository stationRepository;
@@ -56,12 +58,14 @@ public class ScheduleCoordinationService {
 
     public ScheduleCoordinationService(
             DoctorLoadRepository shiftRepository,
+            CaKhamRepository shiftLocks,
             DinhMucBacSiRepository limitRepository,
             ScheduleAppointmentRepository appointmentRepository,
             TramYTeRepository stationRepository,
             DoctorCapacityService capacity
     ) {
         this.shiftRepository = shiftRepository;
+        this.shiftLocks = shiftLocks;
         this.limitRepository = limitRepository;
         this.appointmentRepository = appointmentRepository;
         this.stationRepository = stationRepository;
@@ -105,9 +109,13 @@ public class ScheduleCoordinationService {
         if (request.fromShiftId().equals(request.toShiftId())) {
             throw new IllegalArgumentException("Ca nguồn và ca đích phải khác nhau");
         }
-        CaKham from = shiftRepository.findById(request.fromShiftId())
+        // Lock bookings first, then shifts in a stable order, as in citizen rescheduling.
+        List<PhieuDangKy> movable = appointmentRepository
+                .findByIdCaKhamAndTrangThaiOrderByNgayTaoDesc(request.fromShiftId(), STATUS_BOOKED);
+        List<CaKham> lockedShifts = shiftLocks.lockByIds(List.of(request.fromShiftId(), request.toShiftId()));
+        CaKham from = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(request.fromShiftId())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám nguồn"));
-        CaKham to = shiftRepository.findById(request.toShiftId())
+        CaKham to = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(request.toShiftId())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám đích"));
 
         if (!Objects.equals(from.getNgayKham(), to.getNgayKham())) {
@@ -119,8 +127,6 @@ public class ScheduleCoordinationService {
         }
         requireNotPast(from.getNgayKham());
 
-        List<PhieuDangKy> movable = appointmentRepository
-                .findByIdCaKhamAndTrangThaiOrderByNgayTaoDesc(from.getIdCaKham(), STATUS_BOOKED);
         int count = request.count();
         if (count > movable.size()) {
             throw new IllegalArgumentException("Ca nguồn chỉ có " + movable.size()

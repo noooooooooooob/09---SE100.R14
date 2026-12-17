@@ -1447,10 +1447,61 @@
   accent-color: var(--mgr-blue);
 }
 
+.exam-shift-filters { align-items: end; }
+.exam-shift-filters .manager-field { flex: 0 1 230px; }
+.exam-shift-filters > .manager-button { margin-inline-start: auto; }
+.exam-shift-table { min-width: 550px; }
+.exam-shift-table .exam-shift-edit { min-height: 34px; padding: 5px 10px; }
+.exam-shift-mobile-caption { display: none; }
+
+.exam-shift-dialog {
+  width: min(510px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  overflow-y: auto;
+  color: var(--mgr-ink);
+}
+
+.exam-shift-dialog::backdrop { background: rgb(25 49 88 / 48%); }
+.exam-shift-dialog .manager-card-heading .manager-button { padding: 6px 10px; min-height: 36px; }
+.exam-shift-form { display: grid; gap: 13px; }
+.exam-shift-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.exam-shift-help { margin: 0; color: var(--mgr-muted); line-height: 1.5; }
+.exam-shift-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+
 @media (max-width: 640px) {
   .mg-page .mg-toolbar { flex-wrap: wrap; }
   .mg-page .mg-actions-split { flex-wrap: wrap; }
   .mg-page .mg-date-row { grid-template-columns: minmax(0, 1fr); }
   .manager-page-heading { flex-wrap: wrap; align-items: flex-start; }
   .schedule-toolbar .manager-field { width: 100%; }
+  .exam-shift-filters .manager-field { flex: 1 1 160px; }
+  .exam-shift-filters > .manager-button { margin-inline-start: 0; }
+  .exam-shift-table { min-width: 0; }
+  .exam-shift-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .exam-shift-table tbody { display: grid; gap: 10px; }
+  .exam-shift-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    padding: 12px;
+    border: 1px solid var(--mgr-line);
+    border-radius: 9px;
+  }
+  .exam-shift-table td {
+    grid-column: 1;
+    padding: 0;
+    border: 0;
+    line-height: 1.45;
+  }
+  .exam-shift-table .exam-shift-slot strong { font-size: 13px; }
+  .exam-shift-table .exam-shift-table-action { grid-area: 1 / 2 / span 4; text-align: right; max-width: 110px; }
+  .exam-shift-mobile-caption { display: inline; }
 }
