@@ -40,14 +40,11 @@ export default function PackageDetailPage() {
         {data.services.length > 4 && <button className="catalog-expand" aria-expanded={expanded} onClick={() => setExpandedCode(expanded ? null : code)}>
           {expanded ? "Thu gọn danh sách" : `Xem thêm ${data.services.length - 4} dịch vụ trong gói`}
         </button>}
-        <p className="catalog-service-note">Chi tiết dịch vụ và chỉ định sẽ được xác nhận tại trạm y tế.</p>
       </section>
       <aside className="catalog-benefits" aria-labelledby="benefits-title"><h2 id="benefits-title">Thông tin &amp; quyền lợi</h2>
         <dl><div><dt>Đối tượng áp dụng</dt><dd>{genderLabel(item.gender)} · {ageLabel(item.ageRange)}</dd></div>
           <div><dt>Nhóm đối tượng</dt><dd>{item.targetGroups.length ? item.targetGroups.join(" · ") : "Tất cả nhóm đối tượng"}</dd></div>
-          <div><dt>Chu kỳ khám</dt><dd>{cycleLabel(item.cycleMonths)}</dd></div>
-          <div><dt>Quyền khám sàng lọc</dt><dd className="catalog-match">Kiểm tra theo năm dương lịch</dd></div></dl>
-        <div className="catalog-benefit-note"><strong>BHYT chưa đối soát tự động</strong><p>Gateway S1 chưa được cấu hình trong project. Trạm y tế cần xác nhận quyền lợi và mức chi trả thực tế.</p></div>
+          <div><dt>Chu kỳ khám</dt><dd>{cycleLabel(item.cycleMonths)}</dd></div></dl>
       </aside>
     </div>
     <div className="catalog-detail-actions"><Link className="catalog-button" to={back}><ArrowLeft size={15} />Quay lại danh mục</Link>

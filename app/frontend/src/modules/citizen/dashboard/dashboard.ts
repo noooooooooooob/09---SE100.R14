@@ -19,6 +19,7 @@ export interface CitizenDashboard {
     calendarYear: number;
     annualLimit: number;
     completedThisYear: number;
+    reservedThisYear: number;
     remainingThisYear: number;
     insuranceStatus: InsuranceStatus;
   };
