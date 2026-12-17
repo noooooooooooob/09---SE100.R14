@@ -74,6 +74,10 @@ export interface DoctorExamDetail {
   followUps: (HealthExam["followUps"][number] & { time: string | null })[];
 }
 
+export interface DoctorRiskRuleStatus {
+  configuredMetrics: string[];
+}
+
 export interface DoctorPage<T> {
   content: T[];
   page: number;
@@ -101,6 +105,10 @@ export function doctorRequestError(error: unknown, fallback: string) {
 const measuredNumber = (value: string) => value.trim() === "" ? null : Number(value.trim().replace(",", "."));
 
 export const doctorApi = {
+  async riskRuleStatus(signal?: AbortSignal) {
+    const { data } = await axiosClient.get<DoctorRiskRuleStatus>(`${base}/risk-rules/status`, { signal });
+    return data;
+  },
   async today(signal?: AbortSignal): Promise<DoctorSchedule> {
     const { data } = await axiosClient.get<Omit<DoctorSchedule, "appointments"> & { appointments: AppointmentPayload[] }>(
       `${base}/appointments/today`, { signal },
@@ -148,6 +156,10 @@ export const doctorApi = {
   },
   async saveConclusion(code: string, draft: DoctorConclusionDraft) {
     const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/conclusion`, draft);
+    return data;
+  },
+  async saveConclusionDraft(code: string, draft: DoctorConclusionDraft) {
+    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/conclusion/draft`, draft);
     return data;
   },
   async savePrescription(code: string, draft: DoctorPrescriptionDraft) {

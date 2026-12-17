@@ -28,6 +28,7 @@ interface DoctorConclusionScreenProps {
   onDraftChange: (draft: DoctorConclusionDraft) => void;
   onBack: () => void;
   onSave: () => Promise<boolean>;
+  onSaveDraft: () => Promise<boolean>;
   onViewHealthRecord: () => void;
   onOpenPrescription: () => void;
   onOpenReferral: () => void;
@@ -53,6 +54,7 @@ export default function DoctorConclusionScreen({
   onDraftChange,
   onBack,
   onSave,
+  onSaveDraft,
   onViewHealthRecord,
   onOpenPrescription,
   onOpenReferral,
@@ -84,8 +86,8 @@ export default function DoctorConclusionScreen({
     return true;
   };
 
-  const saveDraft = () => {
-    setSaveMessage("Đã lưu nháp kết luận trong phiên làm việc này.");
+  const saveDraft = async () => {
+    if (await onSaveDraft()) setSaveMessage("Đã lưu nháp kết luận.");
   };
 
   const saveConclusion = async (event: FormEvent<HTMLFormElement>) => {
