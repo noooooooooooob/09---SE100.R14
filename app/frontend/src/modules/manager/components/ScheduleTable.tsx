@@ -14,27 +14,44 @@ export default function ScheduleTable({ overview, loading }: Props) {
     <table className="mg-table" aria-busy={loading}>
       <thead>
         <tr>
-          <th>Bác sĩ</th>
+          <th scope="col">Bác sĩ</th>
           {slots.map((s) => (
-            <th key={s.key}>{s.label}</th>
+            <th scope="col" key={s.key}>{s.label}</th>
           ))}
-          <th>Tổng trong ngày</th>
+          <th scope="col">Tổng lượt / định mức ngày</th>
         </tr>
       </thead>
       <tbody>
         {doctors.map((d) => (
           <tr key={d.doctorId}>
             <td>
-              <div className="mg-strong">{d.doctorName}</div>
-              {d.stationName && <div className="mg-label">{d.stationName}</div>}
+              <strong>{d.doctorName}</strong>
+              {d.stationName && new Set(d.shifts.map((shift) => shift.stationCode)).size === 1 &&
+                <div className="mg-label">{d.stationName}</div>}
             </td>
             {slots.map((s) => {
-              const shift = d.shifts.find((x) => x.slotKey === s.key);
-              return <td key={s.key}>{shift ? shift.booked : '—'}</td>;
+              const shifts = d.shifts.filter((x) => x.slotKey === s.key);
+              const showStation = d.shifts.some((shift) => shift.stationCode !== d.shifts[0]?.stationCode);
+              return (
+                <td key={s.key}>
+                  {shifts.length ? shifts.map((shift) => (
+                    <div className="schedule-slot-count" key={shift.shiftId}>
+                      <strong>{shift.booked}</strong>{showStation && <span> · {shift.stationCode}</span>}
+                    </div>
+                  )) : <span aria-label="Không có ca">—</span>}
+                </td>
+              );
             })}
             <td>
-              {d.total}/{d.limit}
-              {d.full && <span className="mg-full">Đầy</span>}
+              <div className="schedule-capacity-cell">
+                <strong>{d.total} / {d.limit}</strong>
+                <progress aria-label={`Công suất của ${d.doctorName}`} value={Math.min(d.total, d.limit)} max={d.limit} />
+                {d.full ? (
+                  <span className="manager-status warning">Đạt định mức</span>
+                ) : (
+                  <span className="mg-label">Còn {d.limit - d.total} lượt trong ngày</span>
+                )}
+              </div>
             </td>
           </tr>
         ))}

@@ -55,13 +55,17 @@ export default function StatisticsReportsPage() {
 
   useEffect(() => { void managerApi.riskFilters().then((result) => setRegions(result.regions)).catch(() => setRegions([])); }, []);
 
-  const runReport = async (event?: FormEvent<HTMLFormElement>) => {
-    event?.preventDefault();
-    if (from > to) { setError("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc."); return; }
+  const runReport = async (saveHistory: boolean) => {
+    if (loading) return;
+    if (!from || !to || from > to || to > today) {
+      setError("Chọn khoảng ngày hợp lệ và không vượt quá ngày hôm nay.");
+      return;
+    }
     setLoading(true); setError(""); setNotice("");
     try {
       const result = await managerApi.report({ type, from, to, region });
       setReport(result);
+      if (!saveHistory) return;
       try {
         await managerApi.saveReportHistory(type, `${from} đến ${to}`);
         setNotice("Đã tổng hợp dữ liệu và lưu kỳ báo cáo vào lịch sử.");
@@ -73,6 +77,17 @@ export default function StatisticsReportsPage() {
     } finally { setLoading(false); }
   };
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void runReport(true);
+  };
+
+  const clearReport = () => {
+    setReport(null);
+    setError("");
+    setNotice("");
+  };
+
   const maxValue = Math.max(1, ...(report?.rows.map((row) => valueFor(row, type)) ?? []));
   const totalValue = report?.rows.reduce((sum, row) => sum + valueFor(row, type), 0) ?? 0;
   const currentType = REPORTS.find((item) => item.id === type)!;
@@ -81,18 +96,18 @@ export default function StatisticsReportsPage() {
     <div className="manager-page-heading">
       <div><h1>Báo cáo thống kê</h1>
         <p>Chọn chỉ tiêu, khoảng thời gian và khu vực để tổng hợp trực tiếp từ dữ liệu hệ thống.</p></div>
-      <button className="manager-button secondary" type="button" onClick={() => void runReport()} disabled={loading || !report}><RefreshCw size={16} /> Cập nhật báo cáo</button>
+      <button className="manager-button secondary" type="button" onClick={() => void runReport(false)} disabled={loading || !report}><RefreshCw size={16} /> Cập nhật báo cáo</button>
     </div>
 
     {error && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error}</div>}
     {notice && <div className="manager-alert success" role="status"><BarChart3 size={18} />{notice}</div>}
-    <form className="manager-report-filters" onSubmit={(event) => void runReport(event)}>
-      <label className="manager-field report-type-field">Loại báo cáo<select value={type} onChange={(event) => { setType(event.target.value as ReportType); setReport(null); }}>
+    <form className="manager-report-filters" onSubmit={submit}>
+      <label className="manager-field report-type-field">Loại báo cáo<select value={type} disabled={loading} onChange={(event) => { setType(event.target.value as ReportType); clearReport(); }}>
         {REPORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select><small>{currentType.description}</small></label>
-      <label className="manager-field">Từ ngày<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label className="manager-field">Đến ngày<input type="date" value={to} min={from} max={today} onChange={(event) => setTo(event.target.value)} /></label>
-      <label className="manager-field">Khu vực<select value={region} onChange={(event) => setRegion(event.target.value)}><option value="">Tất cả khu vực</option>{regions.map((value) => <option key={value}>{value}</option>)}</select></label>
+      <label className="manager-field">Từ ngày<input type="date" value={from} max={to || today} required disabled={loading} onChange={(event) => { setFrom(event.target.value); clearReport(); }} /></label>
+      <label className="manager-field">Đến ngày<input type="date" value={to} min={from} max={today} required disabled={loading} onChange={(event) => { setTo(event.target.value); clearReport(); }} /></label>
+      <label className="manager-field">Khu vực<select value={region} disabled={loading} onChange={(event) => { setRegion(event.target.value); clearReport(); }}><option value="">Tất cả khu vực</option>{regions.map((value) => <option key={value}>{value}</option>)}</select></label>
       <button className="manager-button primary report-submit" type="submit" disabled={loading}><BarChart3 size={16} />{loading ? "Đang tổng hợp…" : "Lập báo cáo"}</button>
     </form>
 

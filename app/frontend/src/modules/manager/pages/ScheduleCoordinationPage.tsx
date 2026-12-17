@@ -5,11 +5,14 @@ import ScheduleTable from '../components/ScheduleTable';
 import { useScheduleCoordination } from '../hooks/useScheduleCoordination';
 import { adjustDailyLimit, transferAppointments } from '../services/scheduleCoordinationService';
 
-/** Ngày hôm nay theo giờ máy, dạng yyyy-MM-dd (không dùng toISOString vì bị lệch múi giờ). */
 function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parts = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts();
+  return ['year', 'month', 'day'].map((part) => parts.find(({ type }) => type === part)?.value).join('-');
 }
 
 /** UC20 – Điều phối lịch khám. */
@@ -22,6 +25,7 @@ export default function ScheduleCoordinationPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const summary = list.data?.summary;
+  const isPast = date < todayIso();
 
   async function run(action: () => Promise<ScheduleOverview>, message: string) {
     setBusy(true);
@@ -39,27 +43,33 @@ export default function ScheduleCoordinationPage() {
   }
 
   return (
-    <div className="mg-page mg-page-wide">
-      <h1 className="mg-title">Điều phối lịch khám</h1>
-      <p className="mg-subtitle">
-        Theo dõi tải theo bác sĩ. Mỗi bác sĩ tối đa {list.data?.maxPerDoctor ?? 50} lượt/ngày.
-      </p>
+    <section className="manager-page mg-page">
+      <header className="manager-page-heading">
+        <div>
+          <h1>Điều phối lịch khám</h1>
+          <p>Theo dõi công suất theo bác sĩ, ca khám và trạm y tế trong ngày.</p>
+        </div>
+      </header>
 
-      <div className="mg-toolbar">
-        <input
-          type="date"
-          className="mg-date"
-          aria-label="Ngày khám"
-          value={date}
-          onChange={(ev) => {
-            setNotice(null);
-            if (ev.target.value) setDate(ev.target.value);
-          }}
-        />
+      <div className="manager-toolbar-card schedule-toolbar">
+        <label className="manager-field">
+          Ngày khám
+          <input
+            type="date"
+            value={date}
+            disabled={busy}
+            onChange={(ev) => {
+              if (!ev.target.value || ev.target.value === date) return;
+              setNotice(null);
+              list.reload();
+              setDate(ev.target.value);
+            }}
+          />
+        </label>
         <button
           type="button"
-          className="mg-btn mg-btn-dark"
-          disabled={!list.data || list.data.doctors.length === 0}
+          className="manager-button primary"
+          disabled={isPast || list.loading || !list.data?.doctors.length}
           onClick={() => {
             setNotice(null);
             setDialogError(null);
@@ -70,23 +80,13 @@ export default function ScheduleCoordinationPage() {
         </button>
       </div>
 
-      <div className="mg-stats">
-        <div className="mg-stat">
-          <div className="mg-stat-num">{summary?.doctorsOnDuty ?? '–'}</div>
-          <div className="mg-stat-label">Bác sĩ đang trực</div>
-        </div>
-        <div className="mg-stat">
-          <div className="mg-stat-num">{summary?.booked ?? '–'}</div>
-          <div className="mg-stat-label">Lượt đã đăng ký</div>
-        </div>
-        <div className="mg-stat">
-          <div className="mg-stat-num">{summary?.available ?? '–'}</div>
-          <div className="mg-stat-label">Lượt còn trống</div>
-        </div>
-        <div className="mg-stat">
-          <div className="mg-stat-num">{summary?.fullDoctors ?? '–'}</div>
-          <div className="mg-stat-label">Bác sĩ đã đầy</div>
-        </div>
+      {isPast && <p className="manager-callout warning">Lịch của ngày đã qua chỉ được xem.</p>}
+
+      <div className="manager-stat-grid schedule-stats">
+        <div className="manager-stat-card"><span>Bác sĩ có ca</span><strong>{summary?.doctorsOnDuty ?? '–'}</strong></div>
+        <div className="manager-stat-card"><span>Lượt đã đăng ký</span><strong>{summary?.booked ?? '–'}</strong></div>
+        <div className="manager-stat-card"><span>Lượt còn theo định mức ngày</span><strong>{summary?.available ?? '–'}</strong></div>
+        <div className="manager-stat-card"><span>Bác sĩ đạt định mức</span><strong>{summary?.fullDoctors ?? '–'}</strong></div>
       </div>
 
       {notice && (
@@ -103,8 +103,20 @@ export default function ScheduleCoordinationPage() {
         </div>
       )}
 
-      <section className="mg-card mg-list">
-        <ScheduleTable overview={list.data} loading={list.loading} />
+      <section className="manager-card schedule-table-card">
+        <div className="manager-card-heading">
+          <div>
+            <h2>Ca khám theo bác sĩ</h2>
+            <p>Số lượt đã đăng ký theo ca. Định mức tối đa {list.data?.maxPerDoctor ?? 50} lượt mỗi bác sĩ trong ngày.</p>
+          </div>
+        </div>
+        {list.error ? (
+          <p>Không thể hiển thị dữ liệu ca khám.</p>
+        ) : (
+          <div className="manager-table-wrap">
+            <ScheduleTable overview={list.data} loading={list.loading} />
+          </div>
+        )}
       </section>
 
       {dialogOpen && list.data && (
@@ -117,6 +129,6 @@ export default function ScheduleCoordinationPage() {
           onAdjust={(payload) => run(() => adjustDailyLimit(payload), 'Đã cập nhật định mức khám.')}
         />
       )}
-    </div>
+    </section>
   );
 }

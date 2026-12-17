@@ -4,10 +4,16 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import "./PortalLayout.css";
 
-type ProfileAction = { to: string } | { onClick: () => void; active: boolean };
+type ProfileAction = { to: string; label?: string } | { onClick: () => void; active: boolean };
+
+const PORTAL_AREAS = {
+  citizen: { role: "Người dân", initials: "ND", shell: "citizen-shell" },
+  doctor: { role: "Bác sĩ", initials: "BS", shell: "doctor-app-shell" },
+  manager: { role: "Quản lý", initials: "QL", shell: "manager-app-shell" },
+};
 
 interface PortalLayoutProps {
-  area: "citizen" | "doctor";
+  area: keyof typeof PORTAL_AREAS;
   home: string;
   onHomeClick?: () => void;
   profile: ProfileAction;
@@ -20,9 +26,9 @@ export default function PortalLayout({
   area, home, onHomeClick, profile, navigation, sidebarExtras, children,
 }: PortalLayoutProps) {
   const { user, logout } = useAuth();
-  const role = area === "citizen" ? "Người dân" : "Bác sĩ";
+  const { role, initials: fallbackInitials, shell } = PORTAL_AREAS[area];
   const initials = user?.fullName?.trim().split(/\s+/).filter(Boolean).slice(-2).map((word) => word[0]).join("").toLocaleUpperCase("vi-VN")
-    || (area === "citizen" ? "ND" : "BS");
+    || fallbackInitials;
   const mainId = `${area}-main`;
   const profileContent = (
     <>
@@ -32,7 +38,7 @@ export default function PortalLayout({
   );
 
   return (
-    <div className={`portal-shell ${area === "citizen" ? "citizen-shell" : "doctor-app-shell"}`}>
+    <div className={`portal-shell ${shell}`}>
       <a className="portal-skip" href={`#${mainId}`}>Đến nội dung chính</a>
       <header className="portal-header">
         <Link to={home} onClick={onHomeClick} className="portal-brand">
@@ -40,7 +46,7 @@ export default function PortalLayout({
         </Link>
         <div className="portal-account">
           {"to" in profile ? (
-            <Link to={profile.to} className="portal-account-profile" aria-label="Mở hồ sơ cá nhân">{profileContent}</Link>
+            <Link to={profile.to} className="portal-account-profile" aria-label={profile.label ?? "Mở hồ sơ cá nhân"}>{profileContent}</Link>
           ) : (
             <button type="button" className="portal-account-profile" onClick={profile.onClick}
               aria-label="Mở tài khoản cá nhân" aria-current={profile.active ? "page" : undefined}>
