@@ -119,7 +119,7 @@ const ROOT = "/api/v1/manager";
 
 export const managerApi = {
   reviewBatches: () => request<ReviewBatch[]>(axiosClient.get(`${ROOT}/review/batches`), "Không tải được đợt giám định"),
-  reviewRecords: (batch: string) => request<ReviewRecord[]>(axiosClient.get(`${ROOT}/review/batches/${encodeURIComponent(batch)}/records`), "Không tải được hồ sơ giám định"),
+  reviewRecords: (batch: string, signal?: AbortSignal) => request<ReviewRecord[]>(axiosClient.get(`${ROOT}/review/batches/${encodeURIComponent(batch)}/records`, { signal }), "Không tải được hồ sơ giám định"),
   loadCompletedRecords: (batch: string) => request<{ added: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/load-records`), "Không nạp được hồ sơ khám"),
   approveUnflagged: (batch: string) => request<{ updated: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/approve-unflagged`), "Không cập nhật được hồ sơ"),
   updateReview: (id: string, result: "HOP_LE" | "XUAT_TOAN", reason: string) => request<{ message: string }>(axiosClient.put(`${ROOT}/review/results/${id}`, { result, reason }), "Không lưu được kết quả giám định"),

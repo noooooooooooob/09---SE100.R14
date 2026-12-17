@@ -263,13 +263,15 @@ public class ManagerWorkService {
                 FROM public."DOTGIAMDINH" d
                 JOIN public."QUYETTOAN" q ON q."maDot" = d."maDot"
                 WHERE d."maDot" = :maDot
+                FOR UPDATE OF q
                 """).setParameter("maDot", maDot).getResultList());
         if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy quyết toán");
         if (!REVIEWED_BATCH.equals(String.valueOf(row[0]))) {
-            throw badRequest("Chỉ phê duyệt quyết toán sau khi đợt giám định hoàn tất");
+            throw badRequest("Chỉ ra quyết định sau khi đợt giám định hoàn tất");
         }
-        if (approve && String.valueOf(row[1]).startsWith("DA_DUYET")) {
-            throw badRequest("Quyết toán này đã được phê duyệt");
+        String status = String.valueOf(row[1]);
+        if (status.startsWith("DA_DUYET") || REJECTED_SETTLEMENT.equals(status) || "DA_GUI".equals(status)) {
+            throw badRequest("Quyết toán này đã có quyết định");
         }
         String cleanReason = reason == null ? "" : reason.trim();
         if (!approve && cleanReason.isBlank()) throw badRequest("Cần ghi lý do từ chối");

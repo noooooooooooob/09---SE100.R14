@@ -14,6 +14,13 @@ function label(status: string) {
   return "Chờ phê duyệt";
 }
 
+function canDecideSettlement(item: Settlement) {
+  return item.trangThaiGiamDinh === "DA_GIAM_DINH"
+    && !item.trangThai.startsWith("DA_DUYET")
+    && item.trangThai !== "TU_CHOI"
+    && item.trangThai !== "DA_GUI";
+}
+
 export default function SettlementApprovalPage() {
   const [items, setItems] = useState<Settlement[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -23,7 +30,8 @@ export default function SettlementApprovalPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const selected = items.find((item) => item.maDot === selectedId) ?? items[0];
-  const pending = useMemo(() => items.filter((item) => !item.trangThai.startsWith("DA_DUYET") && item.trangThai !== "TU_CHOI").length, [items]);
+  const pending = useMemo(() => items.filter(canDecideSettlement).length, [items]);
+  const canDecide = selected && canDecideSettlement(selected);
 
   const refresh = async () => {
     setLoading(true);
@@ -42,7 +50,7 @@ export default function SettlementApprovalPage() {
   useEffect(() => { void refresh(); }, []);
 
   const decide = async (approve: boolean) => {
-    if (!selected) return;
+    if (!selected || !canDecide || busy || loading) return;
     if (!approve && !reason.trim()) { setError("Nhập lý do từ chối trước khi lưu."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
@@ -56,8 +64,6 @@ export default function SettlementApprovalPage() {
       setError(err instanceof Error ? err.message : "Không lưu được quyết định");
     } finally { setBusy(false); }
   };
-
-  const canDecide = selected?.trangThaiGiamDinh === "DA_GIAM_DINH" && !selected.trangThai.startsWith("DA_DUYET") && selected.trangThai !== "TU_CHOI";
 
   return <section className="manager-page">
     <div className="manager-page-heading">
@@ -77,7 +83,7 @@ export default function SettlementApprovalPage() {
     {items.length === 0 && !loading ? <div className="manager-empty"><FileText size={28} /><h2>Chưa có quyết toán</h2><p>Quyết toán được tạo theo đợt sau khi có dữ liệu kinh phí.</p></div> : <div className="manager-settlement-grid">
       <section className="manager-card manager-record-list">
         <div className="manager-card-heading"><div><h2>Các đợt quyết toán</h2><p>{items.length} đợt</p></div></div>
-        <div className="manager-record-buttons">{items.map((item) => <button key={item.maDot} type="button" onClick={() => { setSelectedId(item.maDot); setReason(""); }} className={`manager-record-option${selected?.maDot === item.maDot ? " selected" : ""}`}>
+        <div className="manager-record-buttons">{items.map((item) => <button key={item.maDot} type="button" disabled={busy} onClick={() => { setSelectedId(item.maDot); setReason(""); setError(""); }} className={`manager-record-option${selected?.maDot === item.maDot ? " selected" : ""}`}>
           <span className="manager-record-option-top"><strong>{item.kyGiamDinh}</strong><span className={`manager-status ${item.trangThai.startsWith("DA_DUYET") ? "positive" : item.trangThai === "TU_CHOI" ? "negative" : "warning"}`}>{label(item.trangThai)}</span></span>
           <span>{item.maQuyetToan} · {item.tongHoSo} hồ sơ</span>
           <strong>{money(item.tongKinhPhi)}</strong>
@@ -110,7 +116,7 @@ export default function SettlementApprovalPage() {
             <button className="manager-button danger" type="button" disabled={busy} onClick={() => void decide(false)}><X size={16} /> Từ chối</button>
           </div>
         </div>}
-        {!canDecide && !selected.trangThai.startsWith("DA_DUYET") && selected.trangThai !== "TU_CHOI" && <div className="manager-callout warning"><AlertTriangle size={18} /><span>Đợt giám định chưa hoàn tất; quyết toán đang ở chế độ chỉ xem.</span></div>}
+        {selected.trangThaiGiamDinh !== "DA_GIAM_DINH" && <div className="manager-callout warning"><AlertTriangle size={18} /><span>Đợt giám định chưa hoàn tất. Quyết toán đang ở chế độ chỉ xem.</span></div>}
       </section>}
     </div>}
   </section>;

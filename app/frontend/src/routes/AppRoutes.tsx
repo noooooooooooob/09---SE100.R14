@@ -34,7 +34,7 @@ import ScheduleCoordinationPage from "../modules/manager/pages/ScheduleCoordinat
 const DEFAULT_ROUTES: Record<Role, string> = {
   NGUOI_DAN: "/citizen/dashboard",
   BAC_SI: "/doctor/reception",
-  QUAN_LY: "/manager/doctor-accounts",
+  QUAN_LY: "/manager/dashboard",
 };
 
 function HomeRedirect() {

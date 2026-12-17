@@ -14,8 +14,12 @@ export default function ExamQuotasPage() {
 
   return (
     <div className="mg-page mg-page-wide">
-      <h1 className="mg-title">Thiết lập chỉ tiêu khám</h1>
-      <p className="mg-subtitle">Phân bổ hạn ngạch khám miễn phí cho từng Trạm y tế.</p>
+      <header className="manager-page-heading">
+        <div>
+          <h1>Thiết lập chỉ tiêu khám</h1>
+          <p>Phân bổ hạn ngạch khám miễn phí cho từng trạm y tế.</p>
+        </div>
+      </header>
 
       {notice && (
         <div className="mg-alert mg-alert-ok" role="status">

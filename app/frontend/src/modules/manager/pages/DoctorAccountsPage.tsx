@@ -48,8 +48,12 @@ export default function DoctorAccountsPage() {
 
   return (
     <div className="mg-page">
-      <h1 className="mg-title">Quản lí tài khoản bác sĩ</h1>
-      <p className="mg-subtitle">Tạo, khóa hoặc mở khóa tài khoản cán bộ y tế.</p>
+      <header className="manager-page-heading">
+        <div>
+          <h1>Quản lý tài khoản bác sĩ</h1>
+          <p>Tạo, khóa hoặc mở khóa tài khoản cán bộ y tế.</p>
+        </div>
+      </header>
 
       <input
         type="search"

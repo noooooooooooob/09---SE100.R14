@@ -51,8 +51,12 @@ export default function ScreeningPackagesPage() {
 
   return (
     <div className="mg-page">
-      <h1 className="mg-title">Quản lý gói khám sàng lọc</h1>
-      <p className="mg-subtitle">Thêm, sửa hoặc ngừng áp dụng gói khám.</p>
+      <header className="manager-page-heading">
+        <div>
+          <h1>Quản lý gói khám sàng lọc</h1>
+          <p>Thêm, sửa hoặc ngừng áp dụng gói khám.</p>
+        </div>
+      </header>
 
       <div className="mg-toolbar">
         <input
