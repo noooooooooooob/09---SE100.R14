@@ -19,6 +19,15 @@ export interface Catalog {
   profile: CitizenProfile;
   packages: PackageSummary[];
 }
+export const TARGET_GROUPS = [
+  "Người có công với cách mạng",
+  "Hộ nghèo/cận nghèo",
+  "Trẻ em dưới 6 tuổi",
+  "Người cao tuổi (từ 60 tuổi trở lên)",
+  "Người khuyết tật",
+  "Đối tượng bảo trợ xã hội",
+  "Người dân thông thường",
+] as const;
 export interface PackageDetail {
   packageInfo: PackageSummary;
   profile: CitizenProfile;
@@ -44,10 +53,11 @@ export function searchText(value: string) {
 }
 export function filterPackages(packages: PackageSummary[], filters: URLSearchParams) {
   const query = searchText(filters.get("q") ?? "");
+  const selectedGroup = searchText(filters.get("group") ?? "");
   return packages.filter(item =>
     (!query || searchText([item.name, item.code, ...item.servicePreview].join(" ")).includes(query)) &&
     (!filters.get("age") || !item.ageRange || ageLabel(item.ageRange) === filters.get("age")) &&
     (!filters.get("gender") || item.gender === "ALL" || item.gender === filters.get("gender") ||
       (item.gender === "NAM_NU" && ["NAM", "NU"].includes(filters.get("gender")!))) &&
-    (!filters.get("group") || item.targetGroups.length === 0 || item.targetGroups.includes(filters.get("group")!)));
+    (!selectedGroup || item.targetGroups.length === 0 || item.targetGroups.some(group => searchText(group) === selectedGroup)));
 }

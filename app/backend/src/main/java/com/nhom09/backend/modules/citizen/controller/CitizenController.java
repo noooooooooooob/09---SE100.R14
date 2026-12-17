@@ -72,9 +72,10 @@ public class CitizenController {
     public AppointmentOptionsResponse getAppointmentOptions(
             @AuthenticationPrincipal AccountPrincipal principal,
             @RequestParam String packageCode,
-            @RequestParam(required = false) LocalDate fromDate
+            @RequestParam(required = false) LocalDate fromDate,
+            @RequestParam(required = false) String excludeBookingCode
     ) {
-        return appointmentService.getOptions(principal.getNguoiDungId(), packageCode, fromDate);
+        return appointmentService.getOptions(principal.getNguoiDungId(), packageCode, fromDate, excludeBookingCode);
     }
 
     @PostMapping("/appointments")

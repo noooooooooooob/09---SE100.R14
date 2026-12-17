@@ -14,4 +14,5 @@ export interface Appointment {
   address: string; // diaChi
   status: AppointmentStatus;
   hoursRemaining: number; // Số giờ còn lại đến giờ hẹn (>= 24 mới được đổi/hủy)
+  laKhamMienPhi: boolean;
 }

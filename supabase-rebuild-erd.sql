@@ -158,7 +158,7 @@ CREATE TABLE public."PHIEUDANGKY" (
     "idNguoiDan" UUID NOT NULL REFERENCES public."NGUOIDAN" ("idNguoiDung"),
     "maGoi" VARCHAR(64) NOT NULL REFERENCES public."GOIKHAM" ("maGoi"),
     "idCaKham" UUID NOT NULL REFERENCES public."CAKHAM" ("idCaKham"),
-    "maChiTieu" UUID NOT NULL REFERENCES public."CHITIEUKHAM" ("maChiTieu")
+    "maChiTieu" UUID REFERENCES public."CHITIEUKHAM" ("maChiTieu")
 );
 
 CREATE TABLE public."PHIEUKHAM" (
