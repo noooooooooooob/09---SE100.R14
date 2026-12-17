@@ -3,9 +3,10 @@ import type { FormEvent } from 'react';
 import type { PackageGender, SaveScreeningPackagePayload, ScreeningPackage } from '../../../types/screeningPackage';
 import { createScreeningPackage, updateScreeningPackage } from '../services/screeningPackageService';
 
-/** Giống backend: "18-59", ">= 60", "< 18", "35" hoặc để trống / "Tất cả". */
-const AGE_PATTERN = /^(?:\d{1,3}\s*[-–—]\s*\d{1,3}|(?:>=|<=|>|<|≥|≤)\s*\d{1,3}|\d{1,3})$/;
+/** Giống backend: "18-59", "18+", ">= 60", "< 18", "35" hoặc để trống / "Tất cả". */
+const AGE_PATTERN = /^(?:\d{1,3}\s*[-–—]\s*\d{1,3}|(?:>=|<=|>|<|≥|≤)\s*\d{1,3}|\d{1,3}(?:\s*\+)?)$/;
 const AGE_RANGE = /^(\d{1,3})\s*[-–—]\s*(\d{1,3})$/;
+const MAX_TARGET_GROUPS_LENGTH = 500;
 
 interface Props {
   /** null = tạo gói mới, có giá trị = sửa gói đó. */
@@ -20,6 +21,7 @@ interface FormState {
   name: string;
   ageRange: string;
   gender: PackageGender;
+  targetGroups: string;
   cycleMonths: string;
   coverageLimit: string;
 }
@@ -30,6 +32,7 @@ function initialState(pkg: ScreeningPackage | null): FormState {
     name: pkg?.name ?? '',
     ageRange: pkg?.ageRange ?? '',
     gender: pkg?.gender ?? 'ALL',
+    targetGroups: pkg?.targetGroups?.join(';') ?? '',
     cycleMonths: pkg?.cycleMonths != null ? String(pkg.cycleMonths) : '',
     coverageLimit: pkg?.coverageLimit != null ? String(Math.round(pkg.coverageLimit)) : '',
   };
@@ -47,8 +50,12 @@ function validate(f: FormState): Errors {
   const age = f.ageRange.trim();
   if (age && !['tất cả', 'tat ca'].includes(age.toLowerCase())) {
     const range = AGE_RANGE.exec(age);
-    if (!AGE_PATTERN.test(age)) e.ageRange = 'Độ tuổi không hợp lệ. VD: 18-59, >= 60, < 18 hoặc để trống';
+    if (!AGE_PATTERN.test(age)) e.ageRange = 'Độ tuổi không hợp lệ. VD: 18-59, 18+, >= 60 hoặc để trống';
     else if (range && Number(range[1]) > Number(range[2])) e.ageRange = 'Số đầu phải nhỏ hơn hoặc bằng số sau';
+  }
+
+  if (f.targetGroups.trim().length > MAX_TARGET_GROUPS_LENGTH) {
+    e.targetGroups = 'Nhóm đối tượng tối đa 500 ký tự';
   }
 
   const cycle = f.cycleMonths.trim();
@@ -83,6 +90,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
       name: form.name.trim(),
       ageRange: form.ageRange.trim(),
       gender: form.gender,
+      targetGroups: form.targetGroups.trim(),
       cycleMonths: Number(form.cycleMonths.trim()),
       coverageLimit: Number(digitsOnly(form.coverageLimit)),
     };
@@ -122,7 +130,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
           <div className="mg-field">
             <input
               type="text"
-              placeholder="Độ tuổi áp dụng... (VD: 18-59, >= 60; để trống = tất cả)"
+              placeholder="Độ tuổi áp dụng (VD: 18-59, 18+; để trống = tất cả)"
               aria-label="Độ tuổi áp dụng"
               value={form.ageRange}
               onChange={set('ageRange')}
@@ -169,6 +177,24 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
               <option value="NAM">Nam</option>
               <option value="NU">Nữ</option>
             </select>
+          </div>
+
+          <div className="mg-field">
+            <label className="mg-label" htmlFor="mg-pkg-groups">Nhóm đối tượng</label>
+            <input
+              id="mg-pkg-groups"
+              type="text"
+              placeholder="VD: Người cao tuổi; Người trưởng thành"
+              value={form.targetGroups}
+              onChange={set('targetGroups')}
+              aria-describedby={errors.targetGroups ? 'mg-pkg-groups-error' : 'mg-pkg-groups-help'}
+              aria-invalid={errors.targetGroups ? true : undefined}
+              autoComplete="off"
+            />
+            <small className="mg-label" id="mg-pkg-groups-help">
+              Ngăn cách các nhóm bằng dấu chấm phẩy. Để trống để áp dụng cho mọi nhóm.
+            </small>
+            {errors.targetGroups && <span id="mg-pkg-groups-error" className="mg-error">{errors.targetGroups}</span>}
           </div>
         </div>
 

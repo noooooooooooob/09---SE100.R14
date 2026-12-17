@@ -1420,6 +1420,7 @@
 
 .mg-table :is(th, td) { padding: 11px 10px; }
 .mg-table td { border-color: var(--mgr-line); }
+.mg-package-groups { min-width: 125px; max-width: 230px; overflow-wrap: anywhere; }
 .mg-row-selected { background: var(--portal-primary-soft); }
 .mg-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .mg-tab-active { color: var(--mgr-blue); border-bottom-color: var(--mgr-blue); }

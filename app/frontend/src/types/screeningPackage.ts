@@ -6,6 +6,7 @@ export interface ScreeningPackage {
   name: string;
   ageRange: string | null;
   gender: PackageGender;
+  targetGroups: string[];
   cycleMonths: number | null;
   coverageLimit: number | null;
   active: boolean;
@@ -16,6 +17,7 @@ export interface SaveScreeningPackagePayload {
   name: string;
   ageRange: string;
   gender: PackageGender;
+  targetGroups: string;
   cycleMonths: number;
   coverageLimit: number;
 }

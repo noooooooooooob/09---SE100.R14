@@ -26,6 +26,10 @@ public record SaveScreeningPackageRequest(
         @Pattern(regexp = "ALL|NAM|NU", message = "Giới tính không hợp lệ")
         String gender,
 
+        /** Dấu chấm phẩy ngăn cách các nhóm. Chuỗi rỗng áp dụng cho mọi nhóm. */
+        @Size(max = 500, message = "Nhóm đối tượng tối đa 500 ký tự")
+        String targetGroups,
+
         @NotNull(message = "Chu kỳ khám không được để trống")
         @Min(value = 1, message = "Chu kỳ khám tối thiểu 1 tháng")
         @Max(value = 600, message = "Chu kỳ khám tối đa 600 tháng")

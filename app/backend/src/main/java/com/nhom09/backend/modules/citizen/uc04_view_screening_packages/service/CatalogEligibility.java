@@ -1,27 +1,22 @@
 package com.nhom09.backend.modules.citizen.uc04_view_screening_packages.service;
 
 import com.nhom09.backend.common.model.entity.GoiKham;
+import com.nhom09.backend.common.model.ScreeningTargetGroups;
 import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.dto.response.CatalogResponse;
-import java.text.Normalizer;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** Unknown restrictions fail closed. Empty restrictions mean all citizens. */
 final class CatalogEligibility {
     private CatalogEligibility() {}
     static String normalize(String value) {
-        return value == null ? "" : Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").replace('đ', 'd').replace('Đ', 'D')
-                .toUpperCase(Locale.ROOT).replace('_', ' ').replaceAll("\\s+", " ").trim();
+        return ScreeningTargetGroups.normalize(value);
     }
     static boolean unrestricted(String value) {
         return List.of("", "TAT CA", "MOI DOI TUONG", "MOI LUA TUOI", "ALL").contains(normalize(value));
     }
     static List<String> groups(String value) {
-        return unrestricted(value) ? List.of() : Arrays.stream(value.split("[;,|]"))
-                .map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
+        return ScreeningTargetGroups.parse(value);
     }
     static String gender(String value) {
         String normalized = normalize(value);

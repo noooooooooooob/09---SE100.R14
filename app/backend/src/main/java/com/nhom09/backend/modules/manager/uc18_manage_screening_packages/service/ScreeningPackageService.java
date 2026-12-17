@@ -1,5 +1,6 @@
 package com.nhom09.backend.modules.manager.uc18_manage_screening_packages.service;
 
+import com.nhom09.backend.common.model.ScreeningTargetGroups;
 import com.nhom09.backend.common.model.entity.GoiKham;
 import com.nhom09.backend.modules.manager.uc18_manage_screening_packages.dto.SaveScreeningPackageRequest;
 import com.nhom09.backend.modules.manager.uc18_manage_screening_packages.dto.ScreeningPackageResponse;
@@ -33,6 +34,7 @@ public class ScreeningPackageService {
     private static final Pattern AGE_RANGE = Pattern.compile("^(\\d{1,3})\\s*[-\u2013\u2014]\\s*(\\d{1,3})$");
     private static final Pattern AGE_COMPARE = Pattern.compile("^(>=|<=|>|<|\u2265|\u2264)\\s*(\\d{1,3})$");
     private static final Pattern AGE_EXACT = Pattern.compile("^\\d{1,3}$");
+    private static final Pattern AGE_PLUS = Pattern.compile("^(\\d{1,3})\\s*\\+$");
 
     private final ScreeningPackageRepository repository;
 
@@ -92,11 +94,14 @@ public class ScreeningPackageService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy gói khám"));
     }
 
-    /** Không đụng tới nhomDoiTuongApDung và trangThai: màn này không chỉnh hai trường đó. */
     private static void apply(GoiKham goi, SaveScreeningPackageRequest r, String name) {
         goi.setTenGoi(name);
         goi.setDoTuoiApDung(canonicalAge(r.ageRange()));
         goi.setGioiTinhApDung(genderLabel(r.gender()));
+        if (r.targetGroups() != null) {
+            var groups = ScreeningTargetGroups.parse(r.targetGroups());
+            goi.setNhomDoiTuongApDung(groups.isEmpty() ? null : String.join(";", groups));
+        }
         goi.setChuKy(r.cycleMonths());
         goi.setDinhMucChiTra(r.coverageLimit());
     }
@@ -140,6 +145,10 @@ public class ScreeningPackageService {
         if (AGE_EXACT.matcher(v).matches()) {
             return String.valueOf(Integer.parseInt(v));
         }
+        m = AGE_PLUS.matcher(v);
+        if (m.matches()) {
+            return Integer.parseInt(m.group(1)) + "+";
+        }
         throw new IllegalArgumentException(
                 "Độ tuổi áp dụng không hợp lệ. Ví dụ: 18-59, >= 60, < 18 hoặc để trống (tất cả)");
     }
@@ -151,6 +160,7 @@ public class ScreeningPackageService {
                 g.getTenGoi(),
                 isUnrestricted(age) ? null : age.trim(),
                 genderCode(g.getGioiTinhApDung()),
+                ScreeningTargetGroups.parse(g.getNhomDoiTuongApDung()),
                 g.getChuKy(),
                 g.getDinhMucChiTra(),
                 ACTIVE_NORMALIZED.equals(normalize(g.getTrangThai()))
