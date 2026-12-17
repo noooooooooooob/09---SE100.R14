@@ -11,8 +11,9 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
+import { doctorApi } from "../services/doctorApi";
 import type { DoctorAppointment, DoctorVitalsDraft } from "../types/doctor";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
@@ -46,6 +47,22 @@ const MEASUREMENTS: Array<{
   { key: "temperatureC", label: "Nhiệt độ", unit: "°C", placeholder: "Ví dụ: 36.5", icon: Activity, step: "0.1" },
 ];
 
+const RISK_METRIC_LABELS: Record<string, string> = {
+  BMI: "BMI",
+  SYSTOLIC: "huyết áp tâm thu",
+  DIASTOLIC: "huyết áp tâm trương",
+  WAIST_CM: "vòng bụng",
+  FASTING_GLUCOSE: "đường huyết lúc đói",
+};
+
+function labAssessment(itemId: string, value: string, metrics: string[] | null, failed: boolean) {
+  if (!value.trim()) return "Chưa nhập";
+  if (failed) return "Không tải được ngưỡng";
+  if (metrics === null) return "Đang tải ngưỡng";
+  if (itemId === "fasting-glucose" && metrics.includes("FASTING_GLUCOSE")) return "Rà soát khi lưu";
+  return "Bác sĩ tự đánh giá";
+}
+
 export default function DoctorVitalsScreen({
   appointment,
   draft,
@@ -57,7 +74,26 @@ export default function DoctorVitalsScreen({
 }: DoctorVitalsScreenProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveMessage, setSaveMessage] = useState("");
+  const [configuredMetrics, setConfiguredMetrics] = useState<string[] | null>(null);
+  const [ruleStatusFailed, setRuleStatusFailed] = useState(false);
   const bmi = calculateBmi(draft);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    doctorApi.riskRuleStatus(controller.signal)
+      .then((status) => {
+        if (!controller.signal.aborted) {
+          setConfiguredMetrics(status.configuredMetrics);
+          setRuleStatusFailed(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRuleStatusFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const configuredMetricLabels = configuredMetrics?.map((metric) => RISK_METRIC_LABELS[metric] ?? metric) ?? [];
 
   const setMeasurement = (key: MeasurementKey, value: string) => {
     onDraftChange({ ...draft, [key]: value });
@@ -203,23 +239,45 @@ export default function DoctorVitalsScreen({
                       {errors[`lab-${item.id}`] && <em className="doctor-vitals-lab-error">{errors[`lab-${item.id}`]}</em>}
                     </td>
                     <td>{item.unit}</td>
-                    <td><span className="doctor-vitals-not-assessed">{draft.labResults[item.id]?.trim() ? "Chờ đối chiếu ngưỡng" : "Chưa nhập"}</span></td>
+                    <td><span className="doctor-vitals-not-assessed">{labAssessment(item.id, draft.labResults[item.id] ?? "", configuredMetrics, ruleStatusFailed)}</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="doctor-vitals-threshold-note"><ShieldCheck size={16} /><span>Chưa cấu hình ngưỡng tham chiếu. Bác sĩ cần tự đánh giá; hệ thống không tự xem chỉ số là bình thường khi thiếu ngưỡng đối chiếu.</span></div>
+          <div className="doctor-vitals-threshold-note"><ShieldCheck size={16} /><span>{ruleStatusFailed
+            ? "Không tải được cấu hình ngưỡng UC27. Bác sĩ cần tự đánh giá các kết quả cận lâm sàng."
+            : configuredMetrics === null
+              ? "Đang kiểm tra cấu hình ngưỡng tham chiếu…"
+              : configuredMetrics.includes("FASTING_GLUCOSE")
+                ? "Đường huyết lúc đói sẽ được đối chiếu với ngưỡng tham chiếu khi lưu. Cholesterol và điện tim cần bác sĩ đánh giá."
+                : "Chưa bật ngưỡng UC27 cho các kết quả cận lâm sàng. Bác sĩ cần tự đánh giá; cholesterol và ECG chưa được hệ thống đối chiếu."}</span></div>
         </section>
 
         <section className="doctor-vitals-alert-panel" aria-live="polite">
-          <div className="doctor-vitals-alert-heading"><span><AlertTriangle size={19} /></span><div><strong>Rà soát dữ liệu</strong><small>Chỉ hiển thị cảnh báo khi có đủ dữ liệu và ngưỡng áp dụng.</small></div></div>
+          <div className="doctor-vitals-alert-heading"><span><AlertTriangle size={19} /></span><div><strong>Rà soát dữ liệu</strong><small>{ruleStatusFailed
+            ? "Không tải được cấu hình UC27; kết quả rà soát tự động đang tạm thời không khả dụng."
+            : configuredMetrics === null
+              ? "Đang kiểm tra bộ ngưỡng đang bật trong THAMSO."
+              : configuredMetrics.length
+                ? `Đang bật ngưỡng cho: ${configuredMetricLabels.join(", ")}. Hệ thống rà soát lại khi lưu sinh hiệu.`
+                : "Chưa có bộ ngưỡng UC27 đang bật trong THAMSO."}</small></div></div>
           {bmi ? (
-            <div className="doctor-vitals-alert-row"><CheckCircle2 size={17} /><span>Đã tính BMI là {bmi.toFixed(1)} kg/m². Chưa thể phân loại do chưa có ngưỡng áp dụng.</span></div>
+            <div className="doctor-vitals-alert-row"><CheckCircle2 size={17} /><span>{configuredMetrics === null
+              ? `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Đang kiểm tra ngưỡng áp dụng.`
+              : configuredMetrics.includes("BMI")
+                ? `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Hệ thống sẽ rà soát theo ngưỡng UC27 khi lưu.`
+                : `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Chưa cấu hình ngưỡng BMI; bác sĩ cần tự đánh giá.`}</span></div>
           ) : (
             <div className="doctor-vitals-alert-row is-muted"><Activity size={17} /><span>Nhập chiều cao và cân nặng để hệ thống tính BMI.</span></div>
           )}
-          <div className="doctor-vitals-alert-row is-muted"><ShieldCheck size={17} /><span>Các chỉ số còn lại sẽ được đối chiếu khi có bộ ngưỡng tương ứng.</span></div>
+          <div className="doctor-vitals-alert-row is-muted"><ShieldCheck size={17} /><span>{ruleStatusFailed
+            ? "Không thể kiểm tra ngưỡng đang bật. Bác sĩ cần tự đánh giá các chỉ số."
+            : configuredMetrics === null
+              ? "Đang tải trạng thái đối chiếu các chỉ số."
+              : configuredMetrics.length
+                ? `Các chỉ số có ngưỡng: ${configuredMetricLabels.join(", ")}. Ngưỡng khác chưa được bật sẽ cần bác sĩ tự đánh giá.`
+                : "Chưa có ngưỡng đối chiếu nào được bật; bác sĩ cần tự đánh giá các chỉ số."}</span></div>
         </section>
 
         {saveMessage && <div className="doctor-vitals-save-message" role="status"><CheckCircle2 size={17} />{saveMessage}</div>}

@@ -406,7 +406,16 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
     setConclusionDraft({ riskLevel: result.exam.riskLevel, conclusion: result.conclusion ?? "", adjustmentReason: result.adjustmentReason ?? "" });
   });
 
-  const saveConclusion = () => save(async () => setExam(await doctorApi.saveConclusion(code, conclusionDraft)));
+  const applyConclusionResult = (result: DoctorExamDetail) => {
+    setExam(result);
+    setConclusionDraft({
+      riskLevel: result.exam.riskLevel,
+      conclusion: result.conclusion ?? "",
+      adjustmentReason: result.adjustmentReason ?? "",
+    });
+  };
+  const saveConclusion = () => save(async () => applyConclusionResult(await doctorApi.saveConclusion(code, conclusionDraft)));
+  const saveConclusionDraft = () => save(async () => applyConclusionResult(await doctorApi.saveConclusionDraft(code, conclusionDraft)));
 
   const openHealthRecord = (returnView: RecordView) => {
     setHealthRecordReturnView(returnView);
@@ -441,6 +450,7 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
         onDraftChange={setConclusionDraft}
         onBack={() => setView("vitals")}
         onSave={saveConclusion}
+        onSaveDraft={saveConclusionDraft}
         onViewHealthRecord={() => openHealthRecord("conclusion")}
         onOpenPrescription={() => setView(prescriptionConfirmed ? "prescription-result" : "prescription")}
         onOpenReferral={() => setView(exam.referral ? "referral-result" : "referral")}

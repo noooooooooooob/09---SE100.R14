@@ -4,18 +4,21 @@ import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Completion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Conclusion;
+import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ConclusionDraft;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamDetail;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamSummary;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Medicine;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Prescription;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Referral;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ReferralRequest;
+import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.RiskRuleStatus;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Vitals;
 import com.nhom09.backend.modules.doctor.DoctorExamService;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Appointment;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Lookup;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Schedule;
 import com.nhom09.backend.modules.doctor.DoctorReceptionService;
+import com.nhom09.backend.modules.doctor.DoctorRiskService;
 import com.nhom09.backend.modules.manager.shared.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -40,6 +43,12 @@ import java.util.List;
 public class DoctorController {
     private final DoctorReceptionService reception;
     private final DoctorExamService exams;
+    private final DoctorRiskService risk;
+
+    @GetMapping("/risk-rules/status")
+    public RiskRuleStatus riskRuleStatus() {
+        return new RiskRuleStatus(risk.configuredMetrics());
+    }
 
     @GetMapping("/appointments/today")
     public Schedule today(@AuthenticationPrincipal AccountPrincipal principal) {
@@ -83,6 +92,12 @@ public class DoctorController {
     public ExamDetail conclusion(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable String code,
                                  @Valid @RequestBody Conclusion input) {
         return exams.saveConclusion(principal, code, input);
+    }
+
+    @PutMapping("/exams/{code}/conclusion/draft")
+    public ExamDetail conclusionDraft(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable String code,
+                                      @Valid @RequestBody ConclusionDraft input) {
+        return exams.saveConclusionDraft(principal, code, input);
     }
 
     @GetMapping("/medicines")

@@ -20,7 +20,7 @@ function errorText(error: unknown, fallback: string) {
   }
   return `${fallback} (HTTP ${error.response.status}).`;
 }
-function tomorrow() { const d = new Date(); d.setDate(d.getDate()+1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 
 export default function CitizenBookingPage() {
   const [params] = useSearchParams();
@@ -28,7 +28,7 @@ export default function CitizenBookingPage() {
   const catalog = useCatalogRequest<Catalog>("/api/v1/citizen/packages");
   const [packageCode, setPackageCode] = useState(params.get("packageCode") ?? "");
   const [clinicId, setClinicId] = useState("");
-  const [date, setDate] = useState(tomorrow());
+  const [date, setDate] = useState(today());
   const [shiftId, setShiftId] = useState("");
   const [options, setOptions] = useState<AppointmentOptions | null>(null);
   const [loadingOptions, setLoadingOptions] = useState(false);
@@ -70,8 +70,8 @@ export default function CitizenBookingPage() {
       <h2><CalendarDays size={18}/> Chọn lịch khám</h2>
       <label className="booking-field booking-field-wide"><span>Gói khám</span><select value={packageCode} onChange={event => setPackageCode(event.target.value)} required>{availablePackages.map(item => <option key={item.code} value={item.code}>{item.name || item.code}</option>)}</select></label>
       <label className="booking-field booking-field-wide"><span>Trạm y tế</span><select value={clinicId} onChange={event => setClinicId(event.target.value)} disabled={!options?.clinics.length} required>{options?.clinics.map(item => <option key={item.id} value={item.id}>{item.name || item.id}{item.area ? ` · ${item.area}` : ""}</option>)}</select></label>
-      <label className="booking-field"><span>Ngày khám</span><input type="date" value={date} min={tomorrow()} onChange={event => setDate(event.target.value)} required/></label>
-      <section className="booking-slots"><h3>Khung giờ còn trống</h3>{loadingOptions ? <p>Đang tải ca khám…</p> : shifts.length ? <div className="booking-slot-grid">{shifts.map(item=><label key={item.id} className={`booking-slot ${shiftId===item.id?"selected":""}`}><input type="radio" name="shift" value={item.id} checked={shiftId===item.id} onChange={()=>setShiftId(item.id)}/><strong>{item.startTime.slice(0,5)} – {item.endTime.slice(0,5)}</strong><small>Còn {item.remainingSeats} chỗ · {item.laKhamMienPhi ? "Dùng lượt miễn phí" : "Khám thường"}</small></label>)}</div> : <p className="booking-empty">Không có ca khám còn chỗ tại trạm vào ngày này. Hãy chọn ngày hoặc trạm khác.</p>}</section>
+      <label className="booking-field"><span>Ngày khám</span><input type="date" value={date} min={today()} onChange={event => setDate(event.target.value)} required/></label>
+      <section className="booking-slots"><h3>Khung giờ còn trống</h3>{loadingOptions ? <p>Đang tải ca khám…</p> : shifts.length ? <div className="booking-slot-grid">{shifts.map(item=><label key={item.id} className={`booking-slot ${shiftId===item.id?"selected":""}`}><input type="radio" name="shift" value={item.id} checked={shiftId===item.id} onChange={()=>setShiftId(item.id)}/><strong>{item.startTime.slice(0,5)} – {item.endTime.slice(0,5)}</strong><small>Còn {item.remainingSeats} chỗ · {item.laKhamMienPhi ? "Dùng lượt miễn phí" : "Khám thường"}</small><small className="booking-slot-doctor">{item.doctorName ? `Bác sĩ: ${item.doctorName}` : "Chưa phân công bác sĩ"}</small></label>)}</div> : <p className="booking-empty">Không có ca khám còn chỗ tại trạm vào ngày này. Hãy chọn ngày hoặc trạm khác.</p>}</section>
       {selectedShift && <p className="booking-note" role="status">{selectedShift.laKhamMienPhi ? "Lịch này sẽ trừ 1 lượt khám sàng lọc miễn phí trong năm." : "Bạn đã dùng lượt khám sàng lọc miễn phí trong năm; lịch này vẫn được đặt và không dùng lượt miễn phí."}</p>}
       {error && <p className="booking-error" role="alert">{error}</p>}{success && <p className="booking-success" role="status"><CheckCircle2 size={17}/>{success}</p>}
       <button className="booking-submit" type="submit" disabled={saving || loadingOptions || !shiftId}>{saving ? "Đang tạo phiếu…" : "Xác nhận đặt lịch"}</button>

@@ -8,5 +8,6 @@ import java.util.UUID;
 public record AppointmentOptionsResponse(List<Clinic> clinics, List<Shift> shifts) {
     public record Clinic(String id, String name, String address, String area) {}
     public record Shift(UUID id, String clinicId, LocalDate date, LocalTime startTime,
-                        LocalTime endTime, String doctorId, int remainingSeats, boolean laKhamMienPhi) {}
+                        LocalTime endTime, String doctorId, String doctorName,
+                        int remainingSeats, boolean laKhamMienPhi) {}
 }

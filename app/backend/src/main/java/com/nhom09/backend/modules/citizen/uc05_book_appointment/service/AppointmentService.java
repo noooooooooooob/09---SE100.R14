@@ -1,7 +1,9 @@
 package com.nhom09.backend.modules.citizen.uc05_book_appointment.service;
 
+import com.nhom09.backend.common.identity.user.repository.NguoiDungRepository;
 import com.nhom09.backend.common.model.entity.CaKham;
 import com.nhom09.backend.common.model.entity.ChiTieuKham;
+import com.nhom09.backend.common.model.entity.NguoiDung;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
 import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.common.scheduling.DoctorCapacityService;
@@ -26,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -46,6 +49,7 @@ public class AppointmentService {
     private final TramYTeRepository tramYTeRepository;
     private final CatalogService catalogService;
     private final CatalogRepository catalogRepository;
+    private final NguoiDungRepository nguoiDungRepository;
     private final BHYTReconciliationService bhytReconciliationService;
     private final AnnualScreeningEntitlementService annualScreeningEntitlement;
     private final DoctorCapacityService capacity;
@@ -61,6 +65,7 @@ public class AppointmentService {
             TramYTeRepository tramYTeRepository,
             CatalogService catalogService,
             CatalogRepository catalogRepository,
+            NguoiDungRepository nguoiDungRepository,
             BHYTReconciliationService bhytReconciliationService,
             AnnualScreeningEntitlementService annualScreeningEntitlement,
             DoctorCapacityService capacity    ) {
@@ -70,6 +75,7 @@ public class AppointmentService {
         this.tramYTeRepository = tramYTeRepository;
         this.catalogService = catalogService;
         this.catalogRepository = catalogRepository;
+        this.nguoiDungRepository = nguoiDungRepository;
         this.bhytReconciliationService = bhytReconciliationService;
         this.annualScreeningEntitlement = annualScreeningEntitlement;
         this.capacity = capacity;    }
@@ -84,8 +90,21 @@ public class AppointmentService {
                                                 String excludeBookingCode) {
         catalogService.detail(idNguoiDan, packageCode);
         LocalDate from = fromDate == null ? LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")) : fromDate;
-        if (from.isBefore(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")))) from = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        List<CaKham> allFutureShifts = caKhamRepository.findByNgayKhamGreaterThanEqualOrderByNgayKhamAscGioBatDauAsc(from);
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        LocalDate today = LocalDate.now(zone);
+        LocalTime now = LocalTime.now(zone);
+        if (from.isBefore(today)) from = today;
+        List<CaKham> allFutureShifts = caKhamRepository.findByNgayKhamGreaterThanEqualOrderByNgayKhamAscGioBatDauAsc(from)
+                .stream()
+                .filter(shift -> !shift.getNgayKham().isEqual(today)
+                        || shift.getGioBatDau() == null || !now.isAfter(shift.getGioBatDau()))
+                .toList();
+        List<UUID> doctorIds = allFutureShifts.stream().map(CaKham::getIdBacSi)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<UUID, String> doctorNames = new HashMap<>();
+        for (NguoiDung person : nguoiDungRepository.findAllById(doctorIds)) {
+            doctorNames.put(person.getIdNguoiDung(), person.getHoTen());
+        }
         Map<String, Integer> doctorDayLoads = new HashMap<>();
         for (CaKham shift : allFutureShifts) {
             if (shift.getIdBacSi() != null && shift.getNgayKham() != null) {
@@ -116,7 +135,7 @@ public class AppointmentService {
             int remaining = laKhamMienPhi ? Math.min(slotLeft, quotaLeft) : slotLeft;
             return new AppointmentOptionsResponse.Shift(shift.getIdCaKham(), shift.getMaTram(), shift.getNgayKham(),
                     shift.getGioBatDau(), shift.getGioKetThuc(), shift.getIdBacSi() == null ? null : shift.getIdBacSi().toString(),
-                    remaining, laKhamMienPhi);
+                    shift.getIdBacSi() == null ? null : doctorNames.get(shift.getIdBacSi()), remaining, laKhamMienPhi);
         }).filter(shift -> shift.remainingSeats() > 0).toList();
         return new AppointmentOptionsResponse(clinicOptions, shiftOptions);
     }
