@@ -479,3 +479,56 @@
     padding-left: 0;
   }
 }
+
+/* Validation feedback: red field + message + summary next to the action buttons. */
+.doctor-vitals-input-wrap.has-error {
+  border-width: 2px;
+  background: #fff6f3;
+  box-shadow: 0 0 0 3px rgba(217, 87, 72, 0.14);
+}
+
+.doctor-vitals-labs-table td input.has-error {
+  border-width: 2px;
+  background: #fff6f3;
+  box-shadow: 0 0 0 3px rgba(217, 87, 72, 0.14);
+}
+
+.doctor-vitals-field em::before,
+.doctor-vitals-lab-error::before {
+  content: "\26A0\FE0E ";
+}
+
+.doctor-vitals-form-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid #f1c7bd;
+  border-left: 5px solid #d95748;
+  border-radius: 11px;
+  color: #8f3326;
+  background: #fff6f3;
+  font-size: var(--doctor-font-body);
+  font-weight: 600;
+}
+
+.doctor-vitals-form-problem svg {
+  flex: none;
+  color: #d95748;
+}
+
+.doctor-vitals-form-problem span {
+  flex: 1 1 260px;
+}
+
+.doctor-vitals-form-problem button {
+  padding: 6px 12px;
+  border: 1px solid #e3a99d;
+  border-radius: 8px;
+  color: #8f3326;
+  background: #ffffff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}

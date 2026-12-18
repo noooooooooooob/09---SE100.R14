@@ -176,10 +176,14 @@ export const doctorApi = {
     return data;
   },
   async complete(code: string, draft: DoctorExamCompletionDraft) {
+    const timeMatch = /^(\d{1,2}):(\d{1,2})$/.exec(draft.followUpTime.trim()) ?? /^(\d{2})(\d{2})$/.exec(draft.followUpTime.trim());
+    const formattedTime = timeMatch
+      ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2].padStart(2, "0")}`
+      : draft.followUpTime.trim();
     const { data } = await axiosClient.post<DoctorExamDetail>(`${examPath(code)}/complete`, {
       ...draft,
       followUpDate: draft.followUpScheduled ? draft.followUpDate : null,
-      followUpTime: draft.followUpScheduled ? draft.followUpTime : null,
+      followUpTime: draft.followUpScheduled ? formattedTime : null,
     });
     return data;
   },
