@@ -1467,8 +1467,21 @@
 .exam-shift-dialog .manager-card-heading .manager-button { padding: 6px 10px; min-height: 36px; }
 .exam-shift-form { display: grid; gap: 13px; }
 .exam-shift-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.exam-shift-clock { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.exam-shift-clock legend { margin-bottom: 8px; padding: 0; }
+.exam-shift-clock-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.exam-shift-clock-selects select { font-variant-numeric: tabular-nums; }
 .exam-shift-help { margin: 0; color: var(--mgr-muted); line-height: 1.5; }
 .exam-shift-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+
+@media (max-width: 460px) {
+  .exam-shift-time-fields { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 640px) {
   .mg-page .mg-toolbar { flex-wrap: wrap; }
