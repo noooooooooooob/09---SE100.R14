@@ -17,7 +17,8 @@ public interface ExamQuotaRepository extends JpaRepository<ChiTieuKham, UUID> {
     @Query("""
             SELECT new com.nhom09.backend.modules.manager.uc19_manage_exam_quotas.dto.ExamQuotaResponse(
                 c.maChiTieu, c.kyApDung, c.maTram, t.tenTram,
-                c.soLuongToiDa, c.soLuongDaDat, c.ngayBatDau, c.ngayKetThuc)
+                c.soLuongToiDa, c.soLuongDaDat, c.ngayBatDau, c.ngayKetThuc, c.khuVuc,
+                (select count(p) from PhieuDangKy p where p.maChiTieu=c.maChiTieu and p.trangThai <> 'DA_HUY'))
             FROM ChiTieuKham c
             LEFT JOIN TramYTe t ON t.maTram = c.maTram
             ORDER BY t.tenTram ASC, c.ngayBatDau ASC
@@ -27,7 +28,8 @@ public interface ExamQuotaRepository extends JpaRepository<ChiTieuKham, UUID> {
     @Query("""
             SELECT new com.nhom09.backend.modules.manager.uc19_manage_exam_quotas.dto.ExamQuotaResponse(
                 c.maChiTieu, c.kyApDung, c.maTram, t.tenTram,
-                c.soLuongToiDa, c.soLuongDaDat, c.ngayBatDau, c.ngayKetThuc)
+                c.soLuongToiDa, c.soLuongDaDat, c.ngayBatDau, c.ngayKetThuc, c.khuVuc,
+                (select count(p) from PhieuDangKy p where p.maChiTieu=c.maChiTieu and p.trangThai <> 'DA_HUY'))
             FROM ChiTieuKham c
             LEFT JOIN TramYTe t ON t.maTram = c.maTram
             WHERE c.maChiTieu = :id
@@ -42,12 +44,15 @@ public interface ExamQuotaRepository extends JpaRepository<ChiTieuKham, UUID> {
     @Query("""
             SELECT COUNT(c) FROM ChiTieuKham c
             WHERE c.maTram = :maTram
+              AND (:area = '' OR trim(coalesce(c.khuVuc,'')) = '' OR lower(trim(c.khuVuc)) = lower(:area)
+                   OR c.khuVuc = :stationArea)
               AND c.maChiTieu <> :excludeId
               AND (c.ngayBatDau IS NULL OR c.ngayBatDau <= :endDate)
               AND (c.ngayKetThuc IS NULL OR c.ngayKetThuc >= :startDate)
             """)
     long countOverlapping(
             @Param("maTram") String maTram,
+            @Param("area") String area, @Param("stationArea") String stationArea,
             @Param("excludeId") UUID excludeId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate

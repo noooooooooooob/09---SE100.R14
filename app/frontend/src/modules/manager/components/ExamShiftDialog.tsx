@@ -15,6 +15,39 @@ interface Props {
   onSaved: (shift: ExamShift, edited: boolean) => void;
 }
 
+const hourOptions = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
+const minuteOptions = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
+
+interface ClockFieldProps {
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}
+
+function ClockField({ label, value, disabled, onChange }: ClockFieldProps) {
+  const [hour = "", minute = ""] = value.split(":");
+
+  return (
+    <fieldset className="manager-field exam-shift-clock" disabled={disabled}>
+      <legend>{label}</legend>
+      <div className="exam-shift-clock-selects">
+        <select aria-label={`${label} (giờ)`} value={hour} required
+          onChange={(event) => onChange(`${event.target.value}:${minute || "00"}`)}>
+          <option value="" disabled>Giờ</option>
+          {hourOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
+        <span aria-hidden="true">:</span>
+        <select aria-label={`${label} (phút)`} value={minute} required
+          onChange={(event) => onChange(`${hour}:${event.target.value}`)}>
+          <option value="" disabled>Phút</option>
+          {minuteOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
+      </div>
+    </fieldset>
+  );
+}
+
 export default function ExamShiftDialog({ shift, initialDate, initialStation, stations, onClose, onSaved }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<ExamShiftInput>(() => ({
@@ -65,7 +98,7 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
     event.preventDefault();
     if (!eligibleDoctor || saving) return;
     if (form.endTime <= form.startTime) {
-      setError("Giờ kết thúc phải sau giờ bắt đầu.");
+      setError("Giờ kết thúc phải sau giờ bắt đầu trong cùng ngày.");
       return;
     }
     setError("");
@@ -85,7 +118,7 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
       <header className="manager-card-heading">
         <div>
           <h2 id="exam-shift-dialog-title">{shift ? "Sửa ca khám" : "Tạo ca khám"}</h2>
-          <p>Chọn trạm và bác sĩ phụ trách. Ngày giờ theo giờ Việt Nam.</p>
+          <p>Chọn trạm và bác sĩ phụ trách. Giờ Việt Nam theo định dạng 24 giờ.</p>
         </div>
         <button type="button" className="manager-button secondary" aria-label="Đóng" disabled={saving} onClick={onClose}>
           <X size={17} aria-hidden="true" />
@@ -125,14 +158,10 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
             onChange={(event) => change("date", event.target.value)} />
         </label>
         <div className="exam-shift-time-fields">
-          <label className="manager-field">Giờ bắt đầu
-            <input type="time" value={form.startTime} required disabled={saving}
-              onChange={(event) => change("startTime", event.target.value)} />
-          </label>
-          <label className="manager-field">Giờ kết thúc
-            <input type="time" value={form.endTime} required disabled={saving}
-              onChange={(event) => change("endTime", event.target.value)} />
-          </label>
+          <ClockField label="Giờ bắt đầu" value={form.startTime} disabled={saving}
+            onChange={(value) => change("startTime", value)} />
+          <ClockField label="Giờ kết thúc" value={form.endTime} disabled={saving}
+            onChange={(value) => change("endTime", value)} />
         </div>
         {error && <div className="manager-alert error" role="alert"><AlertTriangle size={16} aria-hidden="true" />{error}</div>}
         <footer className="exam-shift-dialog-actions">

@@ -1,136 +1,79 @@
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
-import { AlertTriangle, BarChart3, FileSearch, RefreshCw } from "lucide-react";
-import { managerApi, type ManagerReport, type ReportRow, type ReportType } from "../services/managerApi";
-import "../manager.css";
+import {useCallback,useState} from "react";
+import {managerApi,type Filters,type ReportType} from "../services/managerApi";
+import {todayInVietnam} from "../managerDate";
+import {useManagerQuery,useAction} from "../hooks/useManagerQuery";
+import {AreaDates,Feedback} from "../components/ManagerTools";
+import {fmt,download,reportCsv} from "../managerFormat";
 
-const REPORTS: { id: ReportType; label: string; description: string }[] = [
-  { id: "coverage", label: "Bao phủ theo khu vực / tuổi", description: "Số người và số lượt khám, nhóm theo khu vực và tuổi." },
-  { id: "disease", label: "Cơ cấu bệnh", description: "Tổng hợp chẩn đoán sơ bộ theo khu vực." },
-  { id: "settlement", label: "Quyết toán kinh phí", description: "Tổng kinh phí, BHYT, ngân sách và số phiếu xuất toán." },
-  { id: "referrals", label: "Chuyển tuyến", description: "Thống kê theo lý do chuyển tuyến và chẩn đoán." },
-  { id: "capacity", label: "Công suất trạm / bác sĩ", description: "Số phiếu khám và phiếu hoàn tất theo trạm, bác sĩ." },
-];
+const reports:Record<ReportType,{name:string;note:string;columns:Record<string,string>;metric:string}>={
+  coverage:{name:"Bao phủ khám sàng lọc",note:"Đếm mỗi người một lần theo phiếu đã khám có đăng ký. Tuổi tính cuối kỳ. Chưa có dân số mục tiêu để tính tỷ lệ.",
+    columns:{group:"Nhóm tuổi",category:"Giới tính",primaryValue:"Số người"},metric:"primaryValue"},
+  disease:{name:"Cơ cấu bệnh",note:"Phân nhóm theo chẩn đoán sơ bộ trên phiếu hoàn tất.",
+    columns:{group:"Chẩn đoán",category:"Tuổi · Giới tính",primaryValue:"Lượt khám",secondaryValue:"Số người"},metric:"primaryValue"},
+  settlement:{name:"Quyết toán kinh phí",note:"Chỉ tính đợt đã duyệt nằm trọn trong kỳ tại trạm được chọn. Đơn vị đồng.",
+    columns:{group:"Trạm",category:"Đợt",totalCases:"Hồ sơ",excludedCases:"Xuất toán",amount:"Tổng",bhyt:"BHYT",budget:"Ngân sách"},metric:"amount"},
+  referrals:{name:"Chuyển tuyến",note:"Hồ sơ chuyển tuyến theo ngày khám đã hoàn tất.",
+    columns:{group:"Nơi tiếp nhận",category:"Chẩn đoán",reason:"Lý do",primaryValue:"Số lượt"},metric:"primaryValue"},
+  capacity:{name:"Công suất trạm và bác sĩ",note:"Công suất tính theo lịch chưa hủy trên định mức. Đúng giờ tính trong khung ca trên số đã tiếp nhận. Vắng tính trên lịch chưa hủy.",
+    columns:{group:"Ngày",category:"Trạm · Bác sĩ",capacity:"Định mức",total:"Lịch",completed:"Hoàn tất",cancelled:"Hủy",noShow:"Vắng",attended:"Tiếp nhận",onTime:"Đúng giờ",rate:"Công suất (%)",onTimeRate:"Đúng giờ (%)",cancelRate:"Hủy (%)",absenceRate:"Vắng (%)"},metric:"rate"}
+};
 
-function localDate(value: Date) {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function valueFor(row: ReportRow, type: ReportType) {
-  if (type === "settlement") return row.amount ?? 0;
-  if (type === "capacity") return row.total ?? 0;
-  return row.primaryValue ?? 0;
-}
-
-function number(value: number | undefined) {
-  return new Intl.NumberFormat("vi-VN").format(value ?? 0);
-}
-
-function currency(value: number | undefined) {
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(value ?? 0);
-}
-
-function ReportDataTable({ report }: { report: ManagerReport }) {
-  if (!report.rows.length) return <div className="manager-empty compact"><FileSearch size={26} /><h3>Không có dữ liệu trong khoảng đã chọn</h3><p>Thử mở rộng thời gian hoặc đổi loại báo cáo.</p></div>;
-  if (report.type === "settlement") return <div className="manager-table-wrap"><table className="manager-table"><thead><tr><th>Kỳ quyết toán</th><th>Trạng thái</th><th>Tổng kinh phí</th><th>Quỹ BHYT</th><th>Ngân sách</th><th>Hồ sơ / xuất toán</th></tr></thead><tbody>{report.rows.map((row, index) => <tr key={`${row.group}-${index}`}><td><strong>{row.group}</strong></td><td>{row.category}</td><td>{currency(row.amount)}</td><td>{currency(row.bhyt)}</td><td>{currency(row.budget)}</td><td>{number(row.totalCases)} / {number(row.excludedCases)}</td></tr>)}</tbody></table></div>;
-  if (report.type === "capacity") return <div className="manager-table-wrap"><table className="manager-table"><thead><tr><th>Trạm y tế</th><th>Bác sĩ</th><th>Lượt khám</th><th>Hoàn tất</th><th>Đang xử lý</th><th>Đã hủy</th><th>Vắng mặt*</th></tr></thead><tbody>{report.rows.map((row, index) => <tr key={`${row.group}-${row.category}-${index}`}><td><strong>{row.group}</strong></td><td>{row.category || "Chưa gán"}</td><td>{number(row.total)}</td><td>{number(row.completed)}</td><td>{number(row.inProgress)}</td><td>{number(row.cancelled)}</td><td>{number(row.noShow)}</td></tr>)}</tbody></table></div>;
-  return <div className="manager-table-wrap"><table className="manager-table"><thead><tr><th>{report.type === "coverage" ? "Khu vực" : report.type === "disease" ? "Chẩn đoán" : "Lý do chuyển tuyến"}</th><th>{report.type === "coverage" ? "Nhóm tuổi" : report.type === "referrals" ? "Chẩn đoán" : "Khu vực"}</th><th>{report.type === "coverage" ? "Người đã khám" : "Số lượt"}</th><th>{report.type === "coverage" ? "Tổng lượt khám" : "Người dân"}</th></tr></thead><tbody>{report.rows.map((row, index) => <tr key={`${row.group}-${row.category}-${index}`}><td><strong>{row.group}</strong></td><td>{row.category}</td><td>{number(row.primaryValue)}</td><td>{number(row.secondaryValue)}</td></tr>)}</tbody></table></div>;
-}
-
+const defaults=():Filters=>({type:"coverage",from:todayInVietnam().slice(0,4)+"-01-01",to:todayInVietnam()});
 export default function StatisticsReportsPage() {
-  const today = useMemo(() => localDate(new Date()), []);
-  const monthStart = useMemo(() => { const date = new Date(); date.setDate(1); return localDate(date); }, []);
-  const [type, setType] = useState<ReportType>("coverage");
-  const [from, setFrom] = useState(monthStart);
-  const [to, setTo] = useState(today);
-  const [region, setRegion] = useState("");
-  const [regions, setRegions] = useState<string[]>([]);
-  const [report, setReport] = useState<ManagerReport | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  useEffect(() => { void managerApi.riskFilters().then((result) => setRegions(result.regions)).catch(() => setRegions([])); }, []);
-
-  const runReport = async (saveHistory: boolean) => {
-    if (loading) return;
-    if (!from || !to || from > to || to > today) {
-      setError("Chọn khoảng ngày hợp lệ và không vượt quá ngày hôm nay.");
-      return;
-    }
-    setLoading(true); setError(""); setNotice("");
-    try {
-      const result = await managerApi.report({ type, from, to, region });
-      setReport(result);
-      if (!saveHistory) return;
-      try {
-        await managerApi.saveReportHistory(type, `${from} đến ${to}`);
-        setNotice("Đã tổng hợp dữ liệu và lưu kỳ báo cáo vào lịch sử.");
-      } catch (err) {
-        setError(err instanceof Error ? `Báo cáo đã tải nhưng không lưu được lịch sử: ${err.message}` : "Báo cáo đã tải nhưng không lưu được lịch sử.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tạo được báo cáo");
-    } finally { setLoading(false); }
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void runReport(true);
-  };
-
-  const clearReport = () => {
-    setReport(null);
-    setError("");
-    setNotice("");
-  };
-
-  const maxValue = Math.max(1, ...(report?.rows.map((row) => valueFor(row, type)) ?? []));
-  const totalValue = report?.rows.reduce((sum, row) => sum + valueFor(row, type), 0) ?? 0;
-  const currentType = REPORTS.find((item) => item.id === type)!;
-
-  return <section className="manager-page">
-    <div className="manager-page-heading">
-      <div><h1>Báo cáo thống kê</h1>
-        <p>Chọn chỉ tiêu, khoảng thời gian và khu vực để tổng hợp trực tiếp từ dữ liệu hệ thống.</p></div>
-      <button className="manager-button secondary" type="button" onClick={() => void runReport(false)} disabled={loading || !report}><RefreshCw size={16} /> Cập nhật báo cáo</button>
-    </div>
-
-    {error && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error}</div>}
-    {notice && <div className="manager-alert success" role="status"><BarChart3 size={18} />{notice}</div>}
-    <form className="manager-report-filters" onSubmit={submit}>
-      <label className="manager-field report-type-field">Loại báo cáo<select value={type} disabled={loading} onChange={(event) => { setType(event.target.value as ReportType); clearReport(); }}>
-        {REPORTS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select><small>{currentType.description}</small></label>
-      <label className="manager-field">Từ ngày<input type="date" value={from} max={to || today} required disabled={loading} onChange={(event) => { setFrom(event.target.value); clearReport(); }} /></label>
-      <label className="manager-field">Đến ngày<input type="date" value={to} min={from} max={today} required disabled={loading} onChange={(event) => { setTo(event.target.value); clearReport(); }} /></label>
-      <label className="manager-field">Khu vực<select value={region} disabled={loading} onChange={(event) => { setRegion(event.target.value); clearReport(); }}><option value="">Tất cả khu vực</option>{regions.map((value) => <option key={value}>{value}</option>)}</select></label>
-      <button className="manager-button primary report-submit" type="submit" disabled={loading}><BarChart3 size={16} />{loading ? "Đang tổng hợp…" : "Lập báo cáo"}</button>
+  const [filters,set]=useState<Filters>(defaults);
+  const [query,apply]=useState<Filters>(defaults);
+  const action=useAction();
+  const change=(f:Filters)=>{set({...filters,...f});action.reset();};
+  const result=useManagerQuery(useCallback(()=>managerApi.report(query),[query]));
+  const type=filters.type!;
+  const dirty=JSON.stringify(filters)!==JSON.stringify(query);
+  const report=dirty?undefined:result.data;
+  const {name,note,columns,metric}=reports[type];
+  const rows=report?.rows??[];
+  const keys=Object.keys(columns);
+  const chart=rows.slice().sort((a,b)=>Number(b[metric])-Number(a[metric])).slice(0,10);
+  const max=Number(chart[0]?.[metric]||0);
+  function exportCsv() {
+    if (!report) return;
+    const data=[[name,report.from,report.to,fmt(report.generatedAt)],[query.region||"Tất cả khu vực",query.station||"Tất cả trạm",query.ageGroup,query.gender],
+      Object.values(columns),...rows.map(r=>keys.map(k=>r[k]))];
+    download(type+"-"+report.to+".csv",reportCsv(data),"text/csv;charset=utf-8");
+  }
+  return <section className="manager-page ql-work">
+    <header className="manager-page-heading"><div><h1>Báo cáo thống kê</h1><p>Ngày và giờ được tính theo giờ Việt Nam.</p></div></header>
+    <form className="manager-card ql-box ql-controls" onSubmit={e=>{e.preventDefault();apply({...filters});action.reset();}}>
+      <label className="manager-field">Loại báo cáo<select value={type} onChange={e=>change({type:e.target.value as ReportType,gender:undefined,ageGroup:undefined})}>
+        {Object.entries(reports).map(([key,item])=><option key={key} value={key}>{item.name}</option>)}
+      </select></label>
+      <AreaDates value={filters} change={change}/>
+      {!["settlement","capacity"].includes(type) && <>
+        <label className="manager-field">Nhóm tuổi<select value={filters.ageGroup||""} onChange={e=>change({ageGroup:e.target.value})}>
+          <option value="">Tất cả</option>{["0-17","18-59","60+","Chưa rõ"].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label className="manager-field">Giới tính<select value={filters.gender||""} onChange={e=>change({gender:e.target.value})}>
+          <option value="">Tất cả</option>{["Nam","Nữ","Khác","Chưa rõ"].map(v=><option key={v}>{v}</option>)}</select></label>
+      </>}
+      <button className="manager-button primary">Lập báo cáo</button>
+      <button type="button" className="manager-button secondary" onClick={()=>{set(defaults());apply(defaults());action.reset();}}>Đặt lại</button>
     </form>
-
-    {!report ? <div className="manager-empty report-empty"><BarChart3 size={30} /><h2>Chưa lập báo cáo</h2><p>Chọn điều kiện rồi bấm “Lập báo cáo” để truy vấn dữ liệu hiện có.</p></div> : <>
-      <div className="manager-stat-grid three">
-        <div className="manager-stat-card"><span>Nhóm dữ liệu</span><strong>{number(report.totalRows)}</strong><small>{currentType.label}</small></div>
-        <div className="manager-stat-card"><span>{type === "settlement" ? "Tổng kinh phí" : type === "capacity" ? "Tổng lượt khám" : type === "coverage" ? "Người/lượt khám" : "Giá trị tổng hợp"}</span><strong>{type === "settlement" ? currency(totalValue) : number(totalValue)}</strong><small>{report.from} — {report.to}</small></div>
-        <div className="manager-stat-card"><span>Phạm vi</span><strong className="scope-value">{region || "Toàn bộ khu vực"}</strong><small>{report.rows.length ? "Dữ liệu từ cơ sở dữ liệu" : "Chưa có bản ghi khớp bộ lọc"}</small></div>
+    <Feedback {...action}/>
+    {dirty ? <p>Nhấn Lập báo cáo để áp dụng các bộ lọc mới.</p> : <Feedback {...result}/>}
+    {report && <>
+      <div className="manager-card ql-box">
+        <h2>{name}</h2><p>{note}</p>
+        <p>Chốt lúc {fmt(report.generatedAt)} · {rows.length} dòng</p>
+        <div className="ql-controls">
+          <button className="manager-button secondary" onClick={exportCsv} disabled={!rows.length}>Xuất CSV</button>
+          <button className="manager-button secondary" disabled={action.busy} onClick={()=>void action.run(()=>managerApi.saveReportHistory(query),"Đã lưu lịch sử lập báo cáo")}>Lưu lịch sử</button>
+        </div>
+        {rows.length===0 ? <p>Không có dữ liệu phù hợp trong kỳ.</p> : <div className="ql-chart">
+          <strong>{columns[metric]} · Hiển thị {chart.length}/{rows.length} nhóm theo giá trị giảm dần</strong>
+          {chart.map((r,i)=><div key={i}><span>{r.group} · {r.category}</span><div><i style={{width:(max?100*Number(r[metric])/max:0)+"%"}}/></div><b>{Number(r[metric]).toLocaleString("vi-VN")}</b></div>)}
+        </div>}
       </div>
-
-      {report.rows.length > 0 && <section className="manager-card manager-chart-card">
-        <div className="manager-card-heading"><div><h2>Phân bố theo nhóm</h2><p>{currentType.description}</p></div></div>
-        <div className="manager-bars">{report.rows.slice(0, 12).map((row, index) => <div className="manager-bar-row" key={`${row.group}-${row.category}-${index}`}>
-          <div className="manager-bar-label"><strong>{row.group}</strong><span>{row.category}</span></div>
-          <div className="manager-bar-track"><span style={{ width: `${Math.max(2, valueFor(row, type) / maxValue * 100)}%` }} /></div>
-          <strong className="manager-bar-value">{type === "settlement" ? currency(valueFor(row, type)) : number(valueFor(row, type))}</strong>
-        </div>)}</div>
-      </section>}
-      <section className="manager-card manager-table-card">
-        <div className="manager-card-heading"><div><h2>Chi tiết báo cáo</h2><p>{report.rows.length} dòng dữ liệu</p></div></div>
-        <ReportDataTable report={report} />
-      </section>
-      {report.note && <div className="manager-callout warning"><AlertTriangle size={18} /><span>{report.note}</span></div>}
+      {!!rows.length && <div className="manager-card ql-table"><table className="mg-table">
+        <thead><tr>{keys.map(k=><th key={k}>{columns[k]}</th>)}</tr></thead>
+        <tbody>{rows.map((row,i)=><tr key={i}>{keys.map(k=><td key={k}>{row[k]?.toLocaleString("vi-VN")??"Chưa đủ dữ liệu"}</td>)}</tr>)}</tbody>
+      </table></div>}
     </>}
   </section>;
 }

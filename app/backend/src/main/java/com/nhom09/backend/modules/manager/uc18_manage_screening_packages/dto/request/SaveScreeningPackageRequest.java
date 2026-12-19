@@ -11,10 +11,10 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-/** Dùng chung cho tạo mới và sửa gói khám. Mã gói do hệ thống tự sinh. */
+/** Dùng chung cho tạo mới và sửa gói khám. */
 public record SaveScreeningPackageRequest(
         @NotBlank(message = "Tên gói không được để trống")
-        @Size(max = 200, message = "Tên gói tối đa 200 ký tự")
+        @Size(max = 150, message = "Tên gói tối đa 150 ký tự")
         String name,
 
         /** Ví dụ "18-59", ">= 60", "< 18". Để trống = mọi lứa tuổi. */
@@ -23,8 +23,12 @@ public record SaveScreeningPackageRequest(
 
         /** ALL | NAM | NU */
         @NotBlank(message = "Vui lòng chọn giới tính")
-        @Pattern(regexp = "ALL|NAM|NU", message = "Giới tính không hợp lệ")
+        @Pattern(regexp = "ALL|NAM|NU|KHAC|NAM_NU", message = "Giới tính không hợp lệ")
         String gender,
+
+        /** Dấu chấm phẩy ngăn cách các nhóm. Chuỗi rỗng áp dụng cho mọi nhóm. */
+        @Size(max = 500, message = "Nhóm đối tượng tối đa 500 ký tự")
+        String targetGroups,
 
         @NotNull(message = "Chu kỳ khám không được để trống")
         @Min(value = 1, message = "Chu kỳ khám tối thiểu 1 tháng")
@@ -33,7 +37,13 @@ public record SaveScreeningPackageRequest(
 
         @NotNull(message = "Định mức chi trả không được để trống")
         @DecimalMin(value = "0", message = "Định mức chi trả không được âm")
-        @Digits(integer = 12, fraction = 2, message = "Định mức chi trả không hợp lệ")
-        BigDecimal coverageLimit
+        @Digits(integer = 10, fraction = 2, message = "Định mức chi trả không hợp lệ")
+        BigDecimal coverageLimit,
+        @Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "Mã gói chỉ gồm chữ, số, dấu gạch ngang hoặc gạch dưới") String code,
+        Boolean active,
+        @Size(max = 100) java.util.List<@jakarta.validation.Valid @NotNull Indication> indications
 ) {
+    public record Indication(@NotBlank @Size(max = 150) String name,
+                             @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal price,
+                             boolean mandatory) {}
 }

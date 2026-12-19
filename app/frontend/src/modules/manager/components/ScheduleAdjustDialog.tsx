@@ -16,6 +16,7 @@ interface ShiftOption {
   id: string;
   label: string;
   stationCode: string;
+  canReceive: boolean;
   booked: number;
   doctorId: string;
   remaining: number;
@@ -45,7 +46,7 @@ export default function ScheduleAdjustDialog({ overview, busy, error, onTransfer
     d.shifts.map((s) => ({
       id: s.shiftId,
       label: `${d.doctorName} · ${s.slotLabel} · ${s.stationCode} (${s.booked} lượt)`,
-      stationCode: s.stationCode,
+      stationCode: s.stationCode, canReceive: s.canReceive,
       booked: s.booked,
       doctorId: d.doctorId,
       remaining: Math.max(0, d.limit - d.total),
@@ -53,7 +54,7 @@ export default function ScheduleAdjustDialog({ overview, busy, error, onTransfer
   );
   const from = shiftOptions.find((shift) => shift.id === fromId);
   const destinations = from ? shiftOptions.filter((shift) =>
-    shift.id !== from.id && shift.stationCode === from.stationCode
+    shift.canReceive && shift.id !== from.id && shift.stationCode === from.stationCode
       && (shift.doctorId === from.doctorId || shift.remaining > 0),
   ) : [];
   const to = destinations.find((shift) => shift.id === toId);

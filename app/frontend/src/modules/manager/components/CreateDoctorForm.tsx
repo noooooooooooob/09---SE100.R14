@@ -55,7 +55,7 @@ function validate(f: FormState): Errors {
 
   // BCrypt giới hạn theo byte, giống validateBcryptPassword ở backend.
   const bytes = new TextEncoder().encode(f.password).length;
-  if (bytes < 8 || bytes > 72) e.password = 'Mật khẩu phải từ 8 đến 72 ký tự';
+  if (Array.from(f.password).length < 8 || bytes > 72) e.password = 'Cần ít nhất 8 ký tự, tối đa 72 byte UTF-8';
   return e;
 }
 

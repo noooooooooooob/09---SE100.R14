@@ -1420,6 +1420,7 @@
 
 .mg-table :is(th, td) { padding: 11px 10px; }
 .mg-table td { border-color: var(--mgr-line); }
+.mg-package-groups { min-width: 125px; max-width: 230px; overflow-wrap: anywhere; }
 .mg-row-selected { background: var(--portal-primary-soft); }
 .mg-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .mg-tab-active { color: var(--mgr-blue); border-bottom-color: var(--mgr-blue); }
@@ -1466,8 +1467,21 @@
 .exam-shift-dialog .manager-card-heading .manager-button { padding: 6px 10px; min-height: 36px; }
 .exam-shift-form { display: grid; gap: 13px; }
 .exam-shift-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.exam-shift-clock { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.exam-shift-clock legend { margin-bottom: 8px; padding: 0; }
+.exam-shift-clock-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.exam-shift-clock-selects select { font-variant-numeric: tabular-nums; }
 .exam-shift-help { margin: 0; color: var(--mgr-muted); line-height: 1.5; }
 .exam-shift-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+
+@media (max-width: 460px) {
+  .exam-shift-time-fields { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 640px) {
   .mg-page .mg-toolbar { flex-wrap: wrap; }
@@ -1504,4 +1518,43 @@
   .exam-shift-table .exam-shift-slot strong { font-size: 13px; }
   .exam-shift-table .exam-shift-table-action { grid-area: 1 / 2 / span 4; text-align: right; max-width: 110px; }
   .exam-shift-mobile-caption { display: inline; }
+}
+
+/* Shared manager work forms, reconciliation tables and report plots */
+.ql-work { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; min-width:0; }
+.ql-work > * { min-width:0; }
+.ql-box { padding:clamp(14px,2vw,24px); overflow-wrap:anywhere; }
+.ql-box h2 { font-size:18px; margin:0 0 10px; }
+.ql-box p { font-size:14px; margin:10px 0; line-height:1.6; }
+.ql-controls, .ql-item { display:flex; align-items:end; gap:14px; flex-wrap:wrap; border:0; min-width:0; }
+.ql-controls .manager-field { min-width:min(150px,100%); flex:1 1 156px; max-width:100%; }
+.ql-controls :is(input,select), .ql-box select, .ql-item input:not([type=checkbox]) {
+  border:1px solid #cedae6; border-radius:9px; padding:10px; color:#19324c; min-width:0;
+  font:inherit; min-height:42px; width:100%; background:white; box-sizing:border-box;
+}
+.ql-controls .manager-field:has(select) { flex-basis:205px; }
+.ql-table { overflow:auto; max-width:100%; }
+.ql-table table.mg-table { min-width:720px; width:100%; table-layout:auto; }
+.ql-table table.mg-table :is(th,td) { white-space:normal; min-width:75px; padding:13px 14px; overflow-wrap:anywhere; }
+.ql-table table.mg-table th { white-space:nowrap; }
+.ql-review-table table.mg-table td:is(:nth-child(2),:nth-child(3),:nth-child(5)) { white-space:nowrap; }
+.ql-review-table table.mg-table td:first-child { min-width:126px; }
+.ql-review-table table.mg-table td:nth-child(4) { min-width:190px; }
+.ql-decision { scroll-margin-block:18px; }
+.ql-decision .manager-alert { margin-top:12px; }
+.ql-table caption { text-align:left; padding:15px; font-weight:600; }
+.ql-table .mg-btn {white-space:nowrap;}
+.ql-work summary { color:#11608e; cursor:pointer; }
+.ql-evidence { max-width:70ch; overflow-wrap:anywhere; font-size:14px; }
+.ql-items { display:grid; gap:12px; padding:14px 0; }
+.ql-item { gap:8px; align-items:center; }
+.ql-item input:not([type=checkbox]) { flex:1 1 100px; }
+.ql-chart { margin-top:20px; font-size:14px; }
+.ql-chart > div { display:grid; grid-template-columns:minmax(90px,32%) 1fr auto; gap:12px; align-items:center; margin-top:12px; }
+.ql-chart > div > div { height:10px; background:#edf3f8; border-radius:10px; }
+.ql-chart i { display:block; height:100%; border-radius:10px; background:#197b9c; }
+.ql-decision fieldset { padding:14px 0 0; margin:0; }
+@media(max-width:600px) {
+  .ql-controls .manager-field, .ql-controls .manager-field:has(select) { flex-basis:100%; }
+  .ql-work .manager-stat-grid { grid-template-columns:1fr; }
 }

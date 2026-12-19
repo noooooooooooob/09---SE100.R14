@@ -31,6 +31,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class ExamShiftService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nhom09.backend.modules.manager.service.ManagerScope scope;
+
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final CaKhamRepository shifts;
@@ -50,7 +53,9 @@ public class ExamShiftService {
 
     @Transactional(readOnly = true)
     public List<ExamShiftResponse> list(LocalDate date, String stationCode) {
-        List<CaKham> items = shifts.findForManagement(date, stationCode.trim());
+        if (!stationCode.isBlank()) scope.check(stationCode.trim());
+        List<CaKham> items = shifts.findForManagement(date, stationCode.trim()).stream()
+                .filter(s -> scope.stations().contains(s.getMaTram())).toList();
         if (items.isEmpty()) return List.of();
 
         Set<UUID> referenced = new HashSet<>(
@@ -69,6 +74,7 @@ public class ExamShiftService {
 
     @Transactional(readOnly = true)
     public List<ExamShiftResponse.DoctorOption> doctorOptions(String stationCode) {
+        scope.check(stationCode.trim());
         return doctors.findShiftDoctors(stationCode.trim()).stream()
                 .filter(doctor -> doctor.getStatus() == AccountStatus.HOAT_DONG)
                 .map(doctor -> new ExamShiftResponse.DoctorOption(doctor.getId(), doctor.getName(), doctor.getCode()))
@@ -86,6 +92,7 @@ public class ExamShiftService {
     public ExamShiftResponse update(UUID id, ExamShiftRequest request) {
         CaKham shift = shifts.lockById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám"));
+        scope.check(shift.getMaTram());
         String blocked = editBlockedReason(shift, bookings.existsByIdCaKham(id), LocalDateTime.now(VIETNAM));
         if (blocked != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, blocked);
@@ -94,6 +101,7 @@ public class ExamShiftService {
     }
 
     private ExamShiftResponse save(CaKham shift, ExamShiftRequest request) {
+        scope.check(request.stationCode().trim());
         if (!request.endTime().isAfter(request.startTime())) {
             throw new IllegalArgumentException("Giờ kết thúc phải sau giờ bắt đầu");
         }
@@ -135,7 +143,8 @@ public class ExamShiftService {
                 && !LocalDateTime.of(shift.getNgayKham(), shift.getGioBatDau()).isAfter(now)) {
             return "Ca khám đã bắt đầu";
         }
-        if (hasBooking || booked(shift) > 0) return "Ca đã có phiếu đăng ký";
+        if (hasBooking && booked(shift) == 0) return "Ca còn phiếu lịch sử (kể cả phiếu đã hủy), cần giữ nguyên để đối chiếu";
+        if (booked(shift) > 0) return "Ca đã có phiếu đăng ký";
         return null;
     }
 

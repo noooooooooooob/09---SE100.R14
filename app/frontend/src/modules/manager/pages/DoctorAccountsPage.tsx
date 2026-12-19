@@ -5,35 +5,30 @@ import CreateDoctorForm from '../components/CreateDoctorForm';
 import DoctorTable from '../components/DoctorTable';
 import { useDoctorAccounts } from '../hooks/useDoctorAccounts';
 import { useHealthStations } from '../hooks/useHealthStations';
-import { lockDoctorAccount, unlockDoctorAccount } from '../services/doctorAccountService';
+import { changeDoctor } from '../services/doctorAccountService';
 
 interface Pending {
   account: DoctorAccount;
-  action: 'lock' | 'unlock';
+  action: 'lock' | 'unlock' | 'station';
 }
 
 /** UC17 / UI-48 – Quản lý tài khoản bác sĩ. */
 export default function DoctorAccountsPage() {
   const list = useDoctorAccounts();
-  const { stations, loaded: stationsLoaded } = useHealthStations();
+  const { stations, loaded: stationsLoaded, error: stationError, reload: reloadStations } = useHealthStations();
   const [pending, setPending] = useState<Pending | null>(null);
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function confirmAction() {
+  async function confirmAction(reason: string, station: string) {
     if (!pending) return;
     setActing(true);
     setActionError(null);
     try {
       const { account, action } = pending;
-      if (action === 'lock') await lockDoctorAccount(account.id);
-      else await unlockDoctorAccount(account.id);
-      setNotice(
-        action === 'lock'
-          ? `Đã khóa tài khoản ${account.fullName}.`
-          : `Đã mở khóa tài khoản ${account.fullName}.`,
-      );
+      await changeDoctor(account.id, action, reason, station);
+      setNotice(({lock: "Đã khóa ", unlock: "Đã mở khóa ", station: "Đã đổi trạm cho "})[action] + account.fullName);
       setPending(null);
       list.reload();
     } catch (err) {
@@ -69,6 +64,7 @@ export default function DoctorAccountsPage() {
           {notice}
         </div>
       )}
+      {stationError && <div role="alert" className="mg-alert mg-alert-error">{stationError} <button onClick={reloadStations}>Thử lại</button></div>}
       {list.error && (
         <div className="mg-alert mg-alert-error" role="alert">
           {list.error}{' '}
@@ -79,15 +75,16 @@ export default function DoctorAccountsPage() {
       )}
 
       <section className="mg-card mg-list">
-        <DoctorTable
+        {!list.error && <DoctorTable
           rows={rows}
           loading={list.loading}
+          onMove={(account) => { setActionError(null); setPending({ account, action: 'station' }); }}
           onToggle={(account) => {
             setNotice(null);
             setActionError(null);
             setPending({ account, action: account.status === 'HOAT_DONG' ? 'lock' : 'unlock' });
           }}
-        />
+        />}
         {totalPages > 1 && (
           <div className="mg-pager">
             <span>
@@ -120,7 +117,7 @@ export default function DoctorAccountsPage() {
       />
 
       {pending && (
-        <ConfirmStatusDialog
+        <ConfirmStatusDialog stations={stations}
           account={pending.account}
           action={pending.action}
           busy={acting}

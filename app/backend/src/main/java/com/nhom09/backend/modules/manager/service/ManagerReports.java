@@ -1,0 +1,189 @@
+package com.nhom09.backend.modules.manager.service;
+
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.*;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class ManagerReports {
+    private final ManagerScope scope;
+    private final NamedParameterJdbcTemplate db;
+    private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    public ManagerReports(ManagerScope scope, NamedParameterJdbcTemplate db) {
+        this.scope = scope;
+        this.db = db;
+    }
+
+    public record Filters(String type, LocalDate from, LocalDate to, String region, String station,
+                          Integer ageFrom, Integer ageTo, Integer level, String ageGroup, String gender) {}
+
+    static void period(LocalDate from, LocalDate to) {
+        if (from==null || to==null || to.isBefore(from) || to.isAfter(LocalDate.now(VN)))
+            throw new IllegalArgumentException("Chọn khoảng ngày hợp lệ đến hết hôm nay theo giờ Việt Nam");
+    }
+
+    public Object options() {
+        List<Map<String,Object>> rows = scope.stations().isEmpty() ? List.of() : db.queryForList("""
+            select "maTram" code, "tenTram" name, "khuVuc" region from "TRAMYTE"
+            where "maTram" in (:stations) order by "tenTram"
+            """,Map.of("stations",scope.stations()));
+        return Map.of("stations",rows,"regions",rows.stream().map(r->r.get("region")).filter(Objects::nonNull).distinct().sorted().toList());
+    }
+
+    private Map<String,Object> parameters(Filters f) {
+        if (f.station()!=null && !f.station().isBlank()) scope.check(f.station());
+        var params = new HashMap<String,Object>();
+        params.put("from", f.from());
+        params.put("to", f.to());
+        params.put("region", Objects.toString(f.region(),"").trim());
+        params.put("station", Objects.toString(f.station(),"").trim());
+        params.put("stations",scope.stations().isEmpty()?List.of(""):scope.stations());
+        params.put("ageGroup", Objects.toString(f.ageGroup(),""));
+        params.put("gender", Objects.toString(f.gender(),""));
+        if (!List.of("","0-17","18-59","60+","Chưa rõ").contains(params.get("ageGroup"))
+                || !List.of("","Nam","Nữ","Khác","Chưa rõ").contains(params.get("gender")))
+            throw new IllegalArgumentException("Bộ lọc tuổi hoặc giới tính không hợp lệ");
+        return params;
+    }
+
+    private static final String STATIONS = """
+        with stations as (
+          select * from "TRAMYTE" where "maTram" in (:stations)
+            and (:region='' or "khuVuc"=:region) and (:station='' or "maTram"=:station)
+        )
+        """;
+
+    public Object risks(Filters f) {
+        if (f.from()!=null || f.to()!=null) period(f.from(),f.to());
+        var params = parameters(f);
+        int min = f.ageFrom()==null ? 0 : f.ageFrom(), max = f.ageTo()==null ? 130 : f.ageTo();
+        if (min<0 || max>130 || min>max || f.level()!=null && f.level()!=3 && f.level()!=4)
+            throw new IllegalArgumentException("Tuổi phải từ 0 đến 130 và mức nguy cơ là 3 hoặc 4");
+        params.put("min",min);
+        params.put("max",max);
+        params.put("anyAge",f.ageFrom()==null && f.ageTo()==null);
+        params.put("level",f.level()==null?0:f.level());
+        return db.queryForList(STATIONS + """
+            , latest as (
+              select distinct on (s."idNguoiDan") p.*,s."idNguoiDan",
+                (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date examined
+              from "PHIEUKHAM" p join "SOSUCKHOE" s using ("maSo")
+              where p."mucNguyCoXacNhan" is not null and p."ngayKham" is not null and p."trangThai" <> 'DA_HUY'
+              order by s."idNguoiDan",p."ngayKham" desc,p."maPhieuKham" desc
+            ), patients as (
+              select p."maPhieuKham", n."hoTen",p.examined::text "ngayKham",
+                date_part('year',age((now() at time zone 'Asia/Ho_Chi_Minh')::date,n."ngaySinh"))::int tuoi,
+                p."chanDoanSoBo" "chanDoan",p."ketLuan",p."mucNguyCoXacNhan" "mucNguyCo",
+                t."tenTram" tram, t."khuVuc",to_jsonb(p)->>'ngayXacNhan' "ngayXacNhan",
+                l."ngayTaiKham"::text,l."loiDan" "loiDanTaiKham",m."ngayKe"::text,m."trangThai" "trangThaiDonThuoc"
+              from latest p join stations t using ("maTram")
+              join "NGUOIDUNG" n on n."idNguoiDung"=p."idNguoiDan"
+              left join lateral (select * from "LICHTAIKHAM" where "maPhieuKham"=p."maPhieuKham"
+                order by "ngayTaiKham" desc limit 1) l on true
+              left join lateral (select * from "DONTHUOC" where "maPhieuKham"=p."maPhieuKham"
+                order by "ngayKe" desc limit 1) m on true
+              where p."mucNguyCoXacNhan" in (3,4) and (:level=0 or p."mucNguyCoXacNhan"=:level)
+                and (cast(:from as date) is null or p.examined between cast(:from as date) and cast(:to as date))
+            ) select * from patients where :anyAge or tuoi between :min and :max
+              order by "mucNguyCo" desc,"ngayKham" desc,"maPhieuKham"
+            """,params);
+    }
+
+    private static final String VISITS = """
+        , visits as (
+          select p.*,s."idNguoiDan",t."tenTram",
+            case when n."ngaySinh" is null then 'Chưa rõ'
+              when n."ngaySinh" > cast(:to as date)-interval '18 years' then '0-17'
+              when n."ngaySinh" > cast(:to as date)-interval '60 years' then '18-59' else '60+' end age_group,
+            case lower(n."gioiTinh") when 'nam' then 'Nam' when 'nu' then 'Nữ' when 'nữ' then 'Nữ'
+              when 'khac' then 'Khác' when 'khác' then 'Khác' else 'Chưa rõ' end gender,
+            coalesce(nullif(trim(p."chanDoanSoBo"),''),'Chưa ghi chẩn đoán') diagnosis
+          from "PHIEUKHAM" p join stations t using ("maTram")
+          join "SOSUCKHOE" s using ("maSo") join "NGUOIDUNG" n on n."idNguoiDung"=s."idNguoiDan"
+          where p."trangThai"='HOAN_TAT' and (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date between :from and :to
+        ), filtered as (
+          select * from visits where (:ageGroup='' or age_group=:ageGroup) and (:gender='' or gender=:gender)
+        )
+        """;
+
+    private static final String COVERAGE = """
+        select age_group "group",gender category,count(distinct "idNguoiDan") "primaryValue"
+        from filtered where "maPhieuDK" is not null
+        group by 1,2 order by 1,2
+        """;
+
+    private static final String SETTLEMENT = """
+        select t."tenTram" "group",d."kyGiamDinh" category,q."tongKinhPhi" amount,
+          q."phanBHYT" bhyt,q."phanNganSach" budget,count(k."maKetQua") "totalCases",
+          count(*) filter(where k."ketQua"='XUAT_TOAN') "excludedCases"
+        from "QUYETTOAN" q join review_stations d using ("maDot") join stations t using ("maTram")
+        left join "KETQUAGIAMDINH" k using ("maDot")
+        where d."ngayBatDau">=:from and d."ngayKetThuc"<=:to and q."trangThai" in ('DA_DUYET_CHO_GUI','DA_DUYET','DA_GUI')
+        group by t."tenTram",d."kyGiamDinh",q."maQuyetToan" order by 1,2
+        """;
+
+    private static final String CAPACITY = """
+        , daily as (
+          select c."ngayKham"::text "group",t."tenTram" || ' · ' || n."hoTen" category,
+            coalesce(m."soLuotToiDa",50) capacity,count(r."maPhieuDK") total,
+            count(*) filter(where p."trangThai"='HOAN_TAT') completed,
+            count(*) filter(where r."trangThai"='DA_HUY') cancelled,
+            count(*) filter(where r."trangThai"='DA_DAT' and p."maPhieuKham" is null
+              and c."ngayKham"+c."gioKetThuc"<now() at time zone 'Asia/Ho_Chi_Minh') "noShow",
+            count(p."maPhieuKham") attended,
+            count(*) filter(where p."ngayKham" at time zone 'Asia/Ho_Chi_Minh' >= c."ngayKham"+c."gioBatDau"
+              and p."ngayKham" at time zone 'Asia/Ho_Chi_Minh' < c."ngayKham"+c."gioKetThuc") "onTime"
+          from "CAKHAM" c join stations t using ("maTram") join "NGUOIDUNG" n on n."idNguoiDung"=c."idBacSi"
+          left join "DINHMUCBACSI" m on m."idBacSi"=c."idBacSi" and m."ngayKham"=c."ngayKham"
+          left join "PHIEUDANGKY" r using ("idCaKham") left join "PHIEUKHAM" p using ("maPhieuDK")
+          where c."ngayKham" between :from and :to
+          group by c."ngayKham",c."idBacSi",c."maTram",t."tenTram",n."hoTen",m."soLuotToiDa"
+        )
+        select *,round(100.0*(total-cancelled)/capacity,2) rate,
+          round(100.0*"onTime"/nullif(attended,0),2) "onTimeRate",
+          round(100.0*cancelled/nullif(total,0),2) "cancelRate",
+          round(100.0*"noShow"/nullif(total-cancelled,0),2) "absenceRate"
+        from daily order by 1,2
+        """;
+
+    public Object report(Filters f) {
+        period(f.from(),f.to());
+        var params = parameters(f);
+        if (f.type()==null) throw new IllegalArgumentException("Thiếu loại báo cáo");
+        if (Set.of("capacity","settlement").contains(f.type()) &&
+                (!params.get("gender").equals("") || !params.get("ageGroup").equals("")))
+            throw new IllegalArgumentException("Loại báo cáo này chỉ lọc theo kỳ và địa bàn");
+        String sql = switch(f.type()) {
+            case "coverage" -> VISITS + COVERAGE;
+            case "disease" -> VISITS + """
+                select diagnosis "group",age_group||' · '||gender category,count(*) "primaryValue",
+                  count(distinct "idNguoiDan") "secondaryValue" from filtered group by 1,2 order by 3 desc,1,2
+                """;
+            case "referrals" -> VISITS + """
+                select coalesce(to_jsonb(h)->>'noiTiepNhan','Chưa ghi') "group",f.diagnosis category,h."lyDo" reason,
+                  count(*) "primaryValue" from filtered f join "HOSOCHUYENTUYEN" h using ("maPhieuKham")
+                  group by 1,2,3 order by 4 desc,1,2
+                """;
+            case "settlement" -> ", " + ManagerWorkService.REVIEW_STATIONS + SETTLEMENT;
+            case "capacity" -> CAPACITY;
+            default -> throw new IllegalArgumentException("Loại báo cáo không hợp lệ");
+        };
+        var rows = db.queryForList(STATIONS+sql,params);
+        return Map.of("type",f.type(),"from",f.from(),"to",f.to(),"rows",rows,"totalRows",rows.size(),
+                "generatedAt",OffsetDateTime.now(VN));
+    }
+
+    @Transactional
+    public Object save(Filters f) {
+        report(f);
+        db.getJdbcTemplate().update("""
+            insert into "BAOCAOTHONGKE" ("maBaoCao","idQuanLy","loaiBaoCao","kyBaoCao","ngayLap")
+            values (?,?,?,?,now())
+            ""","BC-"+UUID.randomUUID(),scope.actor(),f.type(),f.from()+" – "+f.to());
+        return Map.of("message","Đã lưu lịch sử báo cáo");
+    }
+}

@@ -1,208 +1,102 @@
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Check, CircleHelp, FileCheck2, FilePlus2, RefreshCw, ShieldAlert, X } from "lucide-react";
-import { managerApi, type ReviewBatch, type ReviewRecord } from "../services/managerApi";
-import "../manager.css";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {managerApi,type ReviewRecord} from "../services/managerApi";
+import {useAction,useManagerQuery} from "../hooks/useManagerQuery";
+import {todayInVietnam} from "../managerDate";
+import {Feedback} from "../components/ManagerTools";
+import {fmt,label,money} from "../managerFormat";
 
-function dateLabel(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("vi-VN");
-}
-
-function statusLabel(status: string) {
-  if (status === "HOP_LE") return "Hợp lệ";
-  if (status === "XUAT_TOAN") return "Xuất toán";
-  if (status === "DA_GIAM_DINH") return "Đã hoàn tất";
-  return "Chờ xử lý";
+type DecisionProps={row:ReviewRecord;error:string;busy:boolean;save:(body:object)=>void;locked:boolean};
+function Decision({row:r,busy,save,locked,error}:DecisionProps) {
+  const panel=useRef<HTMLFormElement>(null);
+  useEffect(()=>{ panel.current?.scrollIntoView({block:"nearest"}); },[]);
+  const [result,set]=useState(r.ketQua==="XUAT_TOAN"?"XUAT_TOAN":"HOP_LE");
+  const [exclusion,scope]=useState(r.phamViXuatToan||"TOAN_BO");
+  const excluded=result==="XUAT_TOAN";
+  return <form ref={panel} className="manager-card ql-box ql-decision" onSubmit={e=>{
+    e.preventDefault();
+    const data=new FormData(e.currentTarget);
+    save({result,exclusion,reason:data.get("reason"),evidence:data.get("evidence"),
+      cost:Number(data.get("cost")),rate:Number(data.get("rate")),excluded:Number(data.get("excluded"))});
+  }}>
+    <h2>{r.hoTen} · {r.maPhieuKham}</h2>
+    <p>{fmt(r.ngayKham)} · {r.tram} · Gói {r.maGoi} · Đăng ký {r.maPhieuDK||"chưa ghi"}</p>
+    <p>{r.chanDoan || "Chưa ghi chẩn đoán"} · {r.ketLuan || "Chưa có kết luận"}</p>
+    {(r.lyDoGanCo || r.thieuDuLieu) && <p className={r.canCu ? "" : "manager-callout warning"}>
+      {r.canCu ? "Lý do đã đối chiếu · " : ""}{r.lyDoGanCo || r.thieuDuLieu}
+    </p>}
+    <details><summary>Xem căn cứ từ phiếu nguồn</summary><p className="ql-evidence">{r.bangChung}</p></details>
+    <fieldset disabled={busy || locked} className="ql-controls">
+      <label className="manager-field">Chi phí thực tế (đ)<input name="cost" required type="number" min="0" step="0.01" defaultValue={r.chiPhi??""}/></label>
+      <label className="manager-field">BHYT (%)<input name="rate" type="number" required min="0" max="100" step="0.01" defaultValue={r.tyLeBHYT??""}/></label>
+      <label className="manager-field">Nguồn chứng từ đối chiếu<input required name="evidence" maxLength={500} defaultValue={r.canCu||""}/></label>
+      <label className="manager-field">Kết quả<select value={result} onChange={e=>set(e.target.value)}><option value="HOP_LE">Hợp lệ</option><option value="XUAT_TOAN">Xuất toán</option></select></label>
+      {excluded && <label className="manager-field">Phạm vi<select value={exclusion} onChange={e=>scope(e.target.value)}><option value="TOAN_BO">Toàn bộ</option><option value="MOT_PHAN">Một phần</option></select></label>}
+      {excluded && exclusion==="MOT_PHAN" && <label className="manager-field">Số tiền bị loại<input required name="excluded" type="number" min="0.01" step="0.01" defaultValue={r.tienLoai||""}/></label>}
+      <label className="manager-field">Lý do xử lý<input required maxLength={500} name="reason" defaultValue={r.giaiTrinh||""}/></label>
+      {!locked && <button className="manager-button primary">{busy ? "Đang lưu…" : "Lưu kết quả"}</button>}
+    </fieldset>
+    <Feedback error={error}/>
+  </form>;
 }
 
 export default function ReviewManagementPage() {
-  const [batches, setBatches] = useState<ReviewBatch[]>([]);
-  const [batchId, setBatchId] = useState("");
-  const [recordLoad, setRecordLoad] = useState<{ batchId: string; items: ReviewRecord[]; error?: string } | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [selectedId, setSelectedId] = useState("");
-  const [reasonDraft, setReasonDraft] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const batch = batches.find((item) => item.maDot === batchId);
-  const currentRecords = recordLoad?.batchId === batchId ? recordLoad : null;
-  const records = currentRecords?.items ?? [];
-  const recordsLoading = Boolean(batchId && !currentRecords);
-  const selected = records.find((item) => item.id === selectedId) ?? records[0];
-  const reason = reasonDraft ?? selected?.lyDoXuatToan ?? selected?.lyDoGanCo ?? "";
-  const flaggedCount = records.filter((item) => item.biGanCo || item.trungGoi || item.saiGoi).length;
-  const pendingCount = records.filter((item) => item.ketQua === "CHO_XU_LY" || item.ketQua === "CHO_GIAM_DINH").length;
-  const isClosed = batch?.trangThai === "DA_GIAM_DINH";
-  const needsReason = Boolean(selected && (selected.biGanCo || selected.trungGoi || selected.saiGoi));
-
-  const loadBatches = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await managerApi.reviewBatches();
-      setBatches(result);
-      setBatchId((current) => result.some((item) => item.maDot === current) ? current : result[0]?.maDot ?? "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được đợt giám định");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void loadBatches(); }, [loadBatches]);
-  useEffect(() => {
-    if (!batchId) return;
-    const controller = new AbortController();
-    void managerApi.reviewRecords(batchId, controller.signal)
-      .then((items) => {
-        if (!controller.signal.aborted) setRecordLoad({ batchId, items });
-      })
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) {
-          setRecordLoad({ batchId, items: [], error: err instanceof Error ? err.message : "Không tải được hồ sơ giám định" });
-        }
-      });
-    return () => controller.abort();
-  }, [batchId, reloadKey]);
-
-  const refresh = () => {
-    setRecordLoad(null);
-    setReloadKey((key) => key + 1);
-    void loadBatches();
-  };
-
-  const runAction = async (action: () => Promise<unknown>, success: string) => {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await action();
-      setNotice(success);
-      setReasonDraft(null);
-      refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Thao tác không thành công");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDecision = (result: "HOP_LE" | "XUAT_TOAN") => {
-    if (!selected) return;
-    if ((result === "XUAT_TOAN" || needsReason) && !reason.trim()) {
-      setError(result === "XUAT_TOAN" ? "Nhập lý do xuất toán trước khi lưu." : "Hồ sơ có dấu hiệu cần giải trình nếu vẫn xác nhận hợp lệ.");
-      return;
-    }
-    void runAction(
-      () => managerApi.updateReview(selected.id, result, reason.trim()),
-      result === "HOP_LE" ? "Đã xác nhận hồ sơ hợp lệ." : "Đã ghi nhận hồ sơ xuất toán."
-    );
-  };
-
-  return (
-    <section className="manager-page">
-      <div className="manager-page-heading">
-        <div><h1>Giám định hồ sơ khám</h1>
-          <p>Rà soát phiếu khám hoàn tất, ghi nhận kết quả hợp lệ hoặc xuất toán kèm lý do.</p></div>
-        <button className="manager-button secondary" type="button" onClick={refresh} disabled={loading || recordsLoading || busy}><RefreshCw size={16} /> Làm mới</button>
+  const batches=useManagerQuery(managerApi.reviewBatches);
+  const stations=useManagerQuery(managerApi.riskFilters);
+  const [id,select]=useState("");
+  const [adding,open]=useState(false);
+  const [active,view]=useState("");
+  const batch=batches.data?.find(b=>b.maDot===id) ?? batches.data?.[0];
+  const key=batch?.maDot || "";
+  const rows=useManagerQuery(useCallback(()=>managerApi.reviewRecords(key),[key]),!!key);
+  const action=useAction();
+  const locked=batch?.trangThai!=="DANG_GIAM_DINH";
+  function reset() { view(""); action.reset(); }
+  function run(task:()=>Promise<unknown>,message:string) {
+    void action.run(async()=>{ await task(); reset(); batches.refresh(); rows.refresh(); },message);
+  }
+  const current=rows.data?.find(r=>r.id===active);
+  return <section className="manager-page ql-work">
+    <header className="manager-page-heading"><div><h1>Giám định hồ sơ</h1><p>Đối chiếu chi phí và tỷ lệ BHYT từng phiếu theo chứng từ trước khi lập dự thảo quyết toán.</p></div>
+      <button className="manager-button primary" disabled={action.busy || !stations.data || !batches.data} onClick={()=>{reset();open(!adding);}}>{adding?"Hủy tạo đợt":"Tạo đợt giám định"}</button></header>
+    {stations.error && <Feedback {...stations}/>}
+    {adding && <form className="manager-card ql-box ql-controls" onSubmit={e=>{
+      e.preventDefault();
+      const data=new FormData(e.currentTarget);
+      run(async()=>{
+        const b=await managerApi.createBatch({station:String(data.get("station")),name:String(data.get("name")),from:String(data.get("from")),to:String(data.get("to"))});
+        select(b.maDot);open(false);
+      },"Đã tạo đợt và nạp phiếu hoàn tất");
+    }}>
+      <p>Chọn trạm và kỳ có phiếu hoàn tất chưa giám định.</p>
+      <label className="manager-field">Tên đợt<input name="name" required maxLength={100}/></label>
+      <label className="manager-field">Trạm y tế<select name="station" required><option value="">Chọn trạm</option>
+        {stations.data?.stations.map(s=><option value={s.code} key={s.code}>{s.name}</option>)}</select></label>
+      <label className="manager-field">Từ ngày<input name="from" type="date" required max={todayInVietnam()}/></label>
+      <label className="manager-field">Đến ngày<input name="to" type="date" required max={todayInVietnam()}/></label>
+      <button className="manager-button primary" disabled={action.busy}>Tạo và nạp phiếu</button>
+    </form>}
+    <Feedback {...batches}/><Feedback {...rows}/>{!current && <Feedback {...action}/>}
+    {batches.data?.length===0 && <p>Chưa có đợt giám định.{stations.data && " Chọn trạm và kỳ khám để bắt đầu."}</p>}
+    {batch && <><div className="manager-card ql-box">
+      <div className="ql-controls">
+        <label className="manager-field">Đợt giám định<select value={key} disabled={action.busy} onChange={e=>{select(e.target.value);reset();}}>
+          {batches.data?.map(b=><option key={b.maDot} value={b.maDot}>{b.kyGiamDinh} · {b.maTram} · {fmt(b.ngayBatDau)} – {fmt(b.ngayKetThuc)}</option>)}
+        </select></label>
+        {!locked && <><button className="manager-button secondary" disabled={action.busy} onClick={()=>run(()=>managerApi.loadCompletedRecords(key),"Đã cập nhật phiếu hoàn tất")}>Nạp phiếu</button>
+        <button className="manager-button primary" disabled={action.busy || !batch.tongHoSo || !!batch.choGiamDinh} onClick={()=>{if(confirm("Khóa kết quả và lập dự thảo quyết toán?"))run(()=>managerApi.completeReview(key),"Đã lập dự thảo. Xem ở Phê duyệt quyết toán.");}}>Hoàn tất đợt</button></>}
       </div>
-
-      {(error || currentRecords?.error) && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error || currentRecords?.error}</div>}
-      {notice && <div className="manager-alert success" role="status"><Check size={18} />{notice}</div>}
-
-      <div className="manager-toolbar-card">
-        <label className="manager-field manager-batch-field">Đợt giám định
-          <select value={batchId} onChange={(event) => {
-            setBatchId(event.target.value);
-            setRecordLoad(null);
-            setSelectedId("");
-            setReasonDraft(null);
-            setNotice("");
-            setError("");
-          }} disabled={loading || busy || batches.length === 0}>
-            {batches.length === 0 && <option value="">Chưa có đợt giám định</option>}
-            {batches.map((item) => <option value={item.maDot} key={item.maDot}>{item.kyGiamDinh} · {item.maDot}</option>)}
-          </select>
-        </label>
-        {batch && <div className="manager-batch-meta"><span className={`manager-status ${isClosed ? "positive" : "warning"}`}>{statusLabel(batch.trangThai)}</span>
-          <span>{dateLabel(batch.ngayBatDau)} – {dateLabel(batch.ngayKetThuc)}</span></div>}
-        {batch && !isClosed && <div className="manager-toolbar-actions">
-          <button type="button" className="manager-button secondary" disabled={busy || recordsLoading} onClick={() => void runAction(async () => {
-            const result = await managerApi.loadCompletedRecords(batchId);
-            setNotice(`Đã nạp ${result.added} phiếu khám hoàn tất chưa được giám định.`);
-          }, "Đã nạp hồ sơ khám hoàn tất.") }><FilePlus2 size={16} /> Nạp phiếu hoàn tất</button>
-          <button type="button" className="manager-button secondary" disabled={busy || pendingCount === 0} onClick={() => void runAction(async () => {
-            const result = await managerApi.approveUnflagged(batchId);
-            setNotice(`Đã xác nhận ${result.updated} hồ sơ không gắn cờ là hợp lệ.`);
-          }, "Đã xử lý các hồ sơ không gắn cờ.") }><Check size={16} /> Duyệt nhanh hồ sơ sạch</button>
-          <button type="button" className="manager-button primary" disabled={busy || records.length === 0 || pendingCount > 0} onClick={() => {
-            if (window.confirm("Hoàn tất đợt giám định? Sau khi hoàn tất, các kết quả trong đợt sẽ bị khóa.")) {
-              void runAction(() => managerApi.completeReview(batchId), "Đợt giám định đã hoàn tất.");
-            }
-          }}><FileCheck2 size={16} /> Hoàn tất đợt</button>
-        </div>}
-      </div>
-
-      <div className="manager-stat-grid three">
-        <div className="manager-stat-card"><span>Tổng hồ sơ</span><strong>{records.length}</strong><small>Đang thuộc đợt đã chọn</small></div>
-        <div className="manager-stat-card"><span>Chờ xử lý</span><strong>{pendingCount}</strong><small>Cần có kết quả trước khi hoàn tất</small></div>
-        <div className="manager-stat-card"><span>Có dấu hiệu cần xem</span><strong>{flaggedCount}</strong><small>Trùng gói, sai gói hoặc cờ giám định</small></div>
-      </div>
-
-      {loading || recordsLoading ? <p role="status">Đang tải hồ sơ giám định…</p> : currentRecords?.error ? null : !batch ? (
-        !error && <div className="manager-empty"><CircleHelp size={28} /><h2>Chưa có đợt giám định</h2><p>Đợt giám định cần được khai báo trước khi nạp và rà soát hồ sơ.</p></div>
-      ) : (
-        <div className="manager-review-grid">
-          <section className="manager-card manager-record-list">
-            <div className="manager-card-heading"><div><h2>Hồ sơ trong đợt</h2><p>{records.length} phiếu khám</p></div></div>
-            {records.length === 0 ? <div className="manager-empty compact"><FilePlus2 size={25} /><h3>Chưa có hồ sơ trong đợt</h3><p>Dùng “Nạp phiếu hoàn tất” để lấy các phiếu khám trong khoảng ngày của đợt.</p></div> :
-              <div className="manager-record-buttons">{records.map((item) => {
-                const flagged = item.biGanCo || item.trungGoi || item.saiGoi;
-                return <button type="button" key={item.id} disabled={busy} className={`manager-record-option${selected?.id === item.id ? " selected" : ""}`} onClick={() => { setSelectedId(item.id); setReasonDraft(null); setError(""); }}>
-                  <span className="manager-record-option-top"><strong>{item.hoTen || "Chưa có thông tin người dân"}</strong><span className={`manager-status ${item.ketQua === "HOP_LE" ? "positive" : item.ketQua === "XUAT_TOAN" ? "negative" : "warning"}`}>{statusLabel(item.ketQua)}</span></span>
-                  <span>{item.maPhieuKham} · {dateLabel(item.ngayKham)}</span>
-                  {flagged && <small className="manager-flag-line"><ShieldAlert size={13} /> Có dấu hiệu cần kiểm tra</small>}
-                </button>;
-              })}</div>}
-          </section>
-
-          <section className="manager-card manager-review-detail">
-            {!selected ? <div className="manager-empty compact"><FileCheck2 size={25} /><h3>Chọn một hồ sơ</h3><p>Chi tiết giám định sẽ hiển thị tại đây.</p></div> : <>
-              <div className="manager-card-heading"><div><span className="manager-eyebrow">CHI TIẾT PHIẾU KHÁM</span><h2>{selected.hoTen || "Người dân"}</h2></div>
-                <span className={`manager-status ${selected.ketQua === "HOP_LE" ? "positive" : selected.ketQua === "XUAT_TOAN" ? "negative" : "warning"}`}>{statusLabel(selected.ketQua)}</span></div>
-              <div className="manager-detail-grid">
-                <div><span>Mã phiếu khám</span><strong>{selected.maPhieuKham}</strong></div>
-                <div><span>Ngày khám</span><strong>{dateLabel(selected.ngayKham)}</strong></div>
-                <div><span>CCCD</span><strong>{selected.cccd || "—"}</strong></div>
-                <div><span>Ngày sinh</span><strong>{dateLabel(selected.ngaySinh)}</strong></div>
-                <div><span>Trạm y tế</span><strong>{selected.tram || "—"}</strong></div>
-                <div><span>Gói khám</span><strong>{selected.maGoi || "—"}</strong></div>
-                <div><span>Mức nguy cơ đã xác nhận</span><strong>{selected.mucNguyCo ?? "—"}</strong></div>
-                <div><span>Chẩn đoán sơ bộ</span><strong>{selected.chanDoan || "Chưa ghi"}</strong></div>
-              </div>
-              {(selected.biGanCo || selected.trungGoi || selected.saiGoi) && <div className="manager-flag-box"><ShieldAlert size={17} /><div><strong>Cần rà soát dấu hiệu</strong>
-                {selected.biGanCo && <span>Hồ sơ đã được gắn cờ: {selected.lyDoGanCo || "chưa có diễn giải"}</span>}
-                {selected.trungGoi && <span>Có lượt cùng mã sức khỏe trong chu kỳ áp dụng của gói khám.</span>}
-                {selected.saiGoi && <span>Mã gói trên phiếu khám không trùng với phiếu đăng ký.</span>}
-              </div></div>}
-              {selected.lyDoXuatToan && <div className="manager-reason-box"><strong>Lý do xuất toán đã ghi</strong><span>{selected.lyDoXuatToan}</span></div>}
-              {!isClosed && <div className="manager-decision-panel">
-                <label className="manager-field">Giải trình / lý do xuất toán{(needsReason || selected.ketQua === "XUAT_TOAN") && <em> Bắt buộc</em>}
-                  <textarea value={reason} onChange={(event) => setReasonDraft(event.target.value)} disabled={busy} rows={3} placeholder={needsReason ? "Giải trình căn cứ xác nhận hoặc nêu lý do loại hồ sơ" : "Nhập lý do nếu loại hồ sơ khỏi quyết toán"} />
-                </label>
-                <div className="manager-decision-actions">
-                  <button className="manager-button primary" type="button" disabled={busy} onClick={() => handleDecision("HOP_LE")}><Check size={16} /> Xác nhận hợp lệ</button>
-                  <button className="manager-button danger" type="button" disabled={busy} onClick={() => handleDecision("XUAT_TOAN")}><X size={16} /> Xuất toán</button>
-                </div>
-              </div>}
-            </>}
-          </section>
-        </div>
-      )}
-    </section>
-  );
+      <p>{label(batch.trangThai)} · {batch.tongHoSo} hồ sơ · {batch.choGiamDinh} chờ xử lý · {batch.hopLe} hợp lệ · {batch.xuatToan} xuất toán</p>
+      {!locked && batch.lyDoTuChoi && <p className="manager-callout warning">Lý do trả lại · {batch.lyDoTuChoi}</p>}
+    </div>
+    {current && <Decision key={current.id} row={current} error={action.error} busy={action.busy} locked={locked} save={body=>run(()=>managerApi.updateReview(current.id,body),"Đã lưu kết quả")}/>}
+    {rows.data?.length===0 && <p>Chưa có phiếu hoàn tất trong đợt này.</p>}
+    {!!rows.data?.length && <div className="manager-card ql-table ql-review-table"><table className="mg-table">
+      <thead><tr><th>Hồ sơ</th><th>Ngày khám</th><th>Chi phí</th><th>Đối chiếu chứng từ</th><th>Kết quả</th><th>Đối chiếu</th></tr></thead>
+      <tbody>{rows.data.map(r=><tr key={r.id} className={r.id===active?"mg-row-selected":""}>
+        <td>{r.hoTen}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{money(r.chiPhi)}</td>
+        <td>{r.canCu ? "Đã đối chiếu" : (r.lyDoGanCo || r.thieuDuLieu || "Chưa đối chiếu")}</td><td>{label(r.ketQua)}</td>
+        <td><button className="mg-btn" disabled={action.busy} onClick={()=>{open(false);view(active===r.id?"":r.id);action.reset();}}>{active===r.id?"Đóng":"Mở phiếu"}</button></td>
+      </tr>)}</tbody>
+    </table></div>}</>}
+  </section>;
 }

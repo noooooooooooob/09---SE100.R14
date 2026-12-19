@@ -19,7 +19,7 @@ public record ScheduleCoordinationResponse(
     public record Slot(String key, String label) {
     }
 
-    public record ShiftLoad(UUID shiftId, String slotKey, String slotLabel, String stationCode, int booked) {
+    public record ShiftLoad(UUID shiftId, String slotKey, String slotLabel, String stationCode, int booked, boolean canReceive) {
     }
 
     public record DoctorLoad(

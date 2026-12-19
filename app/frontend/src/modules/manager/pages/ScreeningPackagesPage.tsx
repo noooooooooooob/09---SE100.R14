@@ -67,7 +67,7 @@ export default function ScreeningPackagesPage() {
           value={list.keyword}
           onChange={(ev) => list.setKeyword(ev.target.value)}
         />
-        <button type="button" className="mg-btn mg-btn-dark" onClick={() => openPanel(null)}>
+        <button type="button" className="mg-btn mg-btn-dark" disabled={list.loading || !!list.error} onClick={() => openPanel(null)}>
           Tạo gói mới
         </button>
       </div>
@@ -86,9 +86,11 @@ export default function ScreeningPackagesPage() {
         </div>
       )}
 
-      <section className="mg-card mg-list">
-        <PackageTable rows={list.data} loading={list.loading} onEdit={(pkg) => openPanel(pkg)} />
-      </section>
+      {!list.error && (
+        <section className="mg-card mg-list">
+          <PackageTable rows={list.data} loading={list.loading} onEdit={(pkg) => openPanel(pkg)} />
+        </section>
+      )}
 
       <div ref={panelRef}>
         {panel && (

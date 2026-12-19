@@ -127,7 +127,9 @@ public class AuthService {
             throw new LockedException("Tài khoản đã bị khóa. Vui lòng liên hệ quản lý.");
         }
 
-        String token = jwtService.generateToken(account.getIdentifier());
+        String token = account.getRole() == Role.QUAN_LY
+                ? jwtService.generateManagerToken(account.getIdentifier(), account.getId())
+                : jwtService.generateToken(account.getIdentifier());
         CitizenMeta meta = resolveCitizenMeta(account);
 
         return new LoginResponse(
@@ -161,6 +163,10 @@ public class AuthService {
         );
     }
 
+    public void logout(AccountPrincipal user) {
+        if (user != null && user.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(user.getAccountId());
+    }
+
     @Transactional
     public void changePassword(AccountPrincipal principal, ChangePasswordRequest request) {
         Account account = accountRepository.findById(principal.getAccountId())
@@ -169,6 +175,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.currentPassword(), account.getPasswordHash())) {
             throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
         }
+        if (account.getRole() == Role.QUAN_LY &&
+                request.newPassword().codePointCount(0, request.newPassword().length()) < 8)
+            throw new IllegalArgumentException("Mật khẩu mới cần ít nhất 8 ký tự");
         validateBcryptPassword(request.newPassword());
         if (passwordEncoder.matches(request.newPassword(), account.getPasswordHash())) {
             throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
@@ -176,6 +185,7 @@ public class AuthService {
 
         account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         accountRepository.save(account);
+        if (account.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(account.getId());
     }
 
     @Transactional
@@ -190,6 +200,7 @@ public class AuthService {
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
+        if (account.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(account.getId());
     }
 
     private CitizenMeta resolveCitizenMeta(Account account) {

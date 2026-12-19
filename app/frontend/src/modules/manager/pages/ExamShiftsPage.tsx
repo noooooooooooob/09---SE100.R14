@@ -102,7 +102,7 @@ export default function ExamShiftsPage() {
             {stations?.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
           </select>
         </label>
-        <Link to={`/manager/appointments?date=${date}`} className="manager-button secondary">
+        <Link to={`/manager/appointments?date=${date}&stationCode=${encodeURIComponent(stationCode)}`} className="manager-button secondary">
           <CalendarDays size={16} aria-hidden="true" /> Điều phối lịch khám
         </Link>
       </div>

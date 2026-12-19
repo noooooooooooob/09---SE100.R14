@@ -44,6 +44,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ScheduleCoordinationService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nhom09.backend.modules.manager.service.ManagerScope scope;
+
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter KEY_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter LABEL_FMT = DateTimeFormatter.ofPattern("HH'h'mm");
@@ -55,6 +58,7 @@ public class ScheduleCoordinationService {
     private final ScheduleAppointmentRepository appointmentRepository;
     private final TramYTeRepository stationRepository;
     private final DoctorCapacityService capacity;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public ScheduleCoordinationService(
             DoctorLoadRepository shiftRepository,
@@ -62,7 +66,8 @@ public class ScheduleCoordinationService {
             DinhMucBacSiRepository limitRepository,
             ScheduleAppointmentRepository appointmentRepository,
             TramYTeRepository stationRepository,
-            DoctorCapacityService capacity
+            DoctorCapacityService capacity,
+            org.springframework.jdbc.core.JdbcTemplate jdbc
     ) {
         this.shiftRepository = shiftRepository;
         this.shiftLocks = shiftLocks;
@@ -70,6 +75,7 @@ public class ScheduleCoordinationService {
         this.appointmentRepository = appointmentRepository;
         this.stationRepository = stationRepository;
         this.capacity = capacity;
+        this.jdbc = jdbc;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +87,7 @@ public class ScheduleCoordinationService {
     @Transactional
     public ScheduleCoordinationResponse adjustDailyLimit(AdjustDailyLimitRequest request, UUID managerId) {
         requireNotPast(request.date());
+        scope.check(lockActive(request.doctorId()));
         if (!shiftRepository.existsByIdBacSiAndNgayKham(request.doctorId(), request.date())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bác sĩ không có lịch khám trong ngày này");
         }
@@ -125,7 +132,11 @@ public class ScheduleCoordinationService {
         if (!Objects.equals(from.getMaTram(), to.getMaTram())) {
             throw new IllegalArgumentException("Chỉ chuyển luồng giữa các ca của cùng một trạm y tế");
         }
+        scope.check(from.getMaTram());
         requireNotPast(from.getNgayKham());
+        if (!future(to)) throw new IllegalArgumentException("Ca nhận đã bắt đầu");
+        if (!to.getMaTram().equals(lockActive(to.getIdBacSi())))
+            throw new IllegalArgumentException("Bác sĩ đã đổi trạm");
 
         int count = request.count();
         if (count > movable.size()) {
@@ -155,9 +166,30 @@ public class ScheduleCoordinationService {
         return buildOverview(from.getNgayKham());
     }
 
+    private String lockActive(UUID doctor) {
+        var stations = jdbc.queryForList("""
+            select "maTram" from "BACSI" where "idNguoiDung"=? for update
+            """, String.class, doctor);
+        if (stations.isEmpty() || !active(doctor))
+            throw new IllegalArgumentException("Bác sĩ không còn hoạt động");
+        return stations.getFirst();
+    }
+
+    private boolean active(UUID doctor) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from "NGUOIDUNG" n join "TAIKHOAN" t using ("idTaiKhoan")
+              where n."idNguoiDung"=? and lower(t."trangThai") in ('hoạt động','hoat_dong','active','hoat dong'))
+            """, Boolean.class, doctor));
+    }
+
+    private static boolean future(CaKham s) {
+        return s.getGioBatDau() != null && s.getNgayKham().atTime(s.getGioBatDau())
+                .isAfter(java.time.LocalDateTime.now(VN));
+    }
+
     private ScheduleCoordinationResponse buildOverview(LocalDate date) {
         List<CaKham> shifts = shiftRepository.findByNgayKhamOrderByGioBatDauAsc(date).stream()
-                .filter(s -> s.getIdBacSi() != null)
+                .filter(s -> s.getIdBacSi() != null && scope.stations().contains(s.getMaTram()))
                 .toList();
 
         Map<String, Slot> slotMap = new LinkedHashMap<>();
@@ -192,9 +224,10 @@ public class ScheduleCoordinationService {
                     DoctorCapacityService.MAX_DAILY);
             String[] name = names.get(doctorId);
             String stationCode = doctorShifts.get(0).getMaTram();
+            boolean active = active(doctorId);
             List<ShiftLoad> shiftLoads = doctorShifts.stream()
                     .map(s -> new ShiftLoad(s.getIdCaKham(), slotKey(s), slotLabel(s), s.getMaTram(),
-                            nz(s.getSoLuotDaDat())))
+                            nz(s.getSoLuotDaDat()), active && future(s)))
                     .toList();
             return new DoctorLoad(
                     doctorId,
@@ -208,7 +241,7 @@ public class ScheduleCoordinationService {
         }).sorted(Comparator.comparing(DoctorLoad::doctorName, String.CASE_INSENSITIVE_ORDER)).toList();
 
         int booked = doctors.stream().mapToInt(DoctorLoad::total).sum();
-        int available = doctors.stream().mapToInt(d -> Math.max(0, d.limit() - d.total())).sum();
+        int available = doctors.stream().filter(d -> d.shifts().stream().anyMatch(ShiftLoad::canReceive)).mapToInt(d -> Math.max(0, d.limit() - d.total())).sum();
         int fullDoctors = (int) doctors.stream().filter(DoctorLoad::full).count();
 
         return new ScheduleCoordinationResponse(

@@ -2,6 +2,8 @@ import axios from "axios";
 import axiosClient from "../../../services/api/axiosClient";
 
 export interface ReviewBatch {
+  maTram: string;
+  lyDoTuChoi?: string;
   maDot: string;
   kyGiamDinh: string;
   ngayBatDau: string;
@@ -25,14 +27,26 @@ export interface ReviewRecord {
   mucNguyCo: number | null;
   maGoi: string;
   hoTen: string | null;
-  ngaySinh: string | null;
-  cccd: string | null;
+  chiPhi: number | null;
+  tyLeBHYT: number | null;
+  tienLoai: number;
+  phamViXuatToan?: string;
+  thieuDuLieu?: string;
+  bangChung?: string;
+  giaiTrinh?: string;
+  canCu?: string;
+  maPhieuDK?: string;
+  ketLuan?: string;
   tram: string | null;
-  trungGoi: boolean;
-  saiGoi: boolean;
+
 }
 
 export interface Settlement {
+  maTram: string;
+  ngayDuyet?: string;
+  trangThaiGui?: string;
+  lyDoS1?: string;
+  maThamChieu?: string;
   maQuyetToan: string;
   maDot: string;
   kyGiamDinh: string;
@@ -55,13 +69,10 @@ export interface RiskFilters {
 
 export interface RiskRecord {
   maPhieuKham: string;
-  maSo: string;
   hoTen: string;
-  ngaySinh: string | null;
   tuoi: number | null;
-  cccd: string;
-  nhomDoiTuong: string | null;
-  diaChi: string | null;
+  ngayXacNhan?: string;
+  ketLuan?: string;
   ngayKham: string;
   chanDoan: string | null;
   mucNguyCo: 3 | 4;
@@ -75,6 +86,7 @@ export interface RiskRecord {
 
 export type ReportType = "coverage" | "disease" | "settlement" | "referrals" | "capacity";
 export interface ReportRow {
+  [key: string]: string | number | null | undefined;
   group: string;
   category: string;
   primaryValue?: number;
@@ -91,6 +103,7 @@ export interface ReportRow {
   noShow?: number;
 }
 export interface ManagerReport {
+  generatedAt: string;
   type: ReportType;
   from: string;
   to: string;
@@ -117,18 +130,27 @@ async function request<T>(promise: Promise<{ data: T }>, fallback: string): Prom
 
 const ROOT = "/api/v1/manager";
 
+export interface Filters {
+  region?: string; station?: string; from?: string; to?: string;
+  ageFrom?: number; ageTo?: number; level?: number; ageGroup?: string; gender?: string; type?: ReportType;
+}
+export interface SettlementDetail { records: ReviewRecord[]; configured: boolean; bienBan?: string }
 export const managerApi = {
+  createBatch: (body: {name:string; station:string; from:string; to:string}) =>
+    request<{maDot:string}>(axiosClient.post(ROOT+"/review/batches",body),"Không tạo được đợt"),
+  settlement: (batch:string) => request<SettlementDetail>(axiosClient.get(ROOT+"/settlements/"+encodeURIComponent(batch)),"Không tải được chi tiết"),
+  send: (batch:string) => request(axiosClient.post(ROOT+"/settlements/"+encodeURIComponent(batch)+"/send"),"Không gửi được"),
   reviewBatches: () => request<ReviewBatch[]>(axiosClient.get(`${ROOT}/review/batches`), "Không tải được đợt giám định"),
   reviewRecords: (batch: string, signal?: AbortSignal) => request<ReviewRecord[]>(axiosClient.get(`${ROOT}/review/batches/${encodeURIComponent(batch)}/records`, { signal }), "Không tải được hồ sơ giám định"),
   loadCompletedRecords: (batch: string) => request<{ added: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/load-records`), "Không nạp được hồ sơ khám"),
-  approveUnflagged: (batch: string) => request<{ updated: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/approve-unflagged`), "Không cập nhật được hồ sơ"),
-  updateReview: (id: string, result: "HOP_LE" | "XUAT_TOAN", reason: string) => request<{ message: string }>(axiosClient.put(`${ROOT}/review/results/${id}`, { result, reason }), "Không lưu được kết quả giám định"),
+  approveUnflagged: (batch: string, selected: string[]) => request<{ updated: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/approve-unflagged`, selected), "Không cập nhật được hồ sơ"),
+  updateReview: (id: string, decision: object) => request<{ message: string }>(axiosClient.put(`${ROOT}/review/results/${id}`, decision), "Không lưu được kết quả giám định"),
   completeReview: (batch: string) => request<{ message: string }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/complete`), "Không thể hoàn tất đợt giám định"),
   settlements: () => request<Settlement[]>(axiosClient.get(`${ROOT}/settlements`), "Không tải được danh sách quyết toán"),
   approveSettlement: (batch: string) => request<{ message: string }>(axiosClient.post(`${ROOT}/settlements/${encodeURIComponent(batch)}/approve`), "Không phê duyệt được quyết toán"),
   rejectSettlement: (batch: string, reason: string) => request<{ message: string }>(axiosClient.post(`${ROOT}/settlements/${encodeURIComponent(batch)}/reject`, { reason }), "Không từ chối được quyết toán"),
   riskFilters: () => request<RiskFilters>(axiosClient.get(`${ROOT}/risks/filters`), "Không tải được bộ lọc trạm y tế"),
-  risks: (filters: { region?: string; station?: string; ageFrom?: string; ageTo?: string }) => request<RiskRecord[]>(axiosClient.get(`${ROOT}/risks`, { params: { region: filters.region || undefined, station: filters.station || undefined, ageFrom: filters.ageFrom || undefined, ageTo: filters.ageTo || undefined } }), "Không tải được danh sách nguy cơ"),
-  report: (filters: { type: ReportType; from: string; to: string; region?: string }) => request<ManagerReport>(axiosClient.get(`${ROOT}/reports`, { params: filters }), "Không tạo được báo cáo"),
-  saveReportHistory: (type: ReportType, period: string) => request<{ message: string }>(axiosClient.post(`${ROOT}/reports/history`, { type, period }), "Không lưu được thông tin báo cáo"),
+  risks: (filters: Filters) => request<RiskRecord[]>(axiosClient.get(ROOT+"/risks",{params:filters}),"Không tải được danh sách nguy cơ"),
+  report: (filters: Filters) => request<ManagerReport>(axiosClient.get(ROOT+"/reports",{params:filters}),"Không tạo được báo cáo"),
+  saveReportHistory: (filters: Filters) => request(axiosClient.post(ROOT+"/reports/history",filters),"Không lưu được lịch sử"),
 };

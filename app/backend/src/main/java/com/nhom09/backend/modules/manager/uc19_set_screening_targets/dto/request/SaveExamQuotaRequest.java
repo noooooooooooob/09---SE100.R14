@@ -27,6 +27,7 @@ public record SaveExamQuotaRequest(
         LocalDate startDate,
 
         @NotNull(message = "Đến ngày không được để trống")
-        LocalDate endDate
+        LocalDate endDate,
+        @Size(max = 120) String area
 ) {
 }

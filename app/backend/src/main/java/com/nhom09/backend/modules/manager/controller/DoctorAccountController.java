@@ -48,19 +48,26 @@ public class DoctorAccountController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
+    public record Change(String reason, String stationCode) {}
+
+    @PatchMapping("/{id}/station")
+    public DoctorAccountResponse move(@PathVariable UUID id, @RequestBody Change change) {
+        return service.move(id, change.stationCode(), change.reason());
+    }
+
     @PatchMapping("/{id}/lock")
     public ResponseEntity<DoctorAccountResponse> lock(
             @PathVariable UUID id,
-            @AuthenticationPrincipal AccountPrincipal principal
+            @RequestBody Change change, @AuthenticationPrincipal AccountPrincipal principal
     ) {
-        return ResponseEntity.ok(service.lock(id, principal));
+        return ResponseEntity.ok(service.lock(id, principal, change.reason()));
     }
 
     @PatchMapping("/{id}/unlock")
     public ResponseEntity<DoctorAccountResponse> unlock(
             @PathVariable UUID id,
-            @AuthenticationPrincipal AccountPrincipal principal
+            @RequestBody Change change, @AuthenticationPrincipal AccountPrincipal principal
     ) {
-        return ResponseEntity.ok(service.unlock(id, principal));
+        return ResponseEntity.ok(service.unlock(id, principal, change.reason()));
     }
 }
