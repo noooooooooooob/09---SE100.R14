@@ -4,6 +4,7 @@ import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.common.identity.user.model.enums.AccountStatus;
 import com.nhom09.backend.modules.manager.shared.PageResponse;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.CreateDoctorAccountRequest;
+import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.UpdateDoctorAccountRequest;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.DoctorAccountResponse;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.service.DoctorAccountService;
 import jakarta.validation.Valid;
@@ -49,6 +50,11 @@ public class DoctorAccountController {
     }
 
     public record Change(String reason, String stationCode) {}
+
+    @PatchMapping("/{id}")
+    public DoctorAccountResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateDoctorAccountRequest request) {
+        return service.update(id, request);
+    }
 
     @PatchMapping("/{id}/station")
     public DoctorAccountResponse move(@PathVariable UUID id, @RequestBody Change change) {

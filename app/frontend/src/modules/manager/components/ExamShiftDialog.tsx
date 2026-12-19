@@ -12,41 +12,13 @@ interface Props {
   initialStation: string;
   stations: HealthStation[];
   onClose: () => void;
-  onSaved: (shift: ExamShift, edited: boolean) => void;
+  onSaved: (shift: ExamShift, edited: boolean, message: string, partial: boolean) => void;
 }
 
-const hourOptions = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
-const minuteOptions = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
-
-interface ClockFieldProps {
-  label: string;
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}
-
-function ClockField({ label, value, disabled, onChange }: ClockFieldProps) {
-  const [hour = "", minute = ""] = value.split(":");
-
-  return (
-    <fieldset className="manager-field exam-shift-clock" disabled={disabled}>
-      <legend>{label}</legend>
-      <div className="exam-shift-clock-selects">
-        <select aria-label={`${label} (giờ)`} value={hour} required
-          onChange={(event) => onChange(`${event.target.value}:${minute || "00"}`)}>
-          <option value="" disabled>Giờ</option>
-          {hourOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
-        <span aria-hidden="true">:</span>
-        <select aria-label={`${label} (phút)`} value={minute} required
-          onChange={(event) => onChange(`${hour}:${event.target.value}`)}>
-          <option value="" disabled>Phút</option>
-          {minuteOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
-      </div>
-    </fieldset>
-  );
-}
+const periods = [
+  { name:"Buổi sáng", times:["07:30–09:00","09:00–10:30","10:30–11:30"] },
+  { name:"Buổi chiều", times:["13:30–15:00","15:00–16:30"] }
+];
 
 export default function ExamShiftDialog({ shift, initialDate, initialStation, stations, onClose, onSaved }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -59,6 +31,9 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
   }));
   const [doctorResult, setDoctorResult] = useState<{ station: string; items: ShiftDoctor[]; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
+  const current = shift ? form.startTime + "–" + form.endTime : "";
+  const existing = periods.some(p=>p.times.includes(current));
+  const [selected,choose] = useState<string[]>(existing ? [current] : []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const stationCode = form.stationCode;
@@ -97,19 +72,25 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!eligibleDoctor || saving) return;
-    if (form.endTime <= form.startTime) {
-      setError("Giờ kết thúc phải sau giờ bắt đầu trong cùng ngày.");
-      return;
-    }
+    if(!selected.length) return setError("Vui lòng chọn khung giờ.");
     setError("");
     setSaving(true);
-    try {
-      const saved = await saveExamShift(form, shift?.id);
-      onSaved(saved, Boolean(shift));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không lưu được ca khám.");
-      setSaving(false);
+    const success:string[] = [];
+    const failed:string[] = [];
+    let last:ExamShift | undefined;
+    for(const time of selected.slice().sort()) {
+      const [startTime,endTime] = time.split("–");
+      try {
+        last = await saveExamShift({...form,startTime,endTime},shift?.id);
+        success.push(time);
+      } catch(err) {
+        failed.push(time + " — " + (err instanceof Error ? err.message : "Không lưu được ca khám."));
+      }
     }
+    setSaving(false);
+    if(!last) return setError(failed.join(" • "));
+    const message = (shift?"Đã sửa ca ":"Đã tạo ca ") + success.join(", ") + ".";
+    onSaved(last,!!shift,message + (failed.length ? " Chưa lưu " + failed.join(" • ") : ""),!!failed.length);
   }
 
   return (
@@ -157,16 +138,22 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
           <input type="date" value={form.date} min={todayInVietnam()} required disabled={saving}
             onChange={(event) => change("date", event.target.value)} />
         </label>
-        <div className="exam-shift-time-fields">
-          <ClockField label="Giờ bắt đầu" value={form.startTime} disabled={saving}
-            onChange={(value) => change("startTime", value)} />
-          <ClockField label="Giờ kết thúc" value={form.endTime} disabled={saving}
-            onChange={(value) => change("endTime", value)} />
-        </div>
+        <fieldset className="mg-choices" disabled={saving}>
+          <legend>Khung giờ khám *</legend>
+          <small>{shift?"Chọn một khung giờ.":"Chọn một hoặc nhiều khung giờ. Mỗi khung tạo một ca riêng."}</small>
+          {shift && !existing && <p role="status">Ca cũ {current} nằm ngoài các khung giờ chuẩn. Chọn giờ mới để lưu.</p>}
+          {periods.map(period=><div key={period.name}>
+            <h3>{period.name}</h3>
+            <div className="mg-choice-grid">{period.times.map(time=>
+              <label key={time}><input type={shift?"radio":"checkbox"} name="slot" checked={selected.includes(time)}
+                onChange={e=>{setError("");choose(shift?[time]:e.target.checked?[...selected,time]:selected.filter(v=>v!==time));}}/>{time}</label>
+            )}</div>
+          </div>)}
+        </fieldset>
         {error && <div className="manager-alert error" role="alert"><AlertTriangle size={16} aria-hidden="true" />{error}</div>}
         <footer className="exam-shift-dialog-actions">
           <button type="button" className="manager-button secondary" disabled={saving} onClick={onClose}>Hủy</button>
-          <button type="submit" className="manager-button primary" disabled={saving || !eligibleDoctor}>
+          <button type="submit" className="manager-button primary" disabled={saving || !eligibleDoctor || !selected.length}>
             {shift ? <Pencil size={16} aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
             {saving ? "Đang lưu…" : "Lưu ca khám"}
           </button>

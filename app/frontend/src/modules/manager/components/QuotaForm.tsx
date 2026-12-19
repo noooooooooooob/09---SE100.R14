@@ -63,6 +63,22 @@ function validate(f: FormState, used: number | null): Errors {
 }
 
 export default function QuotaForm({ quota, stations, stationsLoaded, supportsArea, onSaved, onCancel }: Props) {
+  const [periodType,selectPeriod] = useState("custom");
+  const [month,setMonth] = useState("");
+  function fillPeriod(kind:string, value:string) {
+    selectPeriod(kind);
+    setMonth(value);
+    if(kind==="custom") return;
+    if(!value) {setForm(f=>({...f,period:"",startDate:"",endDate:""}));return;}
+    const [year,m] = value.split("-").map(Number);
+    const length = kind==="quarter"?3:1;
+    const start = Math.floor((m-1)/length)*length+1;
+    const pad = (n:number)=>String(n).padStart(2,"0");
+    const last = start+length-1;
+    setForm(f=>({...f,period:(length===3?"Quý "+Math.ceil(m/3):"Tháng "+pad(m))+"/"+year,
+      startDate:value.slice(0,4)+"-"+pad(start)+"-01",
+      endDate:value.slice(0,4)+"-"+pad(last)+"-"+new Date(Date.UTC(year,last,0)).getUTCDate()}));
+  }
   const [form, setForm] = useState<FormState>(() => initialState(quota));
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -117,20 +133,28 @@ export default function QuotaForm({ quota, stations, stationsLoaded, supportsAre
       </h2>
       <form onSubmit={handleSubmit} noValidate>
         <div className="mg-stack">
-          <div className="mg-field">
+          {!stationLocked && <>
+            <label className="mg-field">Kỳ phân bổ
+              <select value={periodType} onChange={e=>fillPeriod(e.target.value,month)}>
+                <option value="custom">Tùy chọn ngày</option><option value="month">Theo tháng</option><option value="quarter">Theo quý</option>
+              </select></label>
+            {periodType!=="custom" && <label className="mg-field">{periodType==="quarter"?"Chọn một tháng trong quý":"Tháng áp dụng"} *
+              <input type="month" value={month} onChange={e=>fillPeriod(periodType,e.target.value)}/></label>}
+          </>}
+          <label className="mg-field">Đợt khám *
             <input
               type="text"
               placeholder="Đợt khám... (VD: Quý 4/2026)"
               aria-label="Đợt khám"
-              value={form.period}
+              value={form.period} readOnly={periodType!=="custom"}
               onChange={set('period')}
               aria-invalid={errors.period ? true : undefined}
               autoComplete="off"
             />
             {errors.period && <span className="mg-error">{errors.period}</span>}
-          </div>
+          </label>
 
-          <div className="mg-field">
+          <label className="mg-field">Trạm y tế *
             <select
               aria-label="Trạm y tế"
               value={form.stationCode}
@@ -147,9 +171,9 @@ export default function QuotaForm({ quota, stations, stationsLoaded, supportsAre
             </select>
             {stationLocked && <span className="mg-label">Chỉ tiêu đã có lượt đặt lịch nên không đổi được trạm.</span>}
             {errors.stationCode && <span className="mg-error">{errors.stationCode}</span>}
-          </div>
+          </label>
 
-          <div className="mg-field">
+          <label className="mg-field">Số lượng hạn ngạch *
             <input
               type="text"
               inputMode="numeric"
@@ -167,7 +191,7 @@ export default function QuotaForm({ quota, stations, stationsLoaded, supportsAre
               </span>
             )}
             {errors.limit && <span className="mg-error">{errors.limit}</span>}
-          </div>
+          </label>
 
           {supportsArea && (
             <label className="mg-field">Thôn, tổ (để trống nếu toàn trạm)
@@ -182,7 +206,7 @@ export default function QuotaForm({ quota, stations, stationsLoaded, supportsAre
               <input
                 id="mg-quota-start"
                 type="date"
-                disabled={stationLocked} value={form.startDate}
+                disabled={stationLocked || periodType!=="custom"} value={form.startDate}
                 onChange={set('startDate')}
                 aria-invalid={errors.startDate ? true : undefined}
               />
@@ -195,7 +219,7 @@ export default function QuotaForm({ quota, stations, stationsLoaded, supportsAre
               <input
                 id="mg-quota-end"
                 type="date"
-                disabled={stationLocked} value={form.endDate}
+                disabled={stationLocked || periodType!=="custom"} value={form.endDate}
                 min={form.startDate || undefined}
                 onChange={set('endDate')}
                 aria-invalid={errors.endDate ? true : undefined}

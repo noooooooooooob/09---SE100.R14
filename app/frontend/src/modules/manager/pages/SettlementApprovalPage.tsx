@@ -32,12 +32,13 @@ export default function SettlementApprovalPage() {
       </div>
       <div className="manager-stat-grid">{[["Tổng được chấp nhận",bill.tongKinhPhi],["BHYT",bill.phanBHYT],["Ngân sách",bill.phanNganSach]].map(([title,n])=>
         <div className="manager-stat-card" key={title}><span>{title}</span><strong>{money(Number(n))}</strong></div>)}</div>
-      {detail.data && <div className="manager-card ql-table"><table className="mg-table"><thead><tr>
-        <th>Phiếu</th><th>Kết quả</th><th>Chi phí</th><th>Loại</th><th>Chấp nhận</th><th>BHYT</th><th>Căn cứ, lý do</th>
+      {detail.data && <div className="manager-card ql-table"><table className="mg-table ql-billing-table"><thead><tr>
+        <th>Phiếu</th><th>Kết quả</th><th>Chi phí</th><th>Tiền bị loại</th><th>Chấp nhận</th><th>BHYT</th><th>Căn cứ, lý do</th>
       </tr></thead><tbody>{detail.data.records.map(r=><tr key={r.id}><td>{r.maPhieuKham}</td><td>{label(r.ketQua)}</td>
         <td>{money(r.chiPhi)}</td><td>{money(r.tienLoai)}</td><td>{money(r.chiPhi==null?null:r.chiPhi-r.tienLoai)}</td>
-        <td>{r.tyLeBHYT == null ? "—" : r.tyLeBHYT+"%"}</td><td>{[r.lyDoGanCo,r.giaiTrinh,r.canCu].filter(Boolean).join(" · ")||"—"}
-        <details><summary>Phiếu nguồn</summary><p className="ql-evidence">{r.bangChung}</p></details></td></tr>)}</tbody></table></div>}
+        <td>{r.tyLeBHYT == null ? "—" : r.tyLeBHYT+"%"}</td><td>{[r.giaiTrinh,r.canCu].filter(Boolean).join(" · ")||"—"}
+        <details><summary>Phiếu nguồn</summary>
+          {r.lyDoGanCo && <p>Ghi chú trước giám định · {r.lyDoGanCo}</p>}<p className="ql-evidence">{r.bangChung}</p></details></td></tr>)}</tbody></table></div>}
       {bill.trangThai==="CHO_DUYET" && <div className="manager-card ql-box ql-controls">
         <label className="manager-field">Lý do trả lại<input value={reason} onChange={e=>setReason(e.target.value)}/></label>
         <button className="manager-button secondary" disabled={disabled||!reason.trim()} onClick={()=>{if(confirm("Trả lại đợt để giám định lại?"))run(()=>managerApi.rejectSettlement(key,reason),"Đã mở lại đợt giám định");}}>Trả lại</button>

@@ -54,9 +54,11 @@ export default function ExamShiftsPage() {
     setParams(query, { replace: true });
   }
 
-  function saved(shift: ExamShift, edited: boolean) {
+  const [partial,setPartial] = useState(false);
+  function saved(shift: ExamShift, _edited: boolean, message: string, hasErrors: boolean) {
     setDialog(null);
-    setNotice(edited ? "Đã cập nhật ca khám." : "Đã tạo ca khám.");
+    setPartial(hasErrors);
+    setNotice(message);
     changeFilters(shift.date, stationCode ? shift.stationCode ?? "" : "");
     setReload((key) => key + 1);
   }
@@ -74,7 +76,7 @@ export default function ExamShiftsPage() {
         </button>
       </header>
 
-      {notice && <div className="manager-alert success" role="status"><Check size={17} aria-hidden="true" />{notice}</div>}
+      {notice && <div className={partial?"manager-alert error":"manager-alert success"} role={partial?"alert":"status"}>{!partial && <Check size={17} aria-hidden="true" />}{notice}</div>}
       {stationError && (
         <div className="manager-alert error" role="alert">
           <AlertTriangle size={17} aria-hidden="true" />

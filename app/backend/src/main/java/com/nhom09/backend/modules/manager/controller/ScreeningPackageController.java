@@ -35,6 +35,11 @@ public class ScreeningPackageController {
         return service.search(keyword);
     }
 
+    @GetMapping("/catalog")
+    public ScreeningPackageService.Catalog catalog() {
+        return service.catalog();
+    }
+
     @PostMapping
     public ResponseEntity<ScreeningPackageResponse> create(@Valid @RequestBody SaveScreeningPackageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));

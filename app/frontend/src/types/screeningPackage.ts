@@ -1,5 +1,5 @@
 export type PackageGender = 'ALL' | 'NAM' | 'NU' | 'KHAC' | 'NAM_NU' | 'UNKNOWN';
-export interface Indication { name: string; price: number; mandatory: boolean }
+export interface Indication { id?: string; serviceCode?: string | null; name: string; price: number; mandatory: boolean }
 
 /** Khớp ScreeningPackageResponse ở backend. ageRange = null nghĩa là mọi lứa tuổi. */
 export interface ScreeningPackage {

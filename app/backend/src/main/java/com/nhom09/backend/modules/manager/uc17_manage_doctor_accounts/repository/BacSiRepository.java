@@ -57,7 +57,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
             JOIN nd.taiKhoan a
             LEFT JOIN TramYTe t ON t.maTram = b.maTram
             WHERE a.role = com.nhom09.backend.common.identity.user.model.enums.Role.BAC_SI
-              AND b.maTram IN :stations
+              AND (b.maTram IN :stations OR (:globalScope = true AND b.maTram IS NULL))
               AND (:allStatus = true OR a.status = :status)
               AND (   LOWER(nd.hoTen) LIKE :pattern ESCAPE '!'
                    OR LOWER(a.identifier) LIKE :pattern ESCAPE '!'
@@ -65,7 +65,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
                    OR LOWER(b.soChungChi) LIKE :pattern ESCAPE '!'
                    OR LOWER(t.tenTram) LIKE :pattern ESCAPE '!'
                    OR nd.soDienThoai LIKE :pattern ESCAPE '!')
-            ORDER BY nd.hoTen ASC, b.maBacSi ASC
+            ORDER BY b.maBacSi ASC, nd.hoTen ASC, a.id ASC
             """,
             countQuery = """
             SELECT COUNT(b)
@@ -74,7 +74,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
             JOIN nd.taiKhoan a
             LEFT JOIN TramYTe t ON t.maTram = b.maTram
             WHERE a.role = com.nhom09.backend.common.identity.user.model.enums.Role.BAC_SI
-              AND b.maTram IN :stations
+              AND (b.maTram IN :stations OR (:globalScope = true AND b.maTram IS NULL))
               AND (:allStatus = true OR a.status = :status)
               AND (   LOWER(nd.hoTen) LIKE :pattern ESCAPE '!'
                    OR LOWER(a.identifier) LIKE :pattern ESCAPE '!'
@@ -85,6 +85,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
             """)
     Page<DoctorAccountResponse> search(
             @Param("stations") List<String> stations,
+            @Param("globalScope") boolean globalScope,
             @Param("pattern") String pattern,
             @Param("allStatus") boolean allStatus,
             @Param("status") AccountStatus status,

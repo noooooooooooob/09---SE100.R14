@@ -1,234 +1,91 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import type { CreateDoctorAccountPayload, DoctorAccount, HealthStation } from '../../../types/doctorAccount';
-import { createDoctorAccount } from '../services/doctorAccountService';
-
-/** Giống @Pattern ở CreateDoctorAccountRequest: 0xxxxxxxxx, 84xxxxxxxxx hoặc +84xxxxxxxxx. */
-const PHONE_REGEX = /^(\+?84|0)\d{9}$/;
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { DoctorAccount, HealthStation } from '../../../types/doctorAccount';
+import { createDoctorAccount, updateDoctorAccount } from '../services/doctorAccountService';
+import { todayInVietnam } from '../managerDate';
 
 interface Props {
+  doctor: DoctorAccount | null;
   stations: HealthStation[];
   stationsLoaded: boolean;
   onCreated: (account: DoctorAccount) => void;
+  onCancel: () => void;
 }
 
-interface FormState {
-  fullName: string;
-  phoneNumber: string;
-  maBacSi: string;
-  soChungChi: string;
-  chuyenKhoa: string;
-  maTram: string;
-  password: string;
-}
-
-const EMPTY: FormState = {
-  fullName: '',
-  phoneNumber: '',
-  maBacSi: '',
-  soChungChi: '',
-  chuyenKhoa: '',
-  maTram: '',
-  password: '',
-};
-type Errors = Partial<Record<keyof FormState, string>>;
-
-function validate(f: FormState): Errors {
-  const e: Errors = {};
-  if (!f.fullName.trim()) e.fullName = 'Họ tên không được để trống';
-  else if (f.fullName.trim().length > 120) e.fullName = 'Họ tên tối đa 120 ký tự';
-
-  const phone = f.phoneNumber.trim();
-  if (!phone) e.phoneNumber = 'Số điện thoại không được để trống';
-  else if (!PHONE_REGEX.test(phone)) e.phoneNumber = 'Số điện thoại không đúng định dạng';
-
-  if (!f.maBacSi.trim()) e.maBacSi = 'Mã bác sĩ không được để trống';
-  else if (f.maBacSi.trim().length > 50) e.maBacSi = 'Mã bác sĩ tối đa 50 ký tự';
-
-  if (!f.soChungChi.trim()) e.soChungChi = 'Số chứng chỉ hành nghề không được để trống';
-  else if (f.soChungChi.trim().length > 50) e.soChungChi = 'Số chứng chỉ tối đa 50 ký tự';
-
-  if (!f.chuyenKhoa.trim()) e.chuyenKhoa = 'Chuyên khoa không được để trống';
-  else if (f.chuyenKhoa.trim().length > 100) e.chuyenKhoa = 'Chuyên khoa tối đa 100 ký tự';
-
-  if (!f.maTram) e.maTram = 'Vui lòng chọn trạm y tế';
-
-  // BCrypt giới hạn theo byte, giống validateBcryptPassword ở backend.
-  const bytes = new TextEncoder().encode(f.password).length;
-  if (Array.from(f.password).length < 8 || bytes > 72) e.password = 'Cần ít nhất 8 ký tự, tối đa 72 byte UTF-8';
-  return e;
-}
-
-export default function CreateDoctorForm({ stations, stationsLoaded, onCreated }: Props) {
-  const [form, setForm] = useState<FormState>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const set = (key: keyof FormState) => (ev: { target: { value: string } }) =>
-    setForm((prev) => ({ ...prev, [key]: ev.target.value }));
-
-  function reset() {
-    setForm(EMPTY);
-    setErrors({});
-    setServerError(null);
+export default function CreateDoctorForm({doctor,stations,stationsLoaded,onCreated,onCancel}: Props) {
+  const [station,setStation] = useState(doctor?.maTram ?? "");
+  const [show,reveal] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(()=>{ if (doctor) form.current?.scrollIntoView({block:"start"}); },[doctor]);
+  const moving = doctor && station !== doctor.maTram;
+  function reset(){
+    setStation("");
+    setError("");
+    reveal(false);
+    form.current?.reset();
+    onCancel();
   }
-
-  async function handleSubmit(ev: FormEvent) {
+  async function submit(ev:FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    const found = validate(form);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-
-    const payload: CreateDoctorAccountPayload = {
-      fullName: form.fullName.trim(),
-      phoneNumber: form.phoneNumber.trim(),
-      maBacSi: form.maBacSi.trim(),
-      soChungChi: form.soChungChi.trim(),
-      chuyenKhoa: form.chuyenKhoa.trim(),
-      maTram: form.maTram,
-      password: form.password,
-    };
-
-    setSubmitting(true);
-    setServerError(null);
+    if(busy) return;
+    const data = new FormData(ev.currentTarget);
+    const value = (key:string)=>String(data.get(key)??"").trim();
+    const details = {fullName:value("fullName"), phoneNumber:value("phoneNumber"),
+      ngaySinh:value("ngaySinh"),gioiTinh:value("gioiTinh"),soChungChi:value("soChungChi"),
+      chuyenKhoa:value("chuyenKhoa"),maTram:station};
+    if(details.ngaySinh>=todayInVietnam()) return setError("Ngày sinh phải ở quá khứ.");
+    const password = String(data.get("password")??"");
+    if (!doctor && (Array.from(password).length<8 || new TextEncoder().encode(password).length>72))
+      return setError("Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte UTF-8.");
+    setBusy(true);
+    setError("");
     try {
-      const created = await createDoctorAccount(payload);
-      reset();
-      onCreated(created);
-    } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Không thể tạo tài khoản');
-    } finally {
-      setSubmitting(false);
-    }
+      const saved = doctor
+        ? await updateDoctorAccount(doctor.id,{...details,reason:value("reason")})
+        : await createDoctorAccount({...details,password,identifier:value("identifier"),maBacSi:value("maBacSi")});
+      if(!doctor) reset();
+      onCreated(saved);
+    } catch(err) {setError(err instanceof Error ? err.message : "Không thể lưu tài khoản");}
+    finally {setBusy(false);}
   }
-
-  const stationPlaceholder = !stationsLoaded
-    ? 'Đang tải danh sách trạm…'
-    : stations.length === 0
-      ? 'Chưa có danh sách trạm y tế'
-      : 'Trạm y tế...';
-
-  return (
-    <section className="mg-card mg-create" aria-labelledby="mg-create-title">
-      <h2 id="mg-create-title" className="mg-create-title">
-        Tạo tài khoản mới
-      </h2>
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="mg-form-grid">
-          <div className="mg-field">
-            <input
-              type="text"
-              placeholder="Họ và tên..."
-              aria-label="Họ và tên"
-              value={form.fullName}
-              onChange={set('fullName')}
-              aria-invalid={errors.fullName ? true : undefined}
-              autoComplete="off"
-            />
-            {errors.fullName && <span className="mg-error">{errors.fullName}</span>}
-          </div>
-
-          <div className="mg-field">
-            <input
-              type="tel"
-              inputMode="tel"
-              placeholder="Số điện thoại..."
-              aria-label="Số điện thoại"
-              value={form.phoneNumber}
-              onChange={set('phoneNumber')}
-              aria-invalid={errors.phoneNumber ? true : undefined}
-              autoComplete="off"
-            />
-            {errors.phoneNumber && <span className="mg-error">{errors.phoneNumber}</span>}
-          </div>
-
-          <div className="mg-field">
-            <input
-              type="text"
-              placeholder="Mã bác sĩ..."
-              aria-label="Mã bác sĩ"
-              value={form.maBacSi}
-              onChange={set('maBacSi')}
-              aria-invalid={errors.maBacSi ? true : undefined}
-              autoComplete="off"
-            />
-            {errors.maBacSi && <span className="mg-error">{errors.maBacSi}</span>}
-          </div>
-
-          <div className="mg-field">
-            <input
-              type="text"
-              placeholder="Số chứng chỉ hành nghề..."
-              aria-label="Số chứng chỉ hành nghề"
-              value={form.soChungChi}
-              onChange={set('soChungChi')}
-              aria-invalid={errors.soChungChi ? true : undefined}
-              autoComplete="off"
-            />
-            {errors.soChungChi && <span className="mg-error">{errors.soChungChi}</span>}
-          </div>
-
-          <div className="mg-field">
-            <input
-              type="text"
-              placeholder="Chuyên khoa..."
-              aria-label="Chuyên khoa"
-              value={form.chuyenKhoa}
-              onChange={set('chuyenKhoa')}
-              aria-invalid={errors.chuyenKhoa ? true : undefined}
-              autoComplete="off"
-            />
-            {errors.chuyenKhoa && <span className="mg-error">{errors.chuyenKhoa}</span>}
-          </div>
-
-          <div className="mg-field">
-            <select
-              aria-label="Trạm y tế"
-              value={form.maTram}
-              onChange={set('maTram')}
-              disabled={stations.length === 0}
-              aria-invalid={errors.maTram ? true : undefined}
-            >
-              <option value="">{stationPlaceholder}</option>
-              {stations.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            {errors.maTram && <span className="mg-error">{errors.maTram}</span>}
-          </div>
-
-          <div className="mg-field">
-            <input
-              type="password"
-              placeholder="Mật khẩu..."
-              aria-label="Mật khẩu"
-              value={form.password}
-              onChange={set('password')}
-              aria-invalid={errors.password ? true : undefined}
-              autoComplete="new-password"
-            />
-            {errors.password && <span className="mg-error">{errors.password}</span>}
-          </div>
-        </div>
-
-        {serverError && (
-          <div className="mg-alert mg-alert-error" role="alert">
-            {serverError}
-          </div>
-        )}
-
-        <div className="mg-form-actions">
-          <button type="button" className="mg-btn" onClick={reset} disabled={submitting}>
-            Hủy
-          </button>
-          <button type="submit" className="mg-btn mg-btn-dark" disabled={submitting}>
-            {submitting ? 'Đang tạo…' : 'Tạo'}
-          </button>
-        </div>
-      </form>
-    </section>
-  );
+  return <section className="mg-card mg-create" aria-labelledby="mg-create-title">
+    <h2 id="mg-create-title" className="mg-create-title">{doctor ? "Sửa hồ sơ bác sĩ " + doctor.maBacSi : "Tạo tài khoản mới"}</h2>
+    <form onSubmit={submit} ref={form} autoComplete="off">
+      <div className="mg-form-grid">
+        <label className="mg-field">Họ và tên *
+          <input name="fullName" required maxLength={120} defaultValue={doctor?.fullName}/></label>
+        <label className="mg-field">Số điện thoại *
+          <input name="phoneNumber" type="tel" pattern="(0|84|[+]84)[0-9]{9}" title="Nhập 10 số bắt đầu bằng 0 hoặc dùng mã vùng +84" required defaultValue={doctor?.phoneNumber??""}/></label>
+        <label className="mg-field">Ngày sinh *
+          <input name="ngaySinh" type="date" required max={todayInVietnam()} defaultValue={doctor?.ngaySinh??""}/></label>
+        <label className="mg-field">Giới tính *
+          <select name="gioiTinh" required defaultValue={doctor?.gioiTinh??""}><option value="">Chọn giới tính</option>
+            <option value="NAM">Nam</option><option value="NU">Nữ</option><option value="KHAC">Khác</option></select></label>
+        <label className="mg-field">Mã bác sĩ *
+          <input name="maBacSi" required maxLength={50} readOnly={!!doctor} defaultValue={doctor?.maBacSi??""}/></label>
+        <label className="mg-field">Số chứng chỉ hành nghề *
+          <input name="soChungChi" required maxLength={50} defaultValue={doctor?.soChungChi??""}/></label>
+        <label className="mg-field">Chuyên khoa *
+          <input name="chuyenKhoa" required maxLength={100} defaultValue={doctor?.chuyenKhoa??""}/></label>
+        <label className="mg-field">Trạm y tế *
+          <select required value={station} onChange={e=>setStation(e.target.value)} disabled={!stations.length}>
+            <option value="">{stationsLoaded?"Chọn trạm y tế":"Đang tải…"}</option>
+            {stations.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="mg-field">Tên đăng nhập
+          <input name="identifier" maxLength={64} readOnly={!!doctor} defaultValue={doctor?.identifier} placeholder="Để trống để dùng số điện thoại"/>
+          {doctor && <small>Tên đăng nhập được giữ nguyên khi đổi số điện thoại.</small>}</label>
+        {moving && <label className="mg-field">Lý do đổi trạm *<input name="reason" maxLength={500} required/></label>}
+        {!doctor && <div className="mg-field">
+          <label htmlFor="doctor-password">Mật khẩu khởi tạo *</label>
+          <div className="mg-secret"><input id="doctor-password" name="password" type={show?"text":"password"} autoComplete="new-password" required minLength={8} placeholder="Ít nhất 8 ký tự"/>
+            <button className="mg-btn" type="button" aria-label={show?"Ẩn mật khẩu":"Hiện mật khẩu"} onClick={()=>reveal(!show)}>{show?"Ẩn":"Hiện"}</button></div></div>}
+      </div>
+      {error && <div role="alert" className="mg-alert mg-alert-error">{error}</div>}
+      <div className="mg-form-actions">
+        <button type="button" className="mg-btn" disabled={busy} onClick={reset}>Hủy</button>
+        <button className="mg-btn mg-btn-dark" disabled={busy || !stations.length}>{busy?"Đang lưu…":doctor?"Lưu thay đổi":"Tạo tài khoản"}</button>
+      </div>
+    </form>
+  </section>;
 }

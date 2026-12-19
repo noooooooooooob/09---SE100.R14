@@ -33,6 +33,7 @@ export default function ConfirmStatusDialog({ stations, account, action, busy, e
             ? `Bác sĩ ${account.fullName} sẽ không thể đăng nhập cho đến khi được mở khóa.`
             : `Bác sĩ ${account.fullName} sẽ có thể đăng nhập trở lại.`}
         </p>
+        {locking && <p>Hãy điều phối các ca chưa kết thúc trước khi khóa tài khoản.</p>}
         {moving && <label className="mg-field">Trạm mới<select value={station} onChange={e => setStation(e.target.value)}>
           <option value="">Chọn trạm</option>{stations.filter(s => s.id !== account.maTram).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select></label>}

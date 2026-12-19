@@ -2,6 +2,7 @@ package com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto;
 
 import com.nhom09.backend.common.model.enums.Gender;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -17,10 +18,11 @@ public record CreateDoctorAccountRequest(
         @Pattern(regexp = "^(\\+?84|0)\\d{9}$", message = "Số điện thoại không đúng định dạng")
         String phoneNumber,
 
+        @NotNull(message = "Vui lòng nhập ngày sinh")
         @Past(message = "Ngày sinh phải ở quá khứ")
         LocalDate ngaySinh,
 
-        Gender gioiTinh,
+        @NotNull(message = "Vui lòng chọn giới tính") Gender gioiTinh,
 
         /** Tên đăng nhập. Để trống thì dùng số điện thoại. */
         @Size(max = 64, message = "Tên đăng nhập tối đa 64 ký tự")

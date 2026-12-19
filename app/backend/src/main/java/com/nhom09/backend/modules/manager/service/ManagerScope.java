@@ -57,6 +57,7 @@ public class ManagerScope {
         return stations;
     }
     public void check(String code) { if (code==null || !stations().contains(code)) throw denied(); }
+    public boolean isGlobal() { return global; }
     public void requireGlobal() { if (!global) throw denied(); }
     public void requireReview() { if (!review) throw denied(); }
     public void requireApproval() { if (!approve) throw denied(); }

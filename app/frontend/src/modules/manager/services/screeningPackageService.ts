@@ -4,6 +4,16 @@ import type { SaveScreeningPackagePayload, ScreeningPackage } from '../../../typ
 const BASE = '/api/v1/manager/screening-packages';
 const url = (code: string) => `${BASE}/${encodeURIComponent(code)}`;
 
+export type ServiceDefinition = {
+  code: string;
+  name: string;
+  resultType: 'NUMBER' | 'MULTI_VALUE' | 'TEXT' | 'CHOICE' | 'UNSPECIFIED';
+};
+
+export function loadPackageCatalog() {
+  return http<{ groups: string[]; services: ServiceDefinition[] }>(BASE + '/catalog');
+}
+
 export function listScreeningPackages(keyword?: string): Promise<ScreeningPackage[]> {
   const query = new URLSearchParams();
   if (keyword?.trim()) query.set('keyword', keyword.trim());
