@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, QrCode } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { AlertTriangle, Camera, CameraOff, ImagePlus, QrCode } from "lucide-react";
 
 type Decode = typeof import("jsqr")["default"];
 
@@ -23,6 +23,7 @@ export default function DoctorQrReader({ onCode, disabled }: {
   const onDetected = useRef(onCode);
   const [camera, setCamera] = useState(false);
   const [reading, setReading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => { onDetected.current = onCode; }, [onCode]);
 
@@ -55,7 +56,7 @@ export default function DoctorQrReader({ onCode, disabled }: {
         }, 200);
       } catch {
         if (alive) {
-          setError("Không mở được camera. Bạn có thể đọc ảnh QR hoặc nhập mã QR.");
+          setError("Không mở được camera. Bạn có thể chọn ảnh QR từ máy hoặc chuyển sang tab Nhập CCCD.");
           setCamera(false);
         }
       }
@@ -89,16 +90,59 @@ export default function DoctorQrReader({ onCode, disabled }: {
     }
   };
 
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!disabled && !reading && !dragging) setDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDragging(false);
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (disabled || reading) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) void readFile(file);
+  };
+
   return (
-    <>
-      <div className="doctor-intake-qr-frame">
-        {camera ? <video className="doctor-qr-video" ref={video} playsInline muted aria-label="Camera quét mã QR" />
-          : <><span className="doctor-intake-qr-icon"><QrCode size={38} /></span><strong>Mã QR hẹn khám</strong><small>Đọc bằng camera hoặc chọn ảnh QR.</small></>}
+    <div className="doctor-intake-qr-content">
+      <div
+        className={`doctor-intake-qr-frame${camera ? " is-camera-active" : ""}${dragging ? " is-dragging" : ""}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <span className="doctor-intake-qr-corner corner-tl" aria-hidden="true" />
+        <span className="doctor-intake-qr-corner corner-tr" aria-hidden="true" />
+        <span className="doctor-intake-qr-corner corner-bl" aria-hidden="true" />
+        <span className="doctor-intake-qr-corner corner-br" aria-hidden="true" />
+        {camera ? (
+          <video className="doctor-qr-video" ref={video} playsInline muted aria-label="Camera quét mã QR" />
+        ) : (
+          <>
+            <span className="doctor-intake-qr-icon"><QrCode size={36} /></span>
+            <strong>{dragging ? "Thả ảnh QR vào đây" : "Quét mã QR hẹn khám"}</strong>
+            <small>Mở camera để quét trực tiếp, chọn ảnh QR hoặc kéo thả ảnh vào khung.</small>
+          </>
+        )}
       </div>
       <div className="doctor-qr-tools">
-        <button type="button" className="doctor-button doctor-button--secondary" disabled={disabled || reading}
-          onClick={() => { setError(""); setCamera(!camera); }}><Camera size={17} /> {camera ? "Tắt camera" : "Mở camera"}</button>
-        <label className="doctor-button doctor-button--secondary doctor-qr-file"><ImagePlus size={17} />
+        <button
+          type="button"
+          className={`doctor-button ${camera ? "doctor-button--secondary" : "doctor-button--primary"}`}
+          disabled={disabled || reading}
+          onClick={() => { setError(""); setCamera(!camera); }}
+        >
+          {camera ? <CameraOff size={17} /> : <Camera size={17} />}
+          {camera ? "Tắt camera" : "Mở camera"}
+        </button>
+        <label className="doctor-button doctor-button--secondary doctor-qr-file">
+          <ImagePlus size={17} />
           {reading ? "Đang đọc ảnh…" : "Chọn ảnh QR"}
           <input type="file" accept="image/*" aria-label="Chọn ảnh QR" disabled={disabled || reading} onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -107,7 +151,12 @@ export default function DoctorQrReader({ onCode, disabled }: {
           }} />
         </label>
       </div>
-      {error && <p className="doctor-intake-helper" role="alert">{error}</p>}
-    </>
+      {error && (
+        <p className="doctor-qr-error" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
   );
 }

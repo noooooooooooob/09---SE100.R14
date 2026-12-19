@@ -9,10 +9,12 @@ import {
   Droplets,
   FileText,
   HeartPulse,
+  Loader2,
   MapPin,
   Pill,
   Syringe,
   UserRound,
+  X,
 } from "lucide-react";
 import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
@@ -341,7 +343,7 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   DoctorPatientRecordsScreenProps & { code: string; initial: DoctorExamDetail }) {
   const saving = useRef(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<{ message: string; view: RecordView } | null>(null);
   const [exam, setExam] = useState(initial);
   const [suggestedRisk, setSuggestedRisk] = useState(initial.suggestedRiskLevel);
   const [view, setView] = useState<RecordView>("profile");
@@ -377,6 +379,9 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   const [completionReturnView, setCompletionReturnView] = useState<RecordView>("conclusion");
   const [healthRecordReturnView, setHealthRecordReturnView] = useState<RecordView>("profile");
   const currentVisit = selectedVisit;
+  // A save error belongs to the step where it happened and disappears when the doctor moves to another step.
+  const error = failure && failure.view === view ? failure.message : "";
+  const setError = (message: string) => setFailure(message ? { message, view } : null);
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -530,8 +535,14 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   );
   }
   return <>
-    {pending && <p className="doctor-reception-notice" role="status">Đang lưu phiếu khám…</p>}
-    {error && <p className="doctor-intake-error-state" role="alert">{error}</p>}
+    {(pending || error) && <div className="doctor-encounter-feedback">
+      {pending && <p className="doctor-encounter-feedback-saving" role="status"><Loader2 size={17} aria-hidden="true" />Đang lưu phiếu khám…</p>}
+      {!pending && error && <div className="doctor-encounter-feedback-error" role="alert">
+        <AlertTriangle size={20} aria-hidden="true" />
+        <div><strong>Chưa lưu được</strong><p>{error}</p></div>
+        <button type="button" aria-label="Đóng thông báo lỗi" onClick={() => setError("")}><X size={16} aria-hidden="true" /></button>
+      </div>}
+    </div>}
     <fieldset className="doctor-encounter-step" disabled={pending}>{currentStep()}</fieldset>
   </>;
 }

@@ -37,7 +37,11 @@ export default function DoctorReceptionPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (section !== "today") return;
+    if (section !== "today") {
+      setSchedule(undefined);
+      setLoading(true);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -117,7 +121,7 @@ export default function DoctorReceptionPage() {
         <section className="doctor-list-card" aria-busy={loading}>
           <div className="doctor-list-card-header"><div><h2>Danh sách lịch hẹn</h2>
             {schedule && <p>{selected.length} trên {appointments.length} lượt</p>}</div>
-            <button type="button" className="doctor-view-all" disabled={loading} onClick={() => setReloadCount((count) => count + 1)}>
+            <button type="button" className="doctor-view-all" disabled={loading} onClick={() => { setSchedule(undefined); setReloadCount((count) => count + 1); }}>
               Tải lại lịch
             </button>
           </div>

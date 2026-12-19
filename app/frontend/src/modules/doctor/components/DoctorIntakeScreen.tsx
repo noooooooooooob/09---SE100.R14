@@ -125,24 +125,27 @@ export default function DoctorIntakeScreen({
             <button type="button" role="tab" aria-selected={mode === "CCCD"} className={mode === "CCCD" ? "is-active" : ""}
               disabled={busy} onClick={() => chooseMode("CCCD")}><IdCard size={17} /> Nhập CCCD</button>
           </div>
-          {mode === "QR" && <DoctorQrReader onCode={lookup} disabled={busy} />}
-          <form className="doctor-intake-cccd-form" onSubmit={submitLookup}>
-            <label htmlFor="intake-lookup">{mode === "QR" ? "Nội dung mã QR" : "Số căn cước công dân"}</label>
-            <div className="doctor-intake-cccd-input">
-              <Search size={17} />
-              <input id="intake-lookup" autoComplete="off" inputMode={mode === "CCCD" ? "numeric" : "text"}
-                maxLength={mode === "CCCD" ? 12 : 255}
-                placeholder={mode === "CCCD" ? "Nhập đủ 12 chữ số CCCD" : "Nhập nội dung đã đọc từ mã QR"}
-                value={value} disabled={busy} onChange={(event) => {
-                  setValue(mode === "CCCD" ? event.currentTarget.value.replace(/\D/g, "") : event.currentTarget.value);
-                  setProof(null);
-                  setAppointment(null);
-                  setError("");
-                }} />
-            </div>
-            <button type="submit" className="doctor-button doctor-button--primary doctor-intake-main-button"
-              disabled={busy}><Search size={17} /> Tra cứu lịch hẹn</button>
-          </form>
+          {mode === "QR" ? (
+            <DoctorQrReader onCode={lookup} disabled={busy} />
+          ) : (
+            <form className="doctor-intake-cccd-form" onSubmit={submitLookup}>
+              <label htmlFor="intake-lookup">Số căn cước công dân</label>
+              <div className="doctor-intake-cccd-input">
+                <Search size={17} />
+                <input id="intake-lookup" autoComplete="off" inputMode="numeric"
+                  maxLength={12}
+                  placeholder="Nhập đủ 12 chữ số CCCD"
+                  value={value} disabled={busy} onChange={(event) => {
+                    setValue(event.currentTarget.value.replace(/\D/g, ""));
+                    setProof(null);
+                    setAppointment(null);
+                    setError("");
+                  }} />
+              </div>
+              <button type="submit" className="doctor-button doctor-button--primary doctor-intake-main-button"
+                disabled={busy}><Search size={17} /> Tra cứu lịch hẹn</button>
+            </form>
+          )}
         </section>
         <section className="doctor-intake-result-card" aria-live="polite" aria-busy={busy}>
           <div className="doctor-intake-card-heading"><h3>Kết quả tra cứu</h3><UserRound size={20} /></div>

@@ -77,13 +77,15 @@
   margin-top: 17px;
 }
 
-.doctor-referral-field > span {
+.doctor-referral-field > span,
+.doctor-referral-field > label {
   color: var(--portal-text);
   font-size: var(--doctor-font-body);
   font-weight: 700;
 }
 
-.doctor-referral-field > span small {
+.doctor-referral-field > span small,
+.doctor-referral-field > label small {
   margin-left: 4px;
   color: #a15e2c;
   font-size: var(--doctor-font-caption);
@@ -406,4 +408,107 @@
   .doctor-referral-result-details {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Hospital autocomplete combobox */
+.doctor-referral-combobox {
+  position: relative;
+}
+
+.doctor-referral-combobox input {
+  padding-right: 72px;
+}
+
+.doctor-referral-combobox-actions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+
+.doctor-referral-combobox-btn {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: var(--doctor-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.doctor-referral-combobox-btn:hover {
+  color: var(--doctor-ink);
+  background: var(--doctor-page);
+}
+
+.doctor-referral-combobox-btn.is-open svg {
+  transform: rotate(180deg);
+}
+
+.doctor-referral-hospital-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  max-height: 268px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--doctor-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.doctor-referral-hospital-option {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.doctor-referral-hospital-option strong {
+  color: var(--doctor-ink);
+  font-size: var(--doctor-font-control);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.doctor-referral-hospital-option span {
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-caption);
+  line-height: 1.35;
+}
+
+.doctor-referral-hospital-option.is-highlighted {
+  background: var(--doctor-page);
+}
+
+.doctor-referral-hospital-option.is-selected {
+  background: var(--doctor-primary-soft);
+}
+
+.doctor-referral-hospital-option.is-selected strong {
+  color: var(--doctor-primary-dark);
+}
+
+.doctor-referral-hospital-empty {
+  padding: 11px 12px;
+  color: var(--doctor-muted);
+  font-size: var(--doctor-font-body);
+  line-height: 1.45;
 }

@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { scrollToFirstError } from "../utils/scrollToError";
 import { doctorApi, doctorRequestError, type DoctorMedicine } from "../services/doctorApi";
 import type {
   DoctorAppointment,
@@ -170,6 +171,9 @@ export default function DoctorPrescriptionScreen({
   const [catalogError, setCatalogError] = useState("");
   const medicine = catalog.find((drug) => drug.code === medicineCode);
   const [errors, setErrors] = useState<string[]>([]);
+  useEffect(() => {
+    if (errors.length) scrollToFirstError(".doctor-prescription-errors");
+  }, [errors]);
   const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
