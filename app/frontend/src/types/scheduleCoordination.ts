@@ -14,6 +14,7 @@ export interface ScheduleSlot {
 
 export interface ShiftLoad {
   shiftId: string;
+  canReceive: boolean;
   slotKey: string;
   slotLabel: string;
   stationCode: string;

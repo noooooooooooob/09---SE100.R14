@@ -30,6 +30,12 @@ import java.util.UUID;
 /** UC17 – Quản lý tài khoản bác sĩ: xem danh sách, tạo mới, khóa, mở khóa. */
 @Service
 public class DoctorAccountService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nhom09.backend.modules.manager.service.ManagerScope scope;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private static final String DOCTOR_ACTIVE = "Đang hoạt động";
 
     private final AccountRepository accountRepository;
@@ -58,7 +64,7 @@ public class DoctorAccountService {
         boolean allStatus = status == null;
         AccountStatus statusParam = allStatus ? AccountStatus.HOAT_DONG : status;
         return PageResponse.from(
-                bacSiRepository.search(toLikePattern(keyword), allStatus, statusParam, pageable)
+                bacSiRepository.search(scope.stations(), toLikePattern(keyword), allStatus, statusParam, pageable)
         );
     }
 
@@ -73,7 +79,10 @@ public class DoctorAccountService {
         String soChungChi = request.soChungChi().trim();
         String maTram = request.maTram().trim();
 
+        scope.check(maTram);
         AuthService.validateBcryptPassword(request.password());
+        if (request.password().codePointCount(0, request.password().length()) < 8)
+            throw new IllegalArgumentException("Mật khẩu cần ít nhất 8 ký tự");
 
         // Đăng nhập tìm theo (tên đăng nhập | số điện thoại) nên hai giá trị này không được trùng chéo nhau.
         if (accountRepository.existsByIdentifier(identifier) || nguoiDungRepository.existsBySoDienThoai(identifier)) {
@@ -115,28 +124,63 @@ public class DoctorAccountService {
     }
 
     @Transactional
-    public DoctorAccountResponse lock(UUID accountId, AccountPrincipal actor) {
-        return changeStatus(accountId, AccountStatus.KHOA, actor);
+    public DoctorAccountResponse lock(UUID accountId, AccountPrincipal actor, String reason) {
+        return changeStatus(accountId, AccountStatus.KHOA, actor, reason);
     }
 
     @Transactional
-    public DoctorAccountResponse unlock(UUID accountId, AccountPrincipal actor) {
-        return changeStatus(accountId, AccountStatus.HOAT_DONG, actor);
+    public DoctorAccountResponse unlock(UUID accountId, AccountPrincipal actor, String reason) {
+        return changeStatus(accountId, AccountStatus.HOAT_DONG, actor, reason);
     }
 
-    private DoctorAccountResponse changeStatus(UUID accountId, AccountStatus target, AccountPrincipal actor) {
+    private DoctorAccountResponse changeStatus(UUID accountId, AccountStatus target, AccountPrincipal actor, String reason) {
         Account account = accountRepository.findById(accountId)
                 .filter(a -> a.getRole() == Role.BAC_SI)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản bác sĩ"));
 
+        var doctor = bacSiRepository.lockById(account.getNguoiDung().getIdNguoiDung()).orElseThrow();
+        scope.check(doctor.getMaTram());
         if (account.getId().equals(actor.getAccountId())) {
             throw new IllegalArgumentException("Không thể thay đổi trạng thái tài khoản của chính mình");
         }
         if (account.getStatus() != target) {
+            audit(accountId, target.name(), reason);
             account.setStatus(target);
             accountRepository.save(account);
         }
         return loadDetail(accountId);
+    }
+
+    private void audit(UUID id, String action, String reason) {
+        if (reason == null || reason.isBlank() || reason.length() > 500)
+            throw new IllegalArgumentException("Nhập lý do từ 1 đến 500 ký tự");
+        var actor = scope.actor();
+        String note = reason.strip().replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", " ");
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+            new org.springframework.transaction.support.TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    org.slf4j.LoggerFactory.getLogger(DoctorAccountService.class)
+                        .info("manager={} doctor={} action={} reason={}", actor, id, action, note);
+                }
+            });
+    }
+
+    @Transactional
+    public DoctorAccountResponse move(UUID id, String station, String reason) {
+        scope.check(station);
+        var account = accountRepository.findById(id).filter(a -> a.getRole() == Role.BAC_SI)
+                .orElseThrow(() -> new IllegalArgumentException("Tài khoản không hợp lệ"));
+        var doctor = bacSiRepository.lockById(account.getNguoiDung().getIdNguoiDung()).orElseThrow();
+        scope.check(doctor.getMaTram());
+        if (station.equals(doctor.getMaTram())) throw new IllegalArgumentException("Hãy chọn trạm khác");
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from "CAKHAM" where "idBacSi"=?
+                and "ngayKham"+"gioKetThuc" > now() at time zone 'Asia/Ho_Chi_Minh')
+            """, Boolean.class, doctor.getIdNguoiDung())))
+            throw new IllegalArgumentException("Bác sĩ còn ca chưa kết thúc. Hãy điều phối ca trước khi chuyển trạm");
+        audit(id, doctor.getMaTram() + " → " + station, reason);
+        doctor.setMaTram(station);
+        return loadDetail(id);
     }
 
     private DoctorAccountResponse loadDetail(UUID accountId) {

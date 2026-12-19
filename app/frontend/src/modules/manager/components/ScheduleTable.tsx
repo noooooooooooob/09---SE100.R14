@@ -46,7 +46,7 @@ export default function ScheduleTable({ overview, loading }: Props) {
               <div className="schedule-capacity-cell">
                 <strong>{d.total} / {d.limit}</strong>
                 <progress aria-label={`Công suất của ${d.doctorName}`} value={Math.min(d.total, d.limit)} max={d.limit} />
-                {d.full ? (
+                {!d.shifts.some(s=>s.canReceive) ? <span className="mg-label">Không còn ca nhận lịch</span> : d.full ? (
                   <span className="manager-status warning">Đạt định mức</span>
                 ) : (
                   <span className="mg-label">Còn {d.limit - d.total} lượt trong ngày</span>

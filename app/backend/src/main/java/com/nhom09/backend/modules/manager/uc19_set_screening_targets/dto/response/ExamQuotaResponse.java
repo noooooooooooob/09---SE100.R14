@@ -15,6 +15,7 @@ public record ExamQuotaResponse(
         Integer limit,
         Integer used,
         LocalDate startDate,
-        LocalDate endDate
+        LocalDate endDate,
+        String area, Long actual
 ) {
 }

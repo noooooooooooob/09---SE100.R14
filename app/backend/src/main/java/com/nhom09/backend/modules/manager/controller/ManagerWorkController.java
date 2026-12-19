@@ -1,23 +1,22 @@
 package com.nhom09.backend.modules.manager.controller;
 
-import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.modules.manager.service.ManagerWorkService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
+import com.nhom09.backend.modules.manager.service.ManagerReports;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 @RestController
 @RequestMapping("/api/v1/manager")
@@ -25,8 +24,18 @@ import java.util.UUID;
 public class ManagerWorkController {
     private final ManagerWorkService service;
 
-    public ManagerWorkController(ManagerWorkService service) {
+    private final ManagerReports reports;
+
+    public ManagerWorkController(ManagerWorkService service, ManagerReports reports) {
+        this.reports = reports;
         this.service = service;
+    }
+
+    public record Batch(String station, LocalDate from, LocalDate to, String name) {}
+
+    @PostMapping("/review/batches")
+    public Object create(@RequestBody Batch b) {
+        return Map.of("maDot", service.create(b.station(),b.from(),b.to(),b.name()));
     }
 
     @GetMapping("/review/batches")
@@ -45,16 +54,16 @@ public class ManagerWorkController {
     }
 
     @PostMapping("/review/batches/{maDot}/approve-unflagged")
-    public Map<String, Object> approveUnflagged(@PathVariable String maDot) {
-        return Map.of("updated", service.approveUnflagged(maDot));
+    public Map<String, Object> approveUnflagged(@PathVariable String maDot, @RequestBody java.util.List<UUID> ids) {
+        return Map.of("updated", service.approveUnflagged(maDot, ids));
     }
 
     @PutMapping("/review/results/{id}")
     public Map<String, Object> updateReview(
             @PathVariable UUID id,
-            @Valid @RequestBody ReviewDecision request
+            @Valid @RequestBody ManagerWorkService.Decision request
     ) {
-        service.updateReview(id, request.result(), request.reason());
+        service.updateReview(id, request);
         return Map.of("message", "Đã lưu kết quả giám định");
     }
 
@@ -72,7 +81,7 @@ public class ManagerWorkController {
     @PostMapping("/settlements/{maDot}/approve")
     public Map<String, Object> approveSettlement(@PathVariable String maDot) {
         service.decideSettlement(maDot, true, null);
-        return Map.of("message", "Đã phê duyệt quyết toán; trạng thái gửi BHYT vẫn chờ xử lý");
+        return Map.of("message", "Đã phê duyệt quyết toán. Đang chờ gửi BHYT");
     }
 
     @PostMapping("/settlements/{maDot}/reject")
@@ -81,41 +90,23 @@ public class ManagerWorkController {
         return Map.of("message", "Đã từ chối quyết toán");
     }
 
+    @GetMapping("/settlements/{maDot}")
+    public Object detail(@PathVariable String maDot) { return service.details(maDot); }
+
+    @PostMapping("/settlements/{maDot}/send")
+    public void send(@PathVariable String maDot) { service.send(maDot); }
+
     @GetMapping("/risks")
-    public Object getRiskList(
-            @RequestParam(required = false) String region,
-            @RequestParam(required = false) String station,
-            @RequestParam(required = false) Integer ageFrom,
-            @RequestParam(required = false) Integer ageTo
-    ) {
-        return service.getRiskList(region, station, ageFrom, ageTo);
-    }
+    public Object risks(@ModelAttribute ManagerReports.Filters filters) { return reports.risks(filters); }
 
     @GetMapping("/risks/filters")
-    public Object getRiskFilters() {
-        return service.getRiskFilters();
-    }
+    public Object filters() { return reports.options(); }
 
     @GetMapping("/reports")
-    public Object getReport(
-            @RequestParam String type,
-            @RequestParam LocalDate from,
-            @RequestParam LocalDate to,
-            @RequestParam(required = false) String region
-    ) {
-        return service.getReport(type, from, to, region);
-    }
+    public Object report(@ModelAttribute ManagerReports.Filters filters) { return reports.report(filters); }
 
     @PostMapping("/reports/history")
-    public Map<String, Object> saveReport(
-            @AuthenticationPrincipal AccountPrincipal principal,
-            @Valid @RequestBody SaveReportRequest request
-    ) {
-        service.saveReport(request.type(), request.period(), principal.getNguoiDungId());
-        return Map.of("message", "Đã lưu thông tin lập báo cáo");
-    }
+    public Object save(@RequestBody ManagerReports.Filters filters) { return reports.save(filters); }
 
-    public record ReviewDecision(@NotBlank String result, String reason) { }
-    public record ReasonRequest(@NotBlank String reason) { }
-    public record SaveReportRequest(@NotBlank String type, @NotBlank String period) { }
+    public record ReasonRequest(@NotBlank String reason) {}
 }

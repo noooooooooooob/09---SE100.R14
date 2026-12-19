@@ -45,11 +45,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authorization.substring("Bearer ".length()).trim();
         try {
-            String identifier = jwtService.extractSubject(token);
+            var claims = jwtService.parse(token);
+            String identifier = claims.getSubject();
             if (identifier != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 AccountPrincipal principal = (AccountPrincipal)
                         userDetailsService.loadUserByUsername(identifier);
-                if (principal.isEnabled() && principal.isAccountNonLocked()) {
+                if ((principal.getRole() != com.nhom09.backend.common.identity.user.model.enums.Role.QUAN_LY
+                        || jwtService.validManagerSession(principal.getAccountId(), claims))
+                        && principal.isEnabled() && principal.isAccountNonLocked()) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     principal, null, principal.getAuthorities());

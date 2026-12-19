@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { HealthStation } from '../../../types/doctorAccount';
 import type { ExamQuota, SaveExamQuotaPayload } from '../../../types/examQuota';
+import { quotaUsage } from '../../../utils/quotaFormat';
 import { createExamQuota, updateExamQuota } from '../services/examQuotaService';
 
 interface Props {
@@ -9,12 +10,14 @@ interface Props {
   quota: ExamQuota | null;
   stations: HealthStation[];
   stationsLoaded: boolean;
+  supportsArea: boolean;
   onSaved: (saved: ExamQuota, wasEdit: boolean) => void;
   /** Chỉ dùng khi đang sửa: quay về chế độ phân bổ mới. */
   onCancel: () => void;
 }
 
 interface FormState {
+  area: string;
   period: string;
   stationCode: string;
   limit: string;
@@ -25,6 +28,7 @@ type Errors = Partial<Record<keyof FormState, string>>;
 
 function initialState(q: ExamQuota | null): FormState {
   return {
+    area: q?.area ?? '',
     period: q?.period ?? '',
     stationCode: q?.stationCode ?? '',
     limit: q ? String(q.limit) : '',
@@ -33,10 +37,10 @@ function initialState(q: ExamQuota | null): FormState {
   };
 }
 
-/** Cho phép gõ "1.200" hoặc "1,200". */
-const digitsOnly = (s: string) => s.replace(/[.,\s]/g, '');
 
-function validate(f: FormState, quota: ExamQuota | null): Errors {
+const trimNumber = (s: string) => s.trim();
+
+function validate(f: FormState, used: number | null): Errors {
   const e: Errors = {};
   const period = f.period.trim();
   if (!period) e.period = 'Đợt khám không được để trống';
@@ -44,12 +48,12 @@ function validate(f: FormState, quota: ExamQuota | null): Errors {
 
   if (!f.stationCode) e.stationCode = 'Vui lòng chọn trạm y tế';
 
-  const limit = digitsOnly(f.limit);
+  const limit = trimNumber(f.limit);
   if (!limit) e.limit = 'Số lượng hạn ngạch không được để trống';
   else if (!/^\d{1,7}$/.test(limit) || Number(limit) < 1 || Number(limit) > 1_000_000) {
     e.limit = 'Hạn ngạch phải là số nguyên từ 1 đến 1.000.000';
-  } else if (quota && Number(limit) < quota.used) {
-    e.limit = `Hạn ngạch không được nhỏ hơn số lượt đã dùng (${quota.used})`;
+  } else if (used !== null && Number(limit) < used) {
+    e.limit = `Hạn ngạch không được nhỏ hơn số lượt đã dùng (${used})`;
   }
 
   if (!f.startDate) e.startDate = 'Chọn từ ngày';
@@ -58,7 +62,7 @@ function validate(f: FormState, quota: ExamQuota | null): Errors {
   return e;
 }
 
-export default function QuotaForm({ quota, stations, stationsLoaded, onSaved, onCancel }: Props) {
+export default function QuotaForm({ quota, stations, stationsLoaded, supportsArea, onSaved, onCancel }: Props) {
   const [form, setForm] = useState<FormState>(() => initialState(quota));
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -66,21 +70,24 @@ export default function QuotaForm({ quota, stations, stationsLoaded, onSaved, on
 
   const isEdit = quota !== null;
   // Chỉ tiêu đã có lượt đặt thì không cho đổi trạm (backend cũng chặn).
-  const stationLocked = isEdit && quota.used > 0;
+  const usage = quota ? quotaUsage(quota) : null;
+  const stationLocked = usage !== null && usage.used !== 0;
 
   const set = (key: keyof FormState) => (ev: { target: { value: string } }) =>
     setForm((prev) => ({ ...prev, [key]: ev.target.value }));
 
   async function handleSubmit(ev: FormEvent) {
     ev.preventDefault();
-    const found = validate(form, quota);
+    if (usage?.used === null) return;
+    const found = validate(form, usage?.used ?? null);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     const payload: SaveExamQuotaPayload = {
+      ...(supportsArea ? { area: form.area.trim() } : {}),
       period: form.period.trim(),
       stationCode: form.stationCode,
-      limit: Number(digitsOnly(form.limit)),
+      limit: Number(trimNumber(form.limit)),
       startDate: form.startDate,
       endDate: form.endDate,
     };
@@ -153,10 +160,20 @@ export default function QuotaForm({ quota, stations, stationsLoaded, onSaved, on
               aria-invalid={errors.limit ? true : undefined}
               autoComplete="off"
             />
-            {isEdit && <span className="mg-label">Đã dùng: {quota.used} lượt.</span>}
+            {usage && (
+              <span className="mg-label">
+                {usage.verified ? <>Có {usage.used} phiếu chưa hủy.</> : <>Đã dùng theo bộ đếm {usage.used} lượt.</>}
+                {usage.mismatch && ' Lưu để đồng bộ bộ đếm.'}
+              </span>
+            )}
             {errors.limit && <span className="mg-error">{errors.limit}</span>}
           </div>
 
+          {supportsArea && (
+            <label className="mg-field">Thôn, tổ (để trống nếu toàn trạm)
+              <input value={form.area} maxLength={120} disabled={stationLocked} onChange={set("area")} />
+            </label>
+          )}
           <div className="mg-date-row">
             <div className="mg-field">
               <label className="mg-label" htmlFor="mg-quota-start">
@@ -165,7 +182,7 @@ export default function QuotaForm({ quota, stations, stationsLoaded, onSaved, on
               <input
                 id="mg-quota-start"
                 type="date"
-                value={form.startDate}
+                disabled={stationLocked} value={form.startDate}
                 onChange={set('startDate')}
                 aria-invalid={errors.startDate ? true : undefined}
               />
@@ -178,7 +195,7 @@ export default function QuotaForm({ quota, stations, stationsLoaded, onSaved, on
               <input
                 id="mg-quota-end"
                 type="date"
-                value={form.endDate}
+                disabled={stationLocked} value={form.endDate}
                 min={form.startDate || undefined}
                 onChange={set('endDate')}
                 aria-invalid={errors.endDate ? true : undefined}

@@ -7,8 +7,11 @@ import { useHealthStations } from '../hooks/useHealthStations';
 
 /** UC19 – Thiết lập chỉ tiêu khám. */
 export default function ExamQuotasPage() {
+  const [filter,setFilter] = useState("");
   const list = useExamQuotas();
-  const { stations, loaded: stationsLoaded } = useHealthStations();
+  const ready = !list.loading && !list.error;
+  const supportsArea = ready && list.data.every(q => q.area !== undefined || q.actual !== undefined);
+  const { stations, loaded: stationsLoaded, error: stationError, reload: reloadStations } = useHealthStations();
   const [editing, setEditing] = useState<ExamQuota | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -26,6 +29,7 @@ export default function ExamQuotasPage() {
           {notice}
         </div>
       )}
+      {stationError && <div role="alert" className="mg-alert mg-alert-error">{stationError} <button onClick={reloadStations}>Thử lại</button></div>}
       {list.error && (
         <div className="mg-alert mg-alert-error" role="alert">
           {list.error}{' '}
@@ -37,33 +41,40 @@ export default function ExamQuotasPage() {
 
       <div className="mg-split">
         <section className="mg-card mg-list">
-          <QuotaTable
-            rows={list.data}
+          <label className="mg-field">
+            {supportsArea ? 'Tìm theo kỳ, trạm hoặc thôn, tổ' : 'Tìm theo kỳ hoặc trạm'}
+            <input value={filter} onChange={e => setFilter(e.target.value)} />
+          </label>
+          {!list.error && <QuotaTable
+            rows={list.data.filter(q=>[q.period,q.stationName,q.area,q.stationCode].join(" ").toLowerCase().includes(filter.trim().toLowerCase()))}
             loading={list.loading}
             selectedId={editing?.id ?? null}
             onEdit={(quota) => {
               setNotice(null);
               setEditing(quota);
             }}
-          />
+          />}
         </section>
 
-        <QuotaForm
-          key={editing?.id ?? 'new'}
-          quota={editing}
-          stations={stations}
-          stationsLoaded={stationsLoaded}
-          onCancel={() => setEditing(null)}
-          onSaved={(saved, wasEdit) => {
-            setNotice(
-              wasEdit
-                ? `Đã cập nhật chỉ tiêu của ${saved.stationName ?? saved.stationCode}.`
-                : `Đã lưu chỉ tiêu cho ${saved.stationName ?? saved.stationCode}.`,
-            );
-            setEditing(null);
-            list.reload();
-          }}
-        />
+        {ready && (
+          <QuotaForm
+            key={editing?.id ?? 'new'}
+            quota={editing}
+            stations={stations}
+            stationsLoaded={stationsLoaded}
+            supportsArea={supportsArea}
+            onCancel={() => setEditing(null)}
+            onSaved={(saved, wasEdit) => {
+              setNotice(
+                wasEdit
+                  ? `Đã cập nhật chỉ tiêu của ${saved.stationName ?? saved.stationCode}.`
+                  : `Đã lưu chỉ tiêu cho ${saved.stationName ?? saved.stationCode}.`,
+              );
+              setEditing(null);
+              list.reload();
+            }}
+          />
+        )}
       </div>
     </div>
   );

@@ -18,6 +18,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/manager/health-stations")
 public class ManagerHealthStationController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nhom09.backend.modules.manager.service.ManagerScope scope;
+
 
     /** id = maTram, name = tenTram: khớp interface HealthStation ở frontend. */
     public record StationItem(String id, String name) {
@@ -32,7 +35,7 @@ public class ManagerHealthStationController {
     @GetMapping
     @Transactional(readOnly = true)
     public List<StationItem> list() {
-        return tramYTeRepository.findAll().stream()
+        return tramYTeRepository.findAll().stream().filter(t -> scope.stations().contains(t.getMaTram()))
                 .map(t -> new StationItem(
                         t.getMaTram(),
                         t.getTenTram() != null && !t.getTenTram().isBlank() ? t.getTenTram() : t.getMaTram()))

@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class JwtService {
@@ -31,23 +33,46 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
+    // Manager sessions are local to this backend and expire on restart.
+    private final ConcurrentHashMap<UUID, String> managerSessions = new ConcurrentHashMap<>();
+
     public String generateToken(String subject) {
-        Instant now = Instant.now();
-        return Jwts.builder()
-                .subject(subject)
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusMillis(expirationMs)))
-                .signWith(signingKey)
-                .compact();
+        return sign(subject, null);
     }
 
-    public String extractSubject(String token) {
-        Claims claims = Jwts.parser()
+    public String generateManagerToken(String subject, UUID accountId) {
+        return sign(subject, managerSessions.computeIfAbsent(accountId, ignored -> UUID.randomUUID().toString()));
+    }
+
+    public void endManagerSessions(UUID accountId) {
+        managerSessions.remove(accountId);
+    }
+
+    public boolean validManagerSession(UUID accountId, Claims claims) {
+        String expected = managerSessions.get(accountId);
+        return expected != null && expected.equals(claims.get("managerSession"));
+    }
+
+    private String sign(String subject, String session) {
+        Instant now = Instant.now();
+        var builder = Jwts.builder()
+                .subject(subject)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusMillis(expirationMs)));
+        if (session != null) builder.id(UUID.randomUUID().toString()).claim("managerSession", session);
+        return builder.signWith(signingKey).compact();
+    }
+
+    public Claims parse(String token) {
+        return Jwts.parser()
                 .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-        return claims.getSubject();
+    }
+
+    public String extractSubject(String token) {
+        return parse(token).getSubject();
     }
 
     public long getExpirationSeconds() {

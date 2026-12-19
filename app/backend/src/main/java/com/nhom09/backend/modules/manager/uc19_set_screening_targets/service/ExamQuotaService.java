@@ -17,6 +17,12 @@ import java.util.UUID;
 /** UC19 – Thiết lập chỉ tiêu khám: hạn ngạch khám miễn phí theo trạm và khoảng ngày. */
 @Service
 public class ExamQuotaService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nhom09.backend.modules.manager.service.ManagerScope scope;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private static final UUID NO_ID = new UUID(0L, 0L);
 
     private final ExamQuotaRepository quotaRepository;
@@ -29,7 +35,7 @@ public class ExamQuotaService {
 
     @Transactional(readOnly = true)
     public List<ExamQuotaResponse> list() {
-        return quotaRepository.findAllDetails();
+        return quotaRepository.findAllDetails().stream().filter(q -> scope.stations().contains(q.stationCode())).toList();
     }
 
     @Transactional
@@ -45,11 +51,21 @@ public class ExamQuotaService {
 
     @Transactional
     public ExamQuotaResponse update(UUID id, SaveExamQuotaRequest request) {
+        jdbc.queryForList("select 1 from \"CHITIEUKHAM\" where \"maChiTieu\"=? for update", id);
         ChiTieuKham quota = quotaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chỉ tiêu khám"));
+        scope.check(quota.getMaTram());
         TramYTe station = validate(request, id);
+        var current = loadDetail(id);
+        if (current.actual() > 0) {
+            if (!request.startDate().equals(current.startDate()) || !request.endDate().equals(current.endDate())
+                    || !area(request).equals(java.util.Objects.toString(current.area(), "")))
+                throw new IllegalArgumentException("Không thể đổi kỳ ngày hoặc địa bàn khi đã có lịch");
+        }
+        if (current.actual() > request.limit()) throw new IllegalArgumentException("Hạn ngạch thấp hơn số phiếu thực tế");
 
-        int used = quota.getSoLuongDaDat() != null ? quota.getSoLuongDaDat() : 0;
+        int used = Math.toIntExact(current.actual());
+        quota.setSoLuongDaDat(used);
         if (request.limit() < used) {
             throw new IllegalArgumentException(
                     "Hạn ngạch không được nhỏ hơn số lượt đã dùng (" + used + ")");
@@ -69,10 +85,19 @@ public class ExamQuotaService {
             throw new IllegalArgumentException("Từ ngày phải trước hoặc bằng Đến ngày");
         }
         String stationCode = request.stationCode().trim();
+        scope.check(stationCode);
+        jdbc.queryForList("select 1 from \"TRAMYTE\" where \"maTram\"=? for update", stationCode);
+        if (request.period().trim().isEmpty()) throw new IllegalArgumentException("Cần nhập kỳ áp dụng");
+        var years = java.util.regex.Pattern.compile("(?<![0-9])(?:19|20)[0-9]{2}(?![0-9])").matcher(request.period());
+        while (years.find()) {
+            int year = Integer.parseInt(years.group());
+            if (year < request.startDate().getYear() || year > request.endDate().getYear())
+                throw new IllegalArgumentException("Năm trong tên kỳ nằm ngoài khoảng ngày");
+        }
         TramYTe station = stationRepository.findById(stationCode)
                 .orElseThrow(() -> new IllegalArgumentException("Trạm y tế không tồn tại"));
         long overlapping = quotaRepository.countOverlapping(
-                stationCode, excludeId, request.startDate(), request.endDate());
+                stationCode, area(request).equals(station.getKhuVuc()) ? "" : area(request), station.getKhuVuc(), excludeId, request.startDate(), request.endDate());
         if (overlapping > 0) {
             throw new IllegalArgumentException(
                     "Trạm này đã có chỉ tiêu trùng khoảng thời gian. Hãy sửa chỉ tiêu đó hoặc chọn khoảng ngày khác");
@@ -80,10 +105,14 @@ public class ExamQuotaService {
         return station;
     }
 
+    private static String area(SaveExamQuotaRequest request) {
+        return java.util.Objects.toString(request.area(), "").trim();
+    }
+
     private static void apply(ChiTieuKham quota, SaveExamQuotaRequest r, TramYTe station) {
         quota.setKyApDung(r.period().trim());
         quota.setMaTram(station.getMaTram());
-        quota.setKhuVuc(station.getKhuVuc());
+        quota.setKhuVuc(area(r));
         quota.setSoLuongToiDa(r.limit());
         quota.setNgayBatDau(r.startDate());
         quota.setNgayKetThuc(r.endDate());

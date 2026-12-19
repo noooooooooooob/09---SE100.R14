@@ -1,540 +1,291 @@
 package com.nhom09.backend.modules.manager.service;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
-import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
+@Transactional
 public class ManagerWorkService {
-    private static final String PENDING_REVIEW = "CHO_XU_LY";
-    private static final String VALID_REVIEW = "HOP_LE";
-    private static final String EXCLUDED_REVIEW = "XUAT_TOAN";
-    private static final String REVIEWED_BATCH = "DA_GIAM_DINH";
-    private static final String APPROVED_PENDING_BHYT = "DA_DUYET_CHO_GUI";
-    private static final String REJECTED_SETTLEMENT = "TU_CHOI";
+    private final ManagerScope scope;
+    private final JdbcTemplate db;
+    private final SettlementGateway gateway;
 
-    @PersistenceContext
-    private EntityManager entityManager;
-
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> getReviewBatches() {
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT d."maDot", d."kyGiamDinh", d."ngayBatDau", d."ngayKetThuc", d."trangThai",
-                       COUNT(k."maKetQua") AS "tongHoSo",
-                       COUNT(k."maKetQua") FILTER (WHERE k."ketQua" = 'CHO_XU_LY') AS "choGiamDinh",
-                       COUNT(k."maKetQua") FILTER (WHERE k."ketQua" = 'HOP_LE') AS "hopLe",
-                       COUNT(k."maKetQua") FILTER (WHERE k."ketQua" = 'XUAT_TOAN') AS "xuatToan"
-                FROM public."DOTGIAMDINH" d
-                LEFT JOIN public."KETQUAGIAMDINH" k ON k."maDot" = d."maDot"
-                GROUP BY d."maDot"
-                ORDER BY d."ngayBatDau" DESC, d."maDot" DESC
-                """).getResultList();
-        return mapRows(rows, "maDot", "kyGiamDinh", "ngayBatDau", "ngayKetThuc", "trangThai",
-                "tongHoSo", "choGiamDinh", "hopLe", "xuatToan");
+    public ManagerWorkService(ManagerScope scope, JdbcTemplate db, SettlementGateway gateway) {
+        this.scope = scope;
+        this.db = db;
+        this.gateway = gateway;
     }
 
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> getReviewRecords(String maDot) {
-        requireBatch(maDot);
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT k."maKetQua", k."maPhieuKham", k."ketQua", k."biGanCo", k."lyDoGanCo", k."lyDoXuatToan",
-                       p."ngayKham", p."chanDoanSoBo", p."mucNguyCoXacNhan", p."maGoi",
-                       nd."hoTen", nd."ngaySinh", ngd."cccd", t."tenTram",
-                       CASE WHEN p."maSo" IS NOT NULL AND EXISTS (
-                           SELECT 1 FROM public."PHIEUKHAM" prior
-                           JOIN public."GOIKHAM" g ON g."maGoi" = p."maGoi"
-                           WHERE prior."maSo" = p."maSo" AND prior."maGoi" = p."maGoi"
-                             AND prior."trangThai" = 'HOAN_TAT'
-                             AND prior."maPhieuKham" <> p."maPhieuKham"
-                             AND g."chuKy" > 0
-                             AND prior."ngayKham" >= p."ngayKham" - (g."chuKy" * INTERVAL '1 month')
-                             AND prior."ngayKham" < p."ngayKham"
-                       ) THEN TRUE ELSE FALSE END AS "trungGoi",
-                       CASE WHEN p."maPhieuDK" IS NOT NULL AND EXISTS (
-                           SELECT 1 FROM public."PHIEUDANGKY" r
-                           WHERE r."maPhieuDK" = p."maPhieuDK" AND r."maGoi" <> p."maGoi"
-                       ) THEN TRUE ELSE FALSE END AS "saiGoi"
-                FROM public."KETQUAGIAMDINH" k
-                JOIN public."PHIEUKHAM" p ON p."maPhieuKham" = k."maPhieuKham"
-                LEFT JOIN public."SOSUCKHOE" s ON s."maSo" = p."maSo"
-                LEFT JOIN public."NGUOIDAN" ngd ON ngd."idNguoiDung" = s."idNguoiDan"
-                LEFT JOIN public."NGUOIDUNG" nd ON nd."idNguoiDung" = ngd."idNguoiDung"
-                LEFT JOIN public."TRAMYTE" t ON t."maTram" = p."maTram"
-                WHERE k."maDot" = :maDot
-                ORDER BY p."ngayKham" DESC, p."maPhieuKham"
-                """).setParameter("maDot", maDot).getResultList();
-        return mapRows(rows, "id", "maPhieuKham", "ketQua", "biGanCo", "lyDoGanCo", "lyDoXuatToan",
-                "ngayKham", "chanDoan", "mucNguyCo", "maGoi", "hoTen", "ngaySinh", "cccd",
-                "tram", "trungGoi", "saiGoi");
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new IllegalArgumentException(message);
     }
 
-    @Transactional
-    public int loadCompletedRecords(String maDot) {
-        Object[] batch = requireEditableBatch(maDot);
-        Query query = entityManager.createNativeQuery("""
-                INSERT INTO public."KETQUAGIAMDINH"
-                    ("maKetQua", "biGanCo", "ketQua", "maDot", "maPhieuKham")
-                SELECT gen_random_uuid(), FALSE, :pending, :maDot, p."maPhieuKham"
-                FROM public."PHIEUKHAM" p
-                WHERE p."trangThai" = 'HOAN_TAT'
-                  AND CAST(p."ngayKham" AS date) BETWEEN :fromDate AND :toDate
-                  AND NOT EXISTS (
-                      SELECT 1 FROM public."KETQUAGIAMDINH" existing
-                      WHERE existing."maPhieuKham" = p."maPhieuKham"
-                  )
-                ON CONFLICT ("maPhieuKham") DO NOTHING
-                """)
-                .setParameter("pending", PENDING_REVIEW)
-                .setParameter("maDot", maDot)
-                .setParameter("fromDate", batch[0])
-                .setParameter("toDate", batch[1]);
-        return query.executeUpdate();
+    // DOTGIAMDINH has no station column. Derive scope before applying a user's filter.
+    // Never allocate an entire mixed/unknown batch to one station.
+    static final String REVIEW_STATIONS = """
+        review_stations as (
+          select d.*, min(p."maTram") as "maTram"
+          from "DOTGIAMDINH" d join "KETQUAGIAMDINH" k using ("maDot")
+          join "PHIEUKHAM" p using ("maPhieuKham")
+          group by d."maDot"
+          having count(p."maTram")=count(*) and count(distinct p."maTram")=1
+        )
+        """;
+
+    private List<Map<String,Object>> scoped(String sql) {
+        if (scope.stations().isEmpty()) return List.of();
+        return new NamedParameterJdbcTemplate(db).queryForList("with " + REVIEW_STATIONS + sql,
+                Map.of("stations",scope.stations()));
     }
 
-    @Transactional
-    public int approveUnflagged(String maDot) {
-        requireEditableBatch(maDot);
-        return entityManager.createNativeQuery("""
-                UPDATE public."KETQUAGIAMDINH"
-                SET "ketQua" = :valid
-                WHERE "maDot" = :maDot AND "ketQua" = :pending AND "biGanCo" = FALSE
-                  AND COALESCE("lyDoXuatToan", '') = ''
-                  AND NOT EXISTS (
-                      SELECT 1 FROM public."PHIEUKHAM" p
-                      WHERE p."maPhieuKham" = "KETQUAGIAMDINH"."maPhieuKham"
-                        AND p."maSo" IS NOT NULL AND EXISTS (
-                            SELECT 1 FROM public."PHIEUKHAM" prior
-                            JOIN public."GOIKHAM" g ON g."maGoi" = p."maGoi"
-                            WHERE prior."maSo" = p."maSo" AND prior."maGoi" = p."maGoi"
-                              AND prior."trangThai" = 'HOAN_TAT'
-                              AND prior."maPhieuKham" <> p."maPhieuKham"
-                              AND g."chuKy" > 0
-                              AND prior."ngayKham" >= p."ngayKham" - (g."chuKy" * INTERVAL '1 month')
-                              AND prior."ngayKham" < p."ngayKham"
-                        )
-                  )
-                  AND NOT EXISTS (
-                      SELECT 1 FROM public."PHIEUKHAM" p
-                      JOIN public."PHIEUDANGKY" r ON r."maPhieuDK" = p."maPhieuDK"
-                      WHERE p."maPhieuKham" = "KETQUAGIAMDINH"."maPhieuKham" AND r."maGoi" <> p."maGoi"
-                  )
-                """)
-                .setParameter("valid", VALID_REVIEW)
-                .setParameter("maDot", maDot)
-                .setParameter("pending", PENDING_REVIEW)
-                .executeUpdate();
+    @Transactional(readOnly=true)
+    public Object getReviewBatches() {
+        scope.requireReview();
+        return scoped("""
+            select d."maDot", d."kyGiamDinh", d."maTram", d."ngayBatDau"::text, d."ngayKetThuc"::text,
+              d."trangThai", count(*) "tongHoSo",
+              count(*) filter(where k."ketQua"='CHO_XU_LY') "choGiamDinh",
+              count(*) filter(where k."ketQua"='HOP_LE') "hopLe",
+              count(*) filter(where k."ketQua"='XUAT_TOAN') "xuatToan", q."lyDoTuChoi"
+            from review_stations d join "KETQUAGIAMDINH" k using ("maDot")
+            left join "QUYETTOAN" q using ("maDot")
+            where d."maTram" in (:stations)
+            group by d."maDot",d."kyGiamDinh",d."maTram",d."ngayBatDau",d."ngayKetThuc",d."trangThai",q."lyDoTuChoi"
+            order by d."ngayKetThuc" desc, d."maDot"
+            """);
     }
 
-    @Transactional
-    public void updateReview(UUID id, String result, String reason) {
-        String normalized = result == null ? "" : result.trim().toUpperCase(Locale.ROOT);
-        if (!VALID_REVIEW.equals(normalized) && !EXCLUDED_REVIEW.equals(normalized)) {
-            throw badRequest("Kết quả chỉ có thể là HOP_LE hoặc XUAT_TOAN");
+    public String create(String station, LocalDate from, LocalDate to, String name) {
+        scope.requireReview();
+        scope.check(station);
+        ManagerReports.period(from,to);
+        check(name != null && !name.isBlank() && name.length() <= 100,"Tên đợt cần từ 1 đến 100 ký tự");
+        db.queryForList("select 1 from \"TRAMYTE\" where \"maTram\"=? for update", station);
+        check(db.queryForList("with " + REVIEW_STATIONS + """
+            select 1 from review_stations where "maTram"=? and "ngayBatDau"<=? and "ngayKetThuc">=?
+            """,station,to,from).isEmpty(),"Trạm đã có đợt giao với khoảng ngày này");
+        String id = "GD-" + UUID.randomUUID();
+        db.update("""
+            insert into "DOTGIAMDINH" ("maDot","kyGiamDinh","ngayBatDau","ngayKetThuc","idQuanLy","trangThai")
+            values (?,?,?,?,?,'DANG_GIAM_DINH')
+            """,id,name.trim(),from,to,scope.actor());
+        check(load(id,station)>0,"Không có phiếu hoàn tất chưa giám định trong kỳ của trạm này");
+        return id;
+    }
+
+    private String batch(String id, boolean editing) {
+        if (editing) {
+            scope.requireReview();
+            var statuses = db.queryForList("""
+                select "trangThai" from "DOTGIAMDINH" where "maDot"=? for update
+                """,String.class,id);
+            check(statuses.equals(List.of("DANG_GIAM_DINH")), "Đợt đã khóa hoặc không tồn tại");
         }
-        Object[] row = firstRow(entityManager.createNativeQuery("""
-                SELECT k."maDot", k."biGanCo", d."trangThai",
-                       CASE WHEN p."maSo" IS NOT NULL AND EXISTS (
-                           SELECT 1 FROM public."PHIEUKHAM" prior
-                           JOIN public."GOIKHAM" g ON g."maGoi" = p."maGoi"
-                           WHERE prior."maSo" = p."maSo" AND prior."maGoi" = p."maGoi"
-                             AND prior."trangThai" = 'HOAN_TAT'
-                             AND prior."maPhieuKham" <> p."maPhieuKham"
-                             AND g."chuKy" > 0
-                             AND prior."ngayKham" >= p."ngayKham" - (g."chuKy" * INTERVAL '1 month')
-                             AND prior."ngayKham" < p."ngayKham"
-                       ) THEN TRUE ELSE FALSE END,
-                       CASE WHEN p."maPhieuDK" IS NOT NULL AND EXISTS (
-                           SELECT 1 FROM public."PHIEUDANGKY" r
-                           WHERE r."maPhieuDK" = p."maPhieuDK" AND r."maGoi" <> p."maGoi"
-                       ) THEN TRUE ELSE FALSE END
-                FROM public."KETQUAGIAMDINH" k
-                JOIN public."DOTGIAMDINH" d ON d."maDot" = k."maDot"
-                JOIN public."PHIEUKHAM" p ON p."maPhieuKham" = k."maPhieuKham"
-                WHERE k."maKetQua" = :id
-                """).setParameter("id", id).getResultList());
-        if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy kết quả giám định");
-        String maDot = String.valueOf(row[0]);
-        requireEditableBatch(maDot);
-        boolean flagged = Boolean.TRUE.equals(row[1]);
-        boolean duplicate = Boolean.TRUE.equals(row[3]);
-        boolean wrongPackage = Boolean.TRUE.equals(row[4]);
-        boolean requiresExplanation = flagged || duplicate || wrongPackage;
-        String explanation = reason == null ? "" : reason.trim();
-        if (EXCLUDED_REVIEW.equals(normalized) && explanation.isBlank()) {
-            throw badRequest("Cần ghi lý do xuất toán");
+        var stations = db.queryForList("with " + REVIEW_STATIONS +
+                "select \"maTram\" from review_stations where \"maDot\"=?",String.class,id);
+        check(!stations.isEmpty(),"Đợt không tồn tại hoặc chưa xác định được một trạm duy nhất");
+        scope.check(stations.getFirst());
+        return stations.getFirst();
+    }
+
+    @Transactional(readOnly=true)
+    public Object getReviewRecords(String id) {
+        scope.requireReview();
+        return records(id,batch(id,false));
+    }
+
+    private static final String ELIGIBLE = """
+        from "DOTGIAMDINH" d join "PHIEUKHAM" p on p."maTram"=?
+          and (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date between d."ngayBatDau" and d."ngayKetThuc"
+        where d."maDot"=? and p."trangThai"='HOAN_TAT'
+        """;
+
+    private int load(String id, String station) {
+        return db.update("""
+            insert into "KETQUAGIAMDINH" ("maKetQua","maDot","maPhieuKham","ketQua","biGanCo","lyDoGanCo")
+            select gen_random_uuid(),d."maDot",p."maPhieuKham",'CHO_XU_LY',true,
+              'Cần đối chiếu gói tại ngày khám, chi phí thực tế và tỷ lệ BHYT với chứng từ'
+            """ + ELIGIBLE + """
+            and not exists(select 1 from "KETQUAGIAMDINH" k where k."maPhieuKham"=p."maPhieuKham")
+            on conflict ("maPhieuKham") do nothing
+            """,station,id);
+    }
+
+    public int loadCompletedRecords(String id) {
+        return load(id,batch(id,true));
+    }
+
+    private List<Map<String,Object>> records(String id, String station) {
+        var rows = db.queryForList("""
+            select k."maKetQua" id,k."maPhieuKham",k."ketQua",k."biGanCo",k."lyDoGanCo",k."lyDoXuatToan",
+              p."maGoi",p."maPhieuDK",p."ketLuan",p."chanDoanSoBo" "chanDoan",p."mucNguyCoXacNhan" "mucNguyCo",
+              (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date::text "ngayKham",n."hoTen",t."tenTram" tram,
+              g."dinhMucChiTra" cap,
+              concat_ws(' · ', case when p."maPhieuDK" is null then 'Chưa có phiếu đăng ký'
+                when r."maGoi" is distinct from p."maGoi" then 'Khác gói đăng ký' end,
+                case when exists(
+                  select 1 from "PHIEUKHAM" o join "SOSUCKHOE" h on h."maSo"=o."maSo"
+                  where h."idNguoiDan"=s."idNguoiDan" and o."maPhieuDK" is not null and o."trangThai"='HOAN_TAT'
+                  and (o."ngayKham",o."maPhieuKham") < (p."ngayKham",p."maPhieuKham")
+                  and date_trunc('year',o."ngayKham" at time zone 'Asia/Ho_Chi_Minh') =
+                      date_trunc('year',p."ngayKham" at time zone 'Asia/Ho_Chi_Minh'))
+                then 'Đã có lượt đăng ký khám trong năm' end) warnings,
+              concat('Gói đăng ký ',coalesce(r."maGoi",'chưa ghi'),' · Định mức danh mục hiện tại ',
+                coalesce(g."dinhMucChiTra"::text,'chưa ghi'),' · Dịch vụ ',
+                coalesce((select string_agg(distinct l."tenXetNghiem",', ') from "KETQUACANLAMSANG" l
+                  where l."maPhieuKham"=p."maPhieuKham"),'chưa ghi')) "bangChung"
+            from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
+            join "TRAMYTE" t on t."maTram"=p."maTram"
+            left join "PHIEUDANGKY" r on r."maPhieuDK"=p."maPhieuDK"
+            left join "GOIKHAM" g on g."maGoi"=p."maGoi"
+            left join "SOSUCKHOE" s on s."maSo"=p."maSo"
+            left join "NGUOIDUNG" n on n."idNguoiDung"=s."idNguoiDan"
+            where k."maDot"=? and p."maTram"=? order by k."biGanCo" desc,p."ngayKham",k."maPhieuKham"
+            """,id,station);
+        rows.forEach(ReviewNote::describe);
+        return rows;
+    }
+
+    public int approveUnflagged(String id, List<UUID> selected) {
+        batch(id,true);
+        throw new IllegalArgumentException("Cần đối chiếu chứng từ trên từng phiếu trước khi duyệt");
+    }
+
+    public record Decision(String result,String reason,String exclusion,BigDecimal excluded,
+                           BigDecimal cost,BigDecimal rate,String evidence) {}
+
+    public void updateReview(UUID key, Decision decision) {
+        var ids = db.queryForList("select \"maDot\" from \"KETQUAGIAMDINH\" where \"maKetQua\"=?",String.class,key);
+        check(!ids.isEmpty(),"Không tìm thấy phiếu");
+        String id = ids.getFirst();
+        var station = batch(id,true);
+        var row = records(id, station).stream().filter(r -> key.equals(r.get("id"))).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Phiếu đã chuyển trạm"));
+        var note = ReviewNote.decide(decision, row);
+        db.update("""
+            update "KETQUAGIAMDINH" set "ketQua"=?, "biGanCo"=true,"lyDoGanCo"=?, "lyDoXuatToan"=?
+            where "maKetQua"=? and "maDot"=?
+            """,decision.result(),note.format(),"XUAT_TOAN".equals(decision.result()) ? note.reason() : null,key,id);
+    }
+
+    private record Totals(BigDecimal amount, BigDecimal insurance) {}
+
+    private Totals totals(String id, String station) {
+        var expected = db.queryForList("select p.\"maPhieuKham\" " + ELIGIBLE, String.class,station,id);
+        var records = records(id, station);
+        var pending = new HashSet<>(expected);
+        check(!records.isEmpty() && expected.size()==records.size(),"Còn thiếu phiếu. Hãy nạp lại và đối chiếu toàn bộ đợt");
+        BigDecimal total=BigDecimal.ZERO, insurance=BigDecimal.ZERO;
+        for (var r:records) {
+            check(pending.remove((String)r.get("maPhieuKham")), "Phiếu đã thay đổi ngày hoặc trạng thái");
+            var note = ReviewNote.verified(r);
+            var accepted = note.cost().subtract(note.excluded());
+            total = total.add(accepted);
+            insurance = insurance.add(accepted.multiply(note.rate()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP));
         }
-        if (VALID_REVIEW.equals(normalized) && requiresExplanation && explanation.isBlank()) {
-            throw badRequest("Hồ sơ bị gắn cờ cần có giải trình nếu vẫn xác nhận hợp lệ");
-        }
-        entityManager.createNativeQuery("""
-                UPDATE public."KETQUAGIAMDINH"
-                SET "ketQua" = :result,
-                    "biGanCo" = CASE WHEN :derivedFlag = TRUE THEN TRUE ELSE "biGanCo" END,
-                    "lyDoXuatToan" = CASE WHEN :result = :excluded THEN :reason ELSE NULL END,
-                    "lyDoGanCo" = CASE WHEN :derivedFlag = TRUE OR "biGanCo" = TRUE THEN :reason ELSE "lyDoGanCo" END
-                WHERE "maKetQua" = :id
-                """)
-                .setParameter("result", normalized)
-                .setParameter("excluded", EXCLUDED_REVIEW)
-                .setParameter("valid", VALID_REVIEW)
-                .setParameter("derivedFlag", duplicate || wrongPackage)
-                .setParameter("reason", explanation.isBlank() ? null : explanation)
-                .setParameter("id", id)
-                .executeUpdate();
+        return new Totals(total,insurance);
     }
 
-    @Transactional
-    public void completeReview(String maDot) {
-        requireEditableBatch(maDot);
-        Number count = (Number) entityManager.createNativeQuery("""
-                SELECT COUNT(*) FROM public."KETQUAGIAMDINH"
-                WHERE "maDot" = :maDot AND (
-                    "ketQua" NOT IN (:valid, :excluded)
-                    OR ("ketQua" = :excluded AND COALESCE("lyDoXuatToan", '') = '')
-                    OR ("biGanCo" = TRUE AND COALESCE("lyDoGanCo", '') = '')
-                    OR ("ketQua" IN (:valid, :excluded) AND EXISTS (
-                        SELECT 1 FROM public."PHIEUKHAM" p
-                        WHERE p."maPhieuKham" = "KETQUAGIAMDINH"."maPhieuKham"
-                          AND ((p."maSo" IS NOT NULL AND EXISTS (
-                              SELECT 1 FROM public."PHIEUKHAM" prior
-                              JOIN public."GOIKHAM" g ON g."maGoi" = p."maGoi"
-                              WHERE prior."maSo" = p."maSo" AND prior."maGoi" = p."maGoi"
-                                AND prior."trangThai" = 'HOAN_TAT'
-                                AND prior."maPhieuKham" <> p."maPhieuKham"
-                                AND g."chuKy" > 0
-                                AND prior."ngayKham" >= p."ngayKham" - (g."chuKy" * INTERVAL '1 month')
-                                AND prior."ngayKham" < p."ngayKham"
-                          )) OR (p."maPhieuDK" IS NOT NULL AND EXISTS (
-                              SELECT 1 FROM public."PHIEUDANGKY" r
-                              WHERE r."maPhieuDK" = p."maPhieuDK" AND r."maGoi" <> p."maGoi"
-                          )))
-                    ) AND COALESCE("lyDoGanCo", '') = '')
-                )
-                """)
-                .setParameter("maDot", maDot)
-                .setParameter("valid", VALID_REVIEW)
-                .setParameter("excluded", EXCLUDED_REVIEW)
-                .getSingleResult();
-        Number total = (Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM public.\"KETQUAGIAMDINH\" WHERE \"maDot\" = :maDot")
-                .setParameter("maDot", maDot).getSingleResult();
-        if (total.longValue() == 0) throw badRequest("Đợt chưa có hồ sơ để hoàn tất");
-        if (count.longValue() > 0) throw badRequest("Còn hồ sơ chưa có kết quả hoặc thiếu lý do");
-        entityManager.createNativeQuery("UPDATE public.\"DOTGIAMDINH\" SET \"trangThai\" = :status WHERE \"maDot\" = :maDot")
-                .setParameter("status", REVIEWED_BATCH)
-                .setParameter("maDot", maDot)
-                .executeUpdate();
+    public void completeReview(String id) {
+        var totals = totals(id,batch(id,true));
+        var amount = totals.amount();
+        var insurance = totals.insurance();
+        String code = db.queryForObject("""
+            insert into "QUYETTOAN" ("maQuyetToan","maDot","tongKinhPhi","phanBHYT","phanNganSach","trangThai")
+            values (?,?,?,?,?,'CHO_DUYET') on conflict ("maDot") do update set
+              "tongKinhPhi"=excluded."tongKinhPhi","phanBHYT"=excluded."phanBHYT","phanNganSach"=excluded."phanNganSach",
+              "trangThai"='CHO_DUYET' where "QUYETTOAN"."trangThai"='TU_CHOI' returning "maQuyetToan"
+            """,String.class,"QT-"+UUID.randomUUID(),id,amount,insurance,amount.subtract(insurance));
+        db.update("update \"KETQUAGIAMDINH\" set \"maQuyetToan\"=? where \"maDot\"=?",code,id);
+        db.update("update \"DOTGIAMDINH\" set \"trangThai\"='DA_GIAM_DINH' where \"maDot\"=?",id);
     }
 
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> getSettlements() {
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT q."maQuyetToan", q."maDot", d."kyGiamDinh", d."trangThai" AS "trangThaiGiamDinh",
-                       q."trangThai", q."tongKinhPhi", q."phanBHYT", q."phanNganSach", q."lyDoTuChoi",
-                       COUNT(k."maKetQua") AS "tongHoSo",
-                       COUNT(k."maKetQua") FILTER (WHERE k."ketQua" = 'XUAT_TOAN') AS "xuatToan",
-                       d."ngayBatDau", d."ngayKetThuc"
-                FROM public."QUYETTOAN" q
-                JOIN public."DOTGIAMDINH" d ON d."maDot" = q."maDot"
-                LEFT JOIN public."KETQUAGIAMDINH" k ON k."maDot" = d."maDot"
-                GROUP BY q."maQuyetToan", d."maDot"
-                ORDER BY d."ngayBatDau" DESC, q."maQuyetToan" DESC
-                """).getResultList();
-        return mapRows(rows, "maQuyetToan", "maDot", "kyGiamDinh", "trangThaiGiamDinh", "trangThai",
-                "tongKinhPhi", "phanBHYT", "phanNganSach", "lyDoTuChoi", "tongHoSo", "xuatToan",
-                "ngayBatDau", "ngayKetThuc");
+    @Transactional(readOnly=true)
+    public Object getSettlements() {
+        scope.requireApproval();
+        return scoped("""
+            select q."maQuyetToan",q."maDot",q."tongKinhPhi",q."phanBHYT",q."phanNganSach",q."trangThai",
+              q."lyDoTuChoi",
+              case when q."trangThai"='DA_DUYET_CHO_GUI' then 'CHO_GUI'
+                   when q."trangThai" in ('DA_DUYET','DA_GUI') then 'TIEP_NHAN' end "trangThaiGui",
+              d."kyGiamDinh",d."trangThai" "trangThaiGiamDinh",d."ngayBatDau"::text,d."ngayKetThuc"::text,d."maTram",
+              count(*) "tongHoSo",count(*) filter(where k."ketQua"='XUAT_TOAN') "xuatToan"
+            from "QUYETTOAN" q join review_stations d using ("maDot")
+            join "KETQUAGIAMDINH" k using ("maDot") where d."maTram" in (:stations)
+            group by q."maQuyetToan", d."kyGiamDinh",d."trangThai",d."ngayBatDau",d."ngayKetThuc",d."maTram"
+            order by d."ngayKetThuc" desc, q."maDot"
+            """);
     }
 
-    @Transactional
-    public void decideSettlement(String maDot, boolean approve, String reason) {
-        Object[] row = firstRow(entityManager.createNativeQuery("""
-                SELECT d."trangThai", q."trangThai"
-                FROM public."DOTGIAMDINH" d
-                JOIN public."QUYETTOAN" q ON q."maDot" = d."maDot"
-                WHERE d."maDot" = :maDot
-                FOR UPDATE OF q
-                """).setParameter("maDot", maDot).getResultList());
-        if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy quyết toán");
-        if (!REVIEWED_BATCH.equals(String.valueOf(row[0]))) {
-            throw badRequest("Chỉ ra quyết định sau khi đợt giám định hoàn tất");
-        }
-        String status = String.valueOf(row[1]);
-        if (status.startsWith("DA_DUYET") || REJECTED_SETTLEMENT.equals(status) || "DA_GUI".equals(status)) {
-            throw badRequest("Quyết toán này đã có quyết định");
-        }
-        String cleanReason = reason == null ? "" : reason.trim();
-        if (!approve && cleanReason.isBlank()) throw badRequest("Cần ghi lý do từ chối");
-        entityManager.createNativeQuery("""
-                UPDATE public."QUYETTOAN"
-                SET "trangThai" = :status, "lyDoTuChoi" = :reason
-                WHERE "maDot" = :maDot
-                """)
-                .setParameter("status", approve ? APPROVED_PENDING_BHYT : REJECTED_SETTLEMENT)
-                .setParameter("reason", approve ? null : cleanReason)
-                .setParameter("maDot", maDot)
-                .executeUpdate();
-    }
-
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> getRiskList(String region, String station, Integer ageFrom, Integer ageTo) {
-        if (ageFrom != null && ageFrom < 0 || ageTo != null && ageTo < 0 || ageFrom != null && ageTo != null && ageFrom > ageTo) {
-            throw badRequest("Khoảng tuổi không hợp lệ");
-        }
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                WITH latest AS (
-                    SELECT DISTINCT ON (p."maSo") p."maPhieuKham", p."maSo", p."ngayKham", p."chanDoanSoBo",
-                           p."mucNguyCoXacNhan", p."maTram", p."idBacSi"
-                    FROM public."PHIEUKHAM" p
-                    WHERE p."mucNguyCoXacNhan" IN (3, 4) AND p."maSo" IS NOT NULL
-                    ORDER BY p."maSo", p."ngayKham" DESC
-                )
-                SELECT l."maPhieuKham", l."maSo", nd."hoTen", nd."ngaySinh",
-                       DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh"))::int AS "tuoi",
-                       ngd."cccd", ngd."nhomDoiTuong", COALESCE(NULLIF(ngd."diaChiTamTru", ''), ngd."diaChiThuongTru") AS "diaChi",
-                       l."ngayKham", l."chanDoanSoBo", l."mucNguyCoXacNhan", t."tenTram", t."khuVuc",
-                       followup."ngayTaiKham", followup."loiDan" AS "loiDanTaiKham", prescription."ngayKe", prescription."trangThai" AS "trangThaiDonThuoc"
-                FROM latest l
-                JOIN public."SOSUCKHOE" s ON s."maSo" = l."maSo"
-                JOIN public."NGUOIDAN" ngd ON ngd."idNguoiDung" = s."idNguoiDan"
-                JOIN public."NGUOIDUNG" nd ON nd."idNguoiDung" = ngd."idNguoiDung"
-                LEFT JOIN public."TRAMYTE" t ON t."maTram" = l."maTram"
-                LEFT JOIN LATERAL (
-                    SELECT x."ngayTaiKham", x."loiDan" FROM public."LICHTAIKHAM" x
-                    WHERE x."maPhieuKham" = l."maPhieuKham" ORDER BY x."ngayTaiKham" DESC LIMIT 1
-                ) followup ON TRUE
-                LEFT JOIN LATERAL (
-                    SELECT d."ngayKe", d."trangThai" FROM public."DONTHUOC" d
-                    WHERE d."maPhieuKham" = l."maPhieuKham" ORDER BY d."ngayKe" DESC LIMIT 1
-                ) prescription ON TRUE
-                WHERE (:region = '' OR t."khuVuc" = :region)
-                  AND (:station = '' OR t."maTram" = :station)
-                  AND (:ageFrom < 0 OR DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh")) >= :ageFrom)
-                  AND (:ageTo < 0 OR DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh")) <= :ageTo)
-                ORDER BY l."mucNguyCoXacNhan" DESC, l."ngayKham" DESC
-                """)
-                .setParameter("region", blankToEmpty(region))
-                .setParameter("station", blankToEmpty(station))
-                .setParameter("ageFrom", ageFrom == null ? -1 : ageFrom)
-                .setParameter("ageTo", ageTo == null ? -1 : ageTo)
-                .getResultList();
-        return mapRows(rows, "maPhieuKham", "maSo", "hoTen", "ngaySinh", "tuoi", "cccd", "nhomDoiTuong",
-                "diaChi", "ngayKham", "chanDoan", "mucNguyCo", "tram", "khuVuc", "ngayTaiKham",
-                "loiDanTaiKham", "ngayKe", "trangThaiDonThuoc");
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getRiskFilters() {
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT DISTINCT t."khuVuc", t."maTram", t."tenTram"
-                FROM public."TRAMYTE" t
-                ORDER BY t."khuVuc", t."tenTram"
-                """).getResultList();
-        List<Map<String, Object>> stations = mapRows(rows, "region", "code", "name");
-        List<String> regions = stations.stream().map(row -> row.get("region"))
-                .filter(value -> value != null).map(String::valueOf).distinct().toList();
-        return Map.of("regions", regions, "stations", stations);
-    }
-
-    @Transactional(readOnly = true)
-    public Map<String, Object> getReport(String type, LocalDate from, LocalDate to, String region) {
-        if (from == null || to == null || from.isAfter(to)) throw badRequest("Khoảng thời gian không hợp lệ");
-        if (to.isAfter(LocalDate.now().plusDays(1))) throw badRequest("Ngày kết thúc không được ở tương lai");
-        String normalized = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
-        String sql = switch (normalized) {
-            case "coverage" -> """
-                    SELECT COALESCE(t."khuVuc", 'Chưa phân vùng') AS "nhom",
-                           CASE WHEN nd."ngaySinh" IS NULL THEN 'Chưa rõ tuổi'
-                                WHEN DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh")) < 18 THEN 'Dưới 18'
-                                WHEN DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh")) < 40 THEN '18–39'
-                                WHEN DATE_PART('year', AGE(CURRENT_DATE, nd."ngaySinh")) < 60 THEN '40–59'
-                                ELSE 'Từ 60' END AS "phanLoai",
-                           COUNT(DISTINCT p."maSo") AS "soLuotNguoi", COUNT(*) AS "soLuotKham"
-                    FROM public."PHIEUKHAM" p
-                    LEFT JOIN public."SOSUCKHOE" s ON s."maSo" = p."maSo"
-                    LEFT JOIN public."NGUOIDAN" ngd ON ngd."idNguoiDung" = s."idNguoiDan"
-                    LEFT JOIN public."NGUOIDUNG" nd ON nd."idNguoiDung" = ngd."idNguoiDung"
-                    LEFT JOIN public."TRAMYTE" t ON t."maTram" = p."maTram"
-                    WHERE CAST(p."ngayKham" AS date) BETWEEN :from AND :to AND (:region = '' OR t."khuVuc" = :region)
-                    GROUP BY 1, 2 ORDER BY 1, 2
-                    """;
-            case "disease" -> """
-                    SELECT COALESCE(NULLIF(BTRIM(p."chanDoanSoBo"), ''), 'Chưa ghi chẩn đoán') AS "nhom",
-                           COALESCE(t."khuVuc", 'Chưa phân vùng') AS "phanLoai",
-                           COUNT(*) AS "soLuotNguoi", COUNT(DISTINCT p."maSo") AS "soLuotKham"
-                    FROM public."PHIEUKHAM" p LEFT JOIN public."TRAMYTE" t ON t."maTram" = p."maTram"
-                    WHERE CAST(p."ngayKham" AS date) BETWEEN :from AND :to AND (:region = '' OR t."khuVuc" = :region)
-                    GROUP BY 1, 2 ORDER BY COUNT(*) DESC, 1 LIMIT 100
-                    """;
-            case "settlement" -> """
-                    SELECT d."kyGiamDinh" AS "nhom", q."trangThai" AS "phanLoai",
-                           COALESCE(q."tongKinhPhi", 0) AS "soLuotNguoi", COALESCE(q."phanBHYT", 0) AS "soLuotKham",
-                           COALESCE(q."phanNganSach", 0) AS "nganSach", COUNT(k."maKetQua") AS "tongHoSo",
-                           COUNT(k."maKetQua") FILTER (WHERE k."ketQua" = 'XUAT_TOAN') AS "xuatToan"
-                    FROM public."QUYETTOAN" q JOIN public."DOTGIAMDINH" d ON d."maDot" = q."maDot"
-                    LEFT JOIN public."KETQUAGIAMDINH" k ON k."maDot" = d."maDot"
-                    WHERE d."ngayBatDau" <= :to AND d."ngayKetThuc" >= :from
-                      AND (:region = '' OR EXISTS (
-                          SELECT 1 FROM public."KETQUAGIAMDINH" k2
-                          JOIN public."PHIEUKHAM" p2 ON p2."maPhieuKham" = k2."maPhieuKham"
-                          JOIN public."TRAMYTE" t2 ON t2."maTram" = p2."maTram"
-                          WHERE k2."maDot" = d."maDot" AND t2."khuVuc" = :region
-                      ))
-                    GROUP BY q."maQuyetToan", d."maDot" ORDER BY d."ngayBatDau" DESC
-                    """;
-            case "referrals" -> """
-                    SELECT COALESCE(NULLIF(BTRIM(h."lyDo"), ''), 'Chưa ghi lý do') AS "nhom",
-                           COALESCE(NULLIF(BTRIM(p."chanDoanSoBo"), ''), 'Chưa ghi chẩn đoán') AS "phanLoai",
-                           COUNT(*) AS "soLuotNguoi", COUNT(DISTINCT p."maSo") AS "soLuotKham"
-                    FROM public."HOSOCHUYENTUYEN" h JOIN public."PHIEUKHAM" p ON p."maPhieuKham" = h."maPhieuKham"
-                    LEFT JOIN public."TRAMYTE" t ON t."maTram" = p."maTram"
-                    WHERE h."ngayLap" BETWEEN :from AND :to AND (:region = '' OR t."khuVuc" = :region)
-                    GROUP BY 1, 2 ORDER BY COUNT(*) DESC, 1
-                    """;
-            case "capacity" -> """
-                    WITH exams AS (
-                        SELECT p."maTram", p."idBacSi", COUNT(*) AS "tong",
-                               COUNT(*) FILTER (WHERE p."trangThai" = 'HOAN_TAT') AS "hoanTat",
-                               COUNT(*) FILTER (WHERE p."trangThai" <> 'HOAN_TAT') AS "dangXuLy"
-                        FROM public."PHIEUKHAM" p
-                        WHERE CAST(p."ngayKham" AS date) BETWEEN :from AND :to
-                        GROUP BY p."maTram", p."idBacSi"
-                    ), bookings AS (
-                        SELECT c."maTram", c."idBacSi",
-                               COUNT(*) FILTER (WHERE r."trangThai" = 'DA_HUY') AS "daHuy",
-                               COUNT(*) FILTER (WHERE r."trangThai" = 'DA_DAT' AND c."ngayKham" < CURRENT_DATE
-                                   AND NOT EXISTS (SELECT 1 FROM public."PHIEUKHAM" p WHERE p."maPhieuDK" = r."maPhieuDK")) AS "vangMat"
-                        FROM public."CAKHAM" c
-                        JOIN public."PHIEUDANGKY" r ON r."idCaKham" = c."idCaKham"
-                        WHERE c."ngayKham" BETWEEN :from AND :to
-                        GROUP BY c."maTram", c."idBacSi"
-                    ), combined AS (
-                        SELECT COALESCE(e."maTram", b."maTram") AS "maTram",
-                               COALESCE(e."idBacSi", b."idBacSi") AS "idBacSi",
-                               COALESCE(e."tong", 0) AS "tong", COALESCE(e."hoanTat", 0) AS "hoanTat",
-                               COALESCE(e."dangXuLy", 0) AS "dangXuLy", COALESCE(b."daHuy", 0) AS "daHuy",
-                               COALESCE(b."vangMat", 0) AS "vangMat"
-                        FROM exams e FULL OUTER JOIN bookings b
-                          ON b."maTram" = e."maTram" AND b."idBacSi" = e."idBacSi"
-                    )
-                    SELECT t."tenTram" AS "nhom", nd."hoTen" AS "phanLoai", c."tong" AS "soLuotNguoi",
-                           c."hoanTat" AS "soLuotKham", c."dangXuLy", c."daHuy", c."vangMat"
-                    FROM combined c JOIN public."TRAMYTE" t ON t."maTram" = c."maTram"
-                    LEFT JOIN public."BACSI" b ON b."idNguoiDung" = c."idBacSi"
-                    LEFT JOIN public."NGUOIDUNG" nd ON nd."idNguoiDung" = b."idNguoiDung"
-                    WHERE (:region = '' OR t."khuVuc" = :region)
-                    ORDER BY t."tenTram", c."tong" DESC
-                    """;
-            default -> throw badRequest("Loại báo cáo không hợp lệ");
-        };
-        List<Object[]> results = entityManager.createNativeQuery(sql)
-                .setParameter("from", from)
-                .setParameter("to", to)
-                .setParameter("region", blankToEmpty(region))
-                .getResultList();
-        List<Map<String, Object>> mapped = mapReportRows(results, normalized);
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("type", normalized);
-        response.put("from", from);
-        response.put("to", to);
-        response.put("rows", mapped);
-        response.put("totalRows", mapped.size());
-        response.put("note", normalized.equals("capacity")
-                ? "Đã tổng hợp lượt khám, lượt hủy và trường hợp quá ngày hẹn chưa tiếp nhận. Lược đồ chưa lưu giờ đến thực tế nên chưa thể tính tỷ lệ đúng giờ."
-                : normalized.equals("referrals")
-                ? "Cơ sở tiếp nhận không có trường riêng trong lược đồ hiện tại; báo cáo phân nhóm theo lý do và chẩn đoán."
-                : normalized.equals("coverage")
-                ? "Lược đồ chưa có mẫu số dân số mục tiêu theo khu vực và nhóm tuổi; các số liệu thể hiện lượt/người đã khám, không phải tỷ lệ phần trăm bao phủ."
-                : null);
-        return response;
-    }
-
-    @Transactional
-    public void saveReport(String type, String period, UUID managerId) {
-        if (managerId == null) throw badRequest("Không xác định được tài khoản quản lý");
-        entityManager.createNativeQuery("""
-                INSERT INTO public."BAOCAOTHONGKE" ("maBaoCao", "loaiBaoCao", "kyBaoCao", "idQuanLy")
-                VALUES (:id, :type, :period, :managerId)
-                """)
-                .setParameter("id", "BC-" + UUID.randomUUID())
-                .setParameter("type", type)
-                .setParameter("period", period)
-                .setParameter("managerId", managerId)
-                .executeUpdate();
-    }
-
-    private Object[] requireBatch(String maDot) {
-        Object[] row = firstRow(entityManager.createNativeQuery("""
-                SELECT "ngayBatDau", "ngayKetThuc", "trangThai" FROM public."DOTGIAMDINH" WHERE "maDot" = :maDot
-                """).setParameter("maDot", maDot).getResultList());
-        if (row == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt giám định");
-        return row;
-    }
-
-    private Object[] requireEditableBatch(String maDot) {
-        Object[] row = requireBatch(maDot);
-        if (REVIEWED_BATCH.equals(String.valueOf(row[2]))) {
-            throw badRequest("Đợt giám định đã hoàn tất nên không thể sửa");
-        }
-        return row;
-    }
-
-    private static Object[] firstRow(List<?> rows) {
-        return rows.isEmpty() ? null : (Object[]) rows.get(0);
-    }
-
-    private static List<Map<String, Object>> mapRows(List<Object[]> rows, String... keys) {
-        List<Map<String, Object>> result = new ArrayList<>(rows.size());
-        for (Object[] row : rows) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            for (int i = 0; i < keys.length && i < row.length; i++) item.put(keys[i], row[i]);
-            result.add(item);
+    @Transactional(readOnly=true)
+    public Object details(String id) {
+        scope.requireApproval();
+        String station = batch(id,false);
+        var result = new LinkedHashMap<String,Object>();
+        var items = records(id,station);
+        result.put("records", items);
+        result.put("configured",gateway.configured());
+        var summaries = db.queryForList("select * from \"QUYETTOAN\" where \"maDot\"=?",id);
+        check(!summaries.isEmpty(),"Không tìm thấy quyết toán");
+        var summary = summaries.getFirst();
+        if (Set.of("DA_DUYET_CHO_GUI","DA_DUYET","DA_GUI").contains(summary.get("trangThai"))) {
+            var export = new LinkedHashMap<String,Object>();
+            for (var field:List.of("maQuyetToan","maDot","tongKinhPhi","phanBHYT","phanNganSach","trangThai"))
+                export.put(field,summary.get(field));
+            export.put("chiTiet",items.stream().map(item -> {
+                var row = new LinkedHashMap<String,Object>();
+                for (var field:List.of("maPhieuKham","ketQua","chiPhi","tienLoai","tyLeBHYT","lyDoXuatToan"))
+                    row.put(field,item.get(field));
+                return row;
+            }).toList());
+            result.put("bienBan",new tools.jackson.databind.ObjectMapper().writeValueAsString(export));
         }
         return result;
     }
 
-    private static List<Map<String, Object>> mapReportRows(List<Object[]> rows, String type) {
-        List<Map<String, Object>> mapped = new ArrayList<>(rows.size());
-        for (Object[] row : rows) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("group", row[0]);
-            item.put("category", row[1]);
-            if ("settlement".equals(type)) {
-                item.put("amount", row[2]);
-                item.put("bhyt", row[3]);
-                item.put("budget", row[4]);
-                item.put("totalCases", row[5]);
-                item.put("excludedCases", row[6]);
-            } else if ("capacity".equals(type)) {
-                item.put("total", row[2]);
-                item.put("completed", row[3]);
-                item.put("inProgress", row[4]);
-                item.put("cancelled", row[5]);
-                item.put("noShow", row[6]);
-            } else {
-                item.put("primaryValue", row[2]);
-                item.put("secondaryValue", row[3]);
-            }
-            mapped.add(item);
+    public void decideSettlement(String id, boolean approve, String reason) {
+        scope.requireApproval();
+        var station = batch(id,false);
+        var rows = db.queryForList("""
+            select q.* from "QUYETTOAN" q join "DOTGIAMDINH" d using ("maDot")
+            where q."maDot"=? and q."trangThai"='CHO_DUYET' and d."trangThai"='DA_GIAM_DINH' for update
+            """,id);
+        check(!rows.isEmpty(),"Đợt không còn chờ duyệt");
+        var q = rows.getFirst();
+        if (!approve) {
+            check(reason!=null && !reason.isBlank(),"Cần nhập lý do từ chối");
+            db.update("""
+                update "QUYETTOAN" set "trangThai"='TU_CHOI',"lyDoTuChoi"=? where "maDot"=?
+                """,reason.trim(),id);
+            db.update("update \"DOTGIAMDINH\" set \"trangThai\"='DANG_GIAM_DINH' where \"maDot\"=?",id);
+            return;
         }
-        return mapped;
+        var calculated = totals(id,station);
+        var total = calculated.amount();
+        var insurance = calculated.insurance();
+        check(total.compareTo((BigDecimal)q.get("tongKinhPhi"))==0 && insurance.compareTo((BigDecimal)q.get("phanBHYT"))==0
+                && total.subtract(insurance).compareTo((BigDecimal)q.get("phanNganSach"))==0,
+                "Kinh phí không khớp từng phiếu. Hãy trả lại đợt để đối chiếu");
+        db.update("update \"QUYETTOAN\" set \"trangThai\"='DA_DUYET_CHO_GUI' where \"maDot\"=?",id);
     }
 
-    private static String blankToEmpty(String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    private static ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    public void send(String id) {
+        scope.requireApproval();
+        batch(id,false);
+        var rows = db.queryForList("""
+            select "maQuyetToan","phanBHYT","tongKinhPhi" from "QUYETTOAN"
+            where "maDot"=? and "trangThai"='DA_DUYET_CHO_GUI' for update
+            """,id);
+        check(!rows.isEmpty(),"Không có quyết toán chờ gửi");
+        var response = gateway.submit(rows.getFirst());
+        check("TIEP_NHAN".equals(response.status()),response.reason());
+        db.update("update \"QUYETTOAN\" set \"trangThai\"='DA_GUI' where \"maDot\"=?",id);
     }
 }

@@ -34,20 +34,20 @@ function initialState(pkg: ScreeningPackage | null): FormState {
     gender: pkg?.gender ?? 'ALL',
     targetGroups: pkg?.targetGroups?.join(';') ?? '',
     cycleMonths: pkg?.cycleMonths != null ? String(pkg.cycleMonths) : '',
-    coverageLimit: pkg?.coverageLimit != null ? String(Math.round(pkg.coverageLimit)) : '',
+    coverageLimit: pkg?.coverageLimit != null ? String(pkg.coverageLimit) : '',
   };
 }
 
-/** Cho phép gõ "350.000" hoặc "350,000": bỏ dấu chấm, phẩy, khoảng trắng. */
-const digitsOnly = (s: string) => s.replace(/[.,\s]/g, '');
+const trimNumber = (s: string) => s.trim();
 
 function validate(f: FormState): Errors {
   const e: Errors = {};
   const name = f.name.trim();
   if (!name) e.name = 'Tên gói không được để trống';
-  else if (name.length > 200) e.name = 'Tên gói tối đa 200 ký tự';
+  else if (name.length > 150) e.name = 'Tên gói tối đa 150 ký tự';
 
-  const age = f.ageRange.trim();
+  const age = f.ageRange.trim().toLowerCase().replace(/ tuổi/g, '').replace(' đến ', '-')
+    .replace(/^từ (\d+)-/, '$1-').replace(/^từ /, '>= ').replace(' trở lên','').replace(/^dưới /,'< ').replace(/^trên /,'> ');
   if (age && !['tất cả', 'tat ca'].includes(age.toLowerCase())) {
     const range = AGE_RANGE.exec(age);
     if (!AGE_PATTERN.test(age)) e.ageRange = 'Độ tuổi không hợp lệ. VD: 18-59, 18+, >= 60 hoặc để trống';
@@ -64,13 +64,16 @@ function validate(f: FormState): Errors {
     e.cycleMonths = 'Chu kỳ phải là số nguyên từ 1 đến 600 tháng';
   }
 
-  const money = digitsOnly(f.coverageLimit);
+  const money = trimNumber(f.coverageLimit);
   if (!money) e.coverageLimit = 'Định mức chi trả không được để trống';
-  else if (!/^\d{1,12}$/.test(money)) e.coverageLimit = 'Định mức phải là số tiền hợp lệ (VD: 350000)';
+  else if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(money)) e.coverageLimit = 'Nhập tối đa 10 số nguyên và 2 số lẻ sau dấu chấm, không tách hàng nghìn';
   return e;
 }
 
 export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: Props) {
+  const [code, setCode] = useState(pkg?.code ?? "");
+  const [active, setActive] = useState(pkg?.active ?? true);
+  const [items, setItems] = useState((pkg?.indications ?? []).map(i => ({...i, price:String(i.price)})));
   const [form, setForm] = useState<FormState>(() => initialState(pkg));
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -86,13 +89,19 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
+    if (!pkg && code && !/^[\w-]{1,64}$/.test(code)) return setServerError("Mã gói không hợp lệ");
+    if (form.gender === "UNKNOWN") return setServerError("Hãy xác nhận lại giới tính áp dụng");
+    if (items.some(i => !i.name.trim() || !/^\d{1,10}(?:\.\d{1,2})?$/.test(i.price)))
+      return setServerError("Nhập tên và đơn giá hợp lệ cho từng chỉ định, không tách hàng nghìn");
     const payload: SaveScreeningPackagePayload = {
+      code: code || undefined, active,
+      indications: items.map(i => ({ ...i, name:i.name.trim(), price:Number(i.price) })),
       name: form.name.trim(),
       ageRange: form.ageRange.trim(),
       gender: form.gender,
       targetGroups: form.targetGroups.trim(),
       cycleMonths: Number(form.cycleMonths.trim()),
-      coverageLimit: Number(digitsOnly(form.coverageLimit)),
+      coverageLimit: Number(trimNumber(form.coverageLimit)),
     };
 
     setSubmitting(true);
@@ -114,6 +123,8 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
       </h2>
       <form onSubmit={handleSubmit} noValidate>
         <div className="mg-form-grid">
+          <label className="mg-field">Mã gói<input value={code} maxLength={64} placeholder="Để trống để tự tạo" disabled={isEdit} onChange={e=>setCode(e.target.value)} /></label>
+          {!isEdit && <label className="mg-field">Trạng thái ban đầu<select value={String(active)} onChange={e=>setActive(e.target.value==="true")}><option value="true">Đang áp dụng</option><option value="false">Ngừng áp dụng</option></select></label>}
           <div className="mg-field">
             <input
               type="text"
@@ -176,6 +187,8 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
               <option value="ALL">Tất cả</option>
               <option value="NAM">Nam</option>
               <option value="NU">Nữ</option>
+              <option value="KHAC">Khác</option><option value="NAM_NU">Nam/Nữ</option>
+              {form.gender==="UNKNOWN" && <option value="UNKNOWN">Chưa xác định</option>}
             </select>
           </div>
 
@@ -198,6 +211,19 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
           </div>
         </div>
 
+        <div className="ql-items">
+          <strong>Danh mục chỉ định ({items.length})</strong>
+          {items.map((item,index) => {
+            const change = (values: Partial<typeof item>) => setItems(items.map((v,j) => index===j ? {...v,...values} : v));
+            return <div key={index} className="ql-item">
+              <input aria-label="Tên chỉ định" placeholder="Tên chỉ định" value={item.name} maxLength={150} onChange={e=>change({name:e.target.value})}/>
+              <input aria-label="Đơn giá" placeholder="Đơn giá" value={item.price} onChange={e=>change({price:e.target.value})}/>
+              <label><input type="checkbox" checked={item.mandatory} onChange={e=>change({mandatory:e.target.checked})}/> Bắt buộc</label>
+              <button type="button" className="mg-btn mg-btn-sm" onClick={()=>setItems(items.filter((_,j)=>j!==index))}>Bỏ</button>
+            </div>;
+          })}
+          <button type="button" className="mg-btn" onClick={()=>setItems([...items,{name:"",price:"",mandatory:true}])}>+ Thêm chỉ định</button>
+        </div>
         {serverError && (
           <div className="mg-alert mg-alert-error" role="alert">
             {serverError}

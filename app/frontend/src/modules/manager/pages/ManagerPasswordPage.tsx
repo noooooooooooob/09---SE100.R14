@@ -20,7 +20,7 @@ export default function ManagerPasswordPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError(""); setSuccess("");
     if (!currentPassword || !newPassword || !confirmPassword) { setError("Vui lòng nhập đủ ba trường mật khẩu."); return; }
-    if (newPassword.length < 8) { setError("Mật khẩu mới cần ít nhất 8 ký tự."); return; }
+    if (Array.from(newPassword).length < 8 || newPassword.length > 64 || new TextEncoder().encode(newPassword).length > 72) { setError("Mật khẩu mới cần 8–64 ký tự và tối đa 72 byte UTF-8."); return; }
     if (newPassword !== confirmPassword) { setError("Mật khẩu xác nhận chưa khớp."); return; }
     if (newPassword === currentPassword) { setError("Mật khẩu mới phải khác mật khẩu hiện tại."); return; }
     setBusy(true);
@@ -42,18 +42,18 @@ export default function ManagerPasswordPage() {
     {error && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error}</div>}
     {success && <div className="manager-alert success" role="status"><Check size={18} />{success}</div>}
     <section className="manager-card manager-password-card">
-      <div className="manager-password-intro"><span><LockKeyhole size={23} /></span><div><h2>Bảo mật tài khoản quản lý</h2><p>Dùng mật khẩu tối thiểu 8 ký tự và tránh dùng lại mật khẩu cũ.</p></div></div>
+      <div className="manager-password-intro"><span><LockKeyhole size={23} /></span><div><h2>Bảo mật tài khoản quản lý</h2><p>Dùng mật khẩu 8–64 ký tự, tối đa 72 byte UTF-8 và tránh dùng lại mật khẩu cũ.</p></div></div>
       <form className="manager-password-form" onSubmit={(event) => void submit(event)}>
         <label className="manager-field">Mật khẩu hiện tại
-          <div className="manager-password-input"><input type={showPassword ? "text" : "password"} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Nhập mật khẩu hiện tại" /></div>
+          <div className="manager-password-input"><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Nhập mật khẩu hiện tại" /></div>
         </label>
         <label className="manager-field">Mật khẩu mới
           <div className="manager-password-input"><input type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Tối thiểu 8 ký tự" /><button type="button" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
         </label>
         <label className="manager-field">Xác nhận mật khẩu mới
-          <div className="manager-password-input"><input type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Nhập lại mật khẩu mới" /></div>
+          <div className="manager-password-input"><input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Nhập lại mật khẩu mới" /></div>
         </label>
-        <div className="manager-password-footer"><span><KeyRound size={15} /> Bạn sẽ được đăng xuất sau khi đổi thành công.</span><button className="manager-button primary" type="submit" disabled={busy}>{busy ? "Đang cập nhật…" : "Cập nhật mật khẩu"}</button></div>
+        <div className="manager-password-footer"><span><KeyRound size={15} /> Bạn sẽ được đăng xuất sau khi đổi thành công.</span><button type="button" className="manager-button secondary" disabled={busy} onClick={() => navigate("/manager")}>Hủy</button><button className="manager-button primary" type="submit" disabled={busy}>{busy ? "Đang cập nhật…" : "Cập nhật mật khẩu"}</button></div>
       </form>
     </section>
   </section>;

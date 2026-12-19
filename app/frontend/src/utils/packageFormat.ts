@@ -10,7 +10,7 @@ export function formatAge(ageRange: string | null): string {
 }
 
 export function formatGender(gender: PackageGender): string {
-  return gender === 'NAM' ? 'Nam' : gender === 'NU' ? 'Nữ' : 'Tất cả';
+  return gender === 'NAM' ? 'Nam' : gender === 'NU' ? 'Nữ' : gender === 'KHAC' ? 'Khác' : gender === 'NAM_NU' ? 'Nam/Nữ' : gender === 'ALL' ? 'Tất cả' : 'Cần kiểm tra';
 }
 
 export function formatCycle(months: ScreeningPackage['cycleMonths']): string {

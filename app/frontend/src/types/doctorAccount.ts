@@ -13,7 +13,7 @@ export interface DoctorAccount {
   chuyenKhoa: string | null;
   trangThaiHanhNghe: string | null;
   status: AccountStatus;
-  /** Chưa có ở backend: sẽ bổ sung khi thêm liên kết bác sĩ - trạm y tế. */
+  maTram: string | null;
   tenTram?: string | null;
 }
 

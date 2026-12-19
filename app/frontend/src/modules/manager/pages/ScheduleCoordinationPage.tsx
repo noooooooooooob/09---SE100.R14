@@ -1,3 +1,4 @@
+import { useHealthStations } from '../hooks/useHealthStations';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ScheduleOverview } from '../../../types/scheduleCoordination';
@@ -17,7 +18,16 @@ export default function ScheduleCoordinationPage() {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const summary = list.data?.summary;
+  const stationCode = params.get('stationCode') ?? '';
+  const {stations,error: stationError} = useHealthStations();
+  const doctors = list.data?.doctors.filter(d => !stationCode || d.shifts.some(s=>s.stationCode===stationCode)) ?? [];
+  const summary = list.data && {
+    doctorsOnDuty: doctors.length, booked: doctors.reduce((a,d)=>a+d.total,0),
+    available: doctors.reduce((a,d)=>a+(d.shifts.some(s=>s.canReceive) ? Math.max(0,d.limit-d.total) : 0),0),
+    fullDoctors: doctors.filter(d=>d.full).length
+  };
+  const data = list.data && summary ? {...list.data,doctors,summary,
+    slots:list.data.slots.filter(slot=>doctors.some(d=>d.shifts.some(s=>s.slotKey===slot.key)))} : null;
   const isPast = date < todayInVietnam();
 
   async function run(action: () => Promise<ScheduleOverview>, message: string) {
@@ -42,7 +52,7 @@ export default function ScheduleCoordinationPage() {
           <h1>Điều phối lịch khám</h1>
           <p>Theo dõi công suất theo bác sĩ, ca khám và trạm y tế trong ngày.</p>
         </div>
-        <Link className="manager-button secondary" to={`/manager/exam-shifts?date=${date}`}>Quản lý ca khám</Link>
+        <Link className="manager-button secondary" to={`/manager/exam-shifts?date=${date}&stationCode=${encodeURIComponent(stationCode)}`}>Quản lý ca khám</Link>
       </header>
 
       <div className="manager-toolbar-card schedule-toolbar">
@@ -56,14 +66,21 @@ export default function ScheduleCoordinationPage() {
               if (!ev.target.value || ev.target.value === date) return;
               setNotice(null);
               list.reload();
-              setParams({ date: ev.target.value }, { replace: true });
+              setParams({ date: ev.target.value, stationCode }, { replace: true });
             }}
           />
         </label>
+        <label className="manager-field">Trạm y tế
+          <select value={stationCode} onChange={e=>setParams({date,stationCode:e.target.value})}>
+            <option value="">Tất cả trạm</option>
+            {stations.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        {stationError && <span role="alert">{stationError}</span>}
         <button
           type="button"
           className="manager-button primary"
-          disabled={isPast || list.loading || !list.data?.doctors.length}
+          disabled={isPast || list.loading || !data?.doctors.length}
           onClick={() => {
             setNotice(null);
             setDialogError(null);
@@ -101,21 +118,21 @@ export default function ScheduleCoordinationPage() {
         <div className="manager-card-heading">
           <div>
             <h2>Ca khám theo bác sĩ</h2>
-            <p>Số lượt đã đăng ký theo ca. Định mức tối đa {list.data?.maxPerDoctor ?? 50} lượt mỗi bác sĩ trong ngày.</p>
+            <p>Số lượt đã đăng ký theo ca. Định mức tối đa {data?.maxPerDoctor ?? 50} lượt mỗi bác sĩ trong ngày.</p>
           </div>
         </div>
         {list.error ? (
           <p>Không thể hiển thị dữ liệu ca khám.</p>
         ) : (
           <div className="manager-table-wrap">
-            <ScheduleTable overview={list.data} loading={list.loading} />
+            <ScheduleTable overview={data} loading={list.loading} />
           </div>
         )}
       </section>
 
-      {dialogOpen && list.data && (
+      {dialogOpen && data && (
         <ScheduleAdjustDialog
-          overview={list.data}
+          overview={data}
           busy={busy}
           error={dialogError}
           onClose={() => setDialogOpen(false)}

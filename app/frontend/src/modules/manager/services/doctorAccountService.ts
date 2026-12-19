@@ -29,12 +29,8 @@ export function createDoctorAccount(payload: CreateDoctorAccountPayload): Promis
   return http<DoctorAccount>(BASE, { method: 'POST', body: JSON.stringify(payload) });
 }
 
-export function lockDoctorAccount(id: string): Promise<DoctorAccount> {
-  return http<DoctorAccount>(`${BASE}/${id}/lock`, { method: 'PATCH' });
-}
-
-export function unlockDoctorAccount(id: string): Promise<DoctorAccount> {
-  return http<DoctorAccount>(`${BASE}/${id}/unlock`, { method: 'PATCH' });
+export function changeDoctor(id: string, action: 'lock'|'unlock'|'station', reason: string, stationCode: string) {
+  return http<DoctorAccount>(`${BASE}/${id}/${action}`, { method: 'PATCH', body: JSON.stringify({reason, stationCode}) });
 }
 
 export function listHealthStations(signal?: AbortSignal): Promise<HealthStation[]> {

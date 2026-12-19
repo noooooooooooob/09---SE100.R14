@@ -12,6 +12,7 @@ public record ScreeningPackageResponse(
         List<String> targetGroups,
         Integer cycleMonths,
         BigDecimal coverageLimit,
-        boolean active
+        boolean active,
+        List<SaveScreeningPackageRequest.Indication> indications
 ) {
 }

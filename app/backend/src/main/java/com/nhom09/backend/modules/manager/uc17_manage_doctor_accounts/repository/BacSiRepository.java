@@ -57,6 +57,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
             JOIN nd.taiKhoan a
             LEFT JOIN TramYTe t ON t.maTram = b.maTram
             WHERE a.role = com.nhom09.backend.common.identity.user.model.enums.Role.BAC_SI
+              AND b.maTram IN :stations
               AND (:allStatus = true OR a.status = :status)
               AND (   LOWER(nd.hoTen) LIKE :pattern ESCAPE '!'
                    OR LOWER(a.identifier) LIKE :pattern ESCAPE '!'
@@ -73,6 +74,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
             JOIN nd.taiKhoan a
             LEFT JOIN TramYTe t ON t.maTram = b.maTram
             WHERE a.role = com.nhom09.backend.common.identity.user.model.enums.Role.BAC_SI
+              AND b.maTram IN :stations
               AND (:allStatus = true OR a.status = :status)
               AND (   LOWER(nd.hoTen) LIKE :pattern ESCAPE '!'
                    OR LOWER(a.identifier) LIKE :pattern ESCAPE '!'
@@ -82,6 +84,7 @@ public interface BacSiRepository extends JpaRepository<BacSi, UUID> {
                    OR nd.soDienThoai LIKE :pattern ESCAPE '!')
             """)
     Page<DoctorAccountResponse> search(
+            @Param("stations") List<String> stations,
             @Param("pattern") String pattern,
             @Param("allStatus") boolean allStatus,
             @Param("status") AccountStatus status,
