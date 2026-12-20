@@ -19,7 +19,7 @@ public class ManagerReports {
     }
 
     public record Filters(String type, LocalDate from, LocalDate to, String region, String station,
-                          Integer ageFrom, Integer ageTo, Integer level, String ageGroup, String gender) {}
+                          Integer ageFrom, Integer ageTo, Integer level, String ageGroup, String gender, String locality) {}
 
     static void period(LocalDate from, LocalDate to) {
         if (from==null || to==null || to.isBefore(from) || to.isAfter(LocalDate.now(VN)))
@@ -67,26 +67,40 @@ public class ManagerReports {
         params.put("max",max);
         params.put("anyAge",f.ageFrom()==null && f.ageTo()==null);
         params.put("level",f.level()==null?0:f.level());
+        String locality = Objects.toString(f.locality(), "").strip();
+        if (locality.length()>100) throw new IllegalArgumentException("Thôn, tổ tối đa 100 ký tự");
+        params.put("locality",locality);
         return db.queryForList(STATIONS + """
             , latest as (
               select distinct on (s."idNguoiDan") p.*,s."idNguoiDan",
                 (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date examined
               from "PHIEUKHAM" p join "SOSUCKHOE" s using ("maSo")
-              where p."mucNguyCoXacNhan" is not null and p."ngayKham" is not null and p."trangThai" <> 'DA_HUY'
+              where p."mucNguyCoXacNhan" is not null and p."ngayKham" is not null and p."trangThai"='HOAN_TAT'
               order by s."idNguoiDan",p."ngayKham" desc,p."maPhieuKham" desc
             ), patients as (
               select p."maPhieuKham", n."hoTen",p.examined::text "ngayKham",
                 date_part('year',age((now() at time zone 'Asia/Ho_Chi_Minh')::date,n."ngaySinh"))::int tuoi,
                 p."chanDoanSoBo" "chanDoan",p."ketLuan",p."mucNguyCoXacNhan" "mucNguyCo",
                 t."tenTram" tram, t."khuVuc",to_jsonb(p)->>'ngayXacNhan' "ngayXacNhan",
-                l."ngayTaiKham"::text,l."loiDan" "loiDanTaiKham",m."ngayKe"::text,m."trangThai" "trangThaiDonThuoc"
+                l."ngayTaiKham"::text,l."loiDan" "loiDanTaiKham",m."ngayKe"::text,m."trangThai" "trangThaiDonThuoc",
+                left(to_jsonb(l)->>'gioTaiKham',5) "gioTaiKham", l."trangThai" "trangThaiTaiKham",
+                to_jsonb(p)->>'loiDanSauKham' "loiDanSauKham", doctor."hoTen" "bacSi", g."tenGoi",
+                h."trangThaiGui",to_jsonb(h)->>'noiTiepNhan' "noiTiepNhan",h."ngayLap"::text "ngayChuyenTuyen",
+                h."ngayHetHieuLuc"::text "hanChuyenTuyen", h."lyDo" "lyDoChuyenTuyen"
               from latest p join stations t using ("maTram")
+              join "NGUOIDAN" citizen on citizen."idNguoiDung"=p."idNguoiDan"
+              left join "NGUOIDUNG" doctor on doctor."idNguoiDung"=p."idBacSi"
+              left join "GOIKHAM" g on g."maGoi"=p."maGoi"
+              left join "HOSOCHUYENTUYEN" h on h."maPhieuKham"=p."maPhieuKham"
               join "NGUOIDUNG" n on n."idNguoiDung"=p."idNguoiDan"
               left join lateral (select * from "LICHTAIKHAM" where "maPhieuKham"=p."maPhieuKham"
                 order by "ngayTaiKham" desc limit 1) l on true
               left join lateral (select * from "DONTHUOC" where "maPhieuKham"=p."maPhieuKham"
                 order by "ngayKe" desc limit 1) m on true
               where p."mucNguyCoXacNhan" in (3,4) and (:level=0 or p."mucNguyCoXacNhan"=:level)
+                and (:locality='' or exists (
+                  select 1 from regexp_split_to_table(concat_ws(',',citizen."diaChiThuongTru",citizen."diaChiTamTru"),'[,;]') part
+                  where lower(trim(part))=lower(:locality)))
                 and (cast(:from as date) is null or p.examined between cast(:from as date) and cast(:to as date))
             ) select * from patients where :anyAge or tuoi between :min and :max
               order by "mucNguyCo" desc,"ngayKham" desc,"maPhieuKham"
@@ -143,7 +157,7 @@ public class ManagerReports {
           where c."ngayKham" between :from and :to
           group by c."ngayKham",c."idBacSi",c."maTram",t."tenTram",n."hoTen",m."soLuotToiDa"
         )
-        select *,round(100.0*(total-cancelled)/capacity,2) rate,
+        select *,round(100.0*(total-cancelled)/nullif(capacity,0),2) rate,
           round(100.0*"onTime"/nullif(attended,0),2) "onTimeRate",
           round(100.0*cancelled/nullif(total,0),2) "cancelRate",
           round(100.0*"noShow"/nullif(total-cancelled,0),2) "absenceRate"
@@ -164,9 +178,10 @@ public class ManagerReports {
                   count(distinct "idNguoiDan") "secondaryValue" from filtered group by 1,2 order by 3 desc,1,2
                 """;
             case "referrals" -> VISITS + """
-                select coalesce(to_jsonb(h)->>'noiTiepNhan','Chưa ghi') "group",f.diagnosis category,h."lyDo" reason,
+                select coalesce(nullif(trim(to_jsonb(h)->>'noiTiepNhan'),''),'Chưa ghi') "group",
+                  f.diagnosis category,h."lyDo" reason,h."trangThaiGui" "sendStatus",
                   count(*) "primaryValue" from filtered f join "HOSOCHUYENTUYEN" h using ("maPhieuKham")
-                  group by 1,2,3 order by 4 desc,1,2
+                  group by 1,2,3,4 order by 5 desc,1,2,3,4
                 """;
             case "settlement" -> ", " + ManagerWorkService.REVIEW_STATIONS + SETTLEMENT;
             case "capacity" -> CAPACITY;

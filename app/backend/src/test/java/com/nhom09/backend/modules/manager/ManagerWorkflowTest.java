@@ -312,6 +312,55 @@ class ManagerWorkflowTest {
         assertEquals(1,call(get(ROOT+"screening-packages?keyword=UTY"),200).size());
     }
 
+    @Test void pendingReviewsAreScopedAndShowLateArrivals() throws Exception {
+        var pending=ROOT+"review/pending";
+        var rows=call(get(pending),200);
+        assertEquals(2,rows.size());
+        assertEquals(3,rows.get(1).get("soPhieu").asInt());
+        assertEquals("UT1",rows.get(1).get("maTram").asString());
+        assertFalse(rows.get(1).has("hoTen"));
+        var id=batch();
+        assertEquals(1,call(get(pending),200).size());
+        db.update("""
+          update "PHIEUKHAM" set "ngayKham"='2026-12-01 06:00+07' where "maPhieuKham"='UTLATE'
+          """);
+        var late=call(get(pending),200).get(0);
+        assertEquals(id,late.get("maDot").asString());
+        assertEquals(1,late.get("soPhieu").asInt());
+        call(post(ROOT+"review/batches/"+id+"/load-records"),200);
+        assertTrue(call(get(pending),200).isEmpty());
+    }
+
+    @Test void doctorDataIsVisibleInReviewRiskAndReport() throws Exception {
+        db.execute("""
+          insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem") values
+           ('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
+          insert into "HOSOCHUYENTUYEN" ("maChuyenTuyen","maPhieuKham","lyDo","ngayLap","trangThaiGui","noiTiepNhan")
+           values ('CT_TEST','UTPK1','Kiểm tra mẫu','2026-12-01','CHO_GUI','Bệnh viện thử');
+          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","gioTaiKham","trangThai","loiDan")
+           values ('UTPK1','2027-01-02','09:15','DA_LEN_LICH','Lời dặn thử');
+          insert into "DONTHUOC" ("maDonThuoc","maPhieuKham","ngayKe","trangThai")
+           values ('DT_TEST','UTPK1','2026-12-01','DA_KE');
+          update "PHIEUKHAM" set "trangThai"='DANG_KHAM',"mucNguyCoXacNhan"=1,"maSo"='UTSO1'
+            where "maPhieuKham"='UTLATE';
+          """);
+        var list=call(get(ROOT+"risks").param("locality","thôn mẫu").param("level","3"),200);
+        assertEquals(1,list.size());
+        var patient=list.get(0);
+        assertEquals("Bệnh viện thử",patient.get("noiTiepNhan").asString());
+        assertEquals("09:15",patient.get("gioTaiKham").asString());
+        assertEquals("DA_KE",patient.get("trangThaiDonThuoc").asString());
+        assertFalse(patient.has("diaChiThuongTru"));
+        assertTrue(call(get(ROOT+"risks").param("locality","Thôn khác"),200).isEmpty());
+        var refs=call(get(ROOT+"reports?type=referrals&from=2026-12-01&to=2026-12-01"),200).get("rows");
+        assertEquals("CHO_GUI",refs.get(0).get("sendStatus").asString());
+        assertEquals("Bệnh viện thử",refs.get(0).get("group").asString());
+        var record=call(get(ROOT+"review/batches/"+batch()+"/records"),200).get(0);
+        assertEquals("Điện tim (ECG)",record.get("canDoiChieu").asString());
+        assertEquals("Bác sĩ thử",record.get("bacSi").asString());
+        assertTrue(record.get("danhMuc").asString().contains("Mẫu"));
+    }
+
     private String batch() throws Exception {
         return call(post(ROOT+"review/batches").content("""
             {"station":"UT1","from":"2026-12-01","to":"2026-12-01","name":"UT"}
@@ -345,6 +394,10 @@ class ManagerWorkflowTest {
         }
         call(post(path+"/complete"),200);
         var bill=ROOT+"settlements/"+id;
+        var detail=call(get(bill),200).get("records").get(1);
+        assertEquals(120000,detail.get("chapNhan").asInt());
+        assertEquals(96000,detail.get("phanBHYT").asInt());
+        assertEquals(24000,detail.get("phanNganSach").asInt());
         call(post(bill+"/reject").content("{\"reason\":\"Rà soát lại\"}"),200);
         call(post(path+"/complete"),200);
         call(post(bill+"/approve"),200);

@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -59,6 +58,27 @@ public class ManagerWorkService {
             where d."maTram" in (:stations)
             group by d."maDot",d."kyGiamDinh",d."maTram",d."ngayBatDau",d."ngayKetThuc",d."trangThai",q."lyDoTuChoi"
             order by d."ngayKetThuc" desc, d."maDot"
+            """);
+    }
+
+    @Transactional(readOnly=true)
+    public Object pendingReviews() {
+        scope.requireReview();
+        return scoped("""
+            , waiting as (
+              select p."maTram", (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date examined,
+                count(*) quantity
+              from "PHIEUKHAM" p
+              where p."maTram" in (:stations) and p."trangThai"='HOAN_TAT'
+                and (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date <= (now() at time zone 'Asia/Ho_Chi_Minh')::date
+                and not exists (select 1 from "KETQUAGIAMDINH" k where k."maPhieuKham"=p."maPhieuKham")
+              group by 1,2
+            )
+            select w."maTram",t."tenTram",w.examined::text "ngayKham",w.quantity "soPhieu",
+                   d."maDot",d."kyGiamDinh",d."trangThai"
+            from waiting w join "TRAMYTE" t using ("maTram")
+            left join review_stations d on d."maTram"=w."maTram" and w.examined between d."ngayBatDau" and d."ngayKetThuc"
+            order by w.examined desc,t."tenTram",w."maTram"
             """);
     }
 
@@ -127,16 +147,24 @@ public class ManagerWorkService {
             select k."maKetQua" id,k."maPhieuKham",k."ketQua",k."biGanCo",k."lyDoGanCo",k."lyDoXuatToan",
               p."maGoi",p."maPhieuDK",p."ketLuan",p."chanDoanSoBo" "chanDoan",p."mucNguyCoXacNhan" "mucNguyCo",
               (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date::text "ngayKham",n."hoTen",t."tenTram" tram,
-              g."dinhMucChiTra" cap,
+              g."dinhMucChiTra" cap,g."tenGoi",doctor."hoTen" "bacSi",
+              (to_jsonb(r)->>'laKhamMienPhi')::boolean "mienPhi",
+              (select string_agg(c."tenChiDinh" || case when c."batBuoc" then ' (bắt buộc)' else ' (khuyến nghị)' end,
+                       ', ' order by c."tenChiDinh") from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi") "danhMuc",
+              (select string_agg(distinct l."tenXetNghiem",', ' order by l."tenXetNghiem")
+                 from "KETQUACANLAMSANG" l where l."maPhieuKham"=p."maPhieuKham"
+                 and not exists (select 1 from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi"
+                   and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem")))) "canDoiChieu",
               concat_ws(' · ', case when p."maPhieuDK" is null then 'Chưa có phiếu đăng ký'
                 when r."maGoi" is distinct from p."maGoi" then 'Khác gói đăng ký' end,
-                case when exists(
+                case when (to_jsonb(r)->>'laKhamMienPhi')::boolean and exists(
                   select 1 from "PHIEUKHAM" o join "SOSUCKHOE" h on h."maSo"=o."maSo"
+                  join "PHIEUDANGKY" earlier on earlier."maPhieuDK"=o."maPhieuDK" and (to_jsonb(earlier)->>'laKhamMienPhi')::boolean
                   where h."idNguoiDan"=s."idNguoiDan" and o."maPhieuDK" is not null and o."trangThai"='HOAN_TAT'
                   and (o."ngayKham",o."maPhieuKham") < (p."ngayKham",p."maPhieuKham")
                   and date_trunc('year',o."ngayKham" at time zone 'Asia/Ho_Chi_Minh') =
                       date_trunc('year',p."ngayKham" at time zone 'Asia/Ho_Chi_Minh'))
-                then 'Đã có lượt đăng ký khám trong năm' end) warnings,
+                then 'Nghi trùng lượt miễn phí trong năm' end) warnings,
               concat('Gói đăng ký ',coalesce(r."maGoi",'chưa ghi'),' · Định mức danh mục hiện tại ',
                 coalesce(g."dinhMucChiTra"::text,'chưa ghi'),' · Dịch vụ ',
                 coalesce((select string_agg(distinct l."tenXetNghiem",', ') from "KETQUACANLAMSANG" l
@@ -145,6 +173,7 @@ public class ManagerWorkService {
             join "TRAMYTE" t on t."maTram"=p."maTram"
             left join "PHIEUDANGKY" r on r."maPhieuDK"=p."maPhieuDK"
             left join "GOIKHAM" g on g."maGoi"=p."maGoi"
+            left join "NGUOIDUNG" doctor on doctor."idNguoiDung"=p."idBacSi"
             left join "SOSUCKHOE" s on s."maSo"=p."maSo"
             left join "NGUOIDUNG" n on n."idNguoiDung"=s."idNguoiDan"
             where k."maDot"=? and p."maTram"=? order by k."biGanCo" desc,p."ngayKham",k."maPhieuKham"
@@ -185,10 +214,9 @@ public class ManagerWorkService {
         BigDecimal total=BigDecimal.ZERO, insurance=BigDecimal.ZERO;
         for (var r:records) {
             check(pending.remove((String)r.get("maPhieuKham")), "Phiếu đã thay đổi ngày hoặc trạng thái");
-            var note = ReviewNote.verified(r);
-            var accepted = note.cost().subtract(note.excluded());
-            total = total.add(accepted);
-            insurance = insurance.add(accepted.multiply(note.rate()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP));
+            ReviewNote.verified(r);
+            total = total.add((BigDecimal) r.get("chapNhan"));
+            insurance = insurance.add((BigDecimal) r.get("phanBHYT"));
         }
         return new Totals(total,insurance);
     }
@@ -241,7 +269,7 @@ public class ManagerWorkService {
                 export.put(field,summary.get(field));
             export.put("chiTiet",items.stream().map(item -> {
                 var row = new LinkedHashMap<String,Object>();
-                for (var field:List.of("maPhieuKham","ketQua","chiPhi","tienLoai","tyLeBHYT","lyDoXuatToan"))
+                for (var field:List.of("maPhieuKham","ketQua","chiPhi","tienLoai","tyLeBHYT","chapNhan","phanBHYT","phanNganSach","lyDoXuatToan"))
                     row.put(field,item.get(field));
                 return row;
             }).toList());

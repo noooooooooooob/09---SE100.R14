@@ -38,6 +38,11 @@ public class ManagerWorkController {
         return Map.of("maDot", service.create(b.station(),b.from(),b.to(),b.name()));
     }
 
+    @GetMapping("/review/pending")
+    public Object pending() {
+        return service.pendingReviews();
+    }
+
     @GetMapping("/review/batches")
     public Object getReviewBatches() {
         return service.getReviewBatches();

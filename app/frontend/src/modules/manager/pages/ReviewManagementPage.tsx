@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {managerApi,type ReviewRecord} from "../services/managerApi";
+import {Link, useSearchParams} from "react-router-dom";
+import {managerApi,type PendingReview,type ReviewRecord} from "../services/managerApi";
 import {useAction,useManagerQuery} from "../hooks/useManagerQuery";
 import {todayInVietnam} from "../managerDate";
 import {Feedback} from "../components/ManagerTools";
@@ -19,12 +20,15 @@ function Decision({row:r,busy,save,locked,error}:DecisionProps) {
       cost:Number(data.get("cost")),rate:Number(data.get("rate")),excluded:Number(data.get("excluded"))});
   }}>
     <h2>{r.hoTen} · {r.maPhieuKham}</h2>
-    <p>{fmt(r.ngayKham)} · {r.tram} · Gói {r.maGoi} · Đăng ký {r.maPhieuDK||"chưa ghi"}</p>
+    <p>{fmt(r.ngayKham)} · {r.tram} · Bác sĩ phụ trách · {r.bacSi||"chưa ghi"}</p>
+    <p>{r.tenGoi||"Gói khám"} ({r.maGoi}) · Đăng ký {r.maPhieuDK||"chưa ghi"} · {r.mienPhi==null?"Chưa xác định loại lượt":r.mienPhi?"Lượt miễn phí":"Lượt không miễn phí"}</p>
+    <p>Định mức hiện tại · {money(r.cap)}</p>
+    {r.canDoiChieu && <p className="manager-callout warning">Tên xét nghiệm chưa khớp danh mục hiện tại · {r.canDoiChieu}. Kiểm tra chứng từ và gói tại ngày khám.</p>}
     <p>{r.chanDoan || "Chưa ghi chẩn đoán"} · {r.ketLuan || "Chưa có kết luận"}</p>
     {(r.lyDoGanCo || r.thieuDuLieu) && <p className={r.canCu ? "" : "manager-callout warning"}>
       {r.canCu ? "Lý do đã đối chiếu · " : ""}{r.lyDoGanCo || r.thieuDuLieu}
     </p>}
-    <details><summary>Xem căn cứ từ phiếu nguồn</summary><p className="ql-evidence">{r.bangChung}</p></details>
+    <details><summary>Xem căn cứ từ phiếu nguồn</summary><p>Danh mục hiện tại · {r.danhMuc||"Chưa có chỉ định"}</p><p className="ql-evidence">{r.bangChung}</p></details>
     <fieldset disabled={busy || locked} className="ql-controls">
       <label className="manager-field">Chi phí thực tế (đ)<input name="cost" required type="number" min="0" step="0.01" defaultValue={r.chiPhi??""}/></label>
       <label className="manager-field">BHYT (%)<input name="rate" type="number" required min="0" max="100" step="0.01" defaultValue={r.tyLeBHYT??""}/></label>
@@ -42,7 +46,12 @@ function Decision({row:r,busy,save,locked,error}:DecisionProps) {
 export default function ReviewManagementPage() {
   const batches=useManagerQuery(managerApi.reviewBatches);
   const stations=useManagerQuery(managerApi.riskFilters);
-  const [id,select]=useState("");
+  const pending=useManagerQuery(managerApi.pendingReviews);
+  const [params]=useSearchParams();
+  const [id,select]=useState(params.get("batch")||"");
+  const [draft,prefill]=useState<PendingReview>();
+  const [onlyWaiting,filter]=useState(false);
+  const [dates,period]=useState({from:"",to:""});
   const [adding,open]=useState(false);
   const [active,view]=useState("");
   const batch=batches.data?.find(b=>b.maDot===id) ?? batches.data?.[0];
@@ -50,16 +59,40 @@ export default function ReviewManagementPage() {
   const rows=useManagerQuery(useCallback(()=>managerApi.reviewRecords(key),[key]),!!key);
   const action=useAction();
   const locked=batch?.trangThai!=="DANG_GIAM_DINH";
-  function reset() { view(""); action.reset(); }
+  function reset() { view(""); action.reset(); filter(false); }
+  function start(item?:PendingReview) {
+    reset(); prefill(item); open(true);
+    period({from:item?.ngayKham||"",to:item?.ngayKham||""});
+  }
+  const waitingOnly=onlyWaiting && !locked;
+  const visible=rows.data?.filter(r=>!waitingOnly || r.ketQua==="CHO_XU_LY")??[];
   function run(task:()=>Promise<unknown>,message:string) {
-    void action.run(async()=>{ await task(); reset(); batches.refresh(); rows.refresh(); },message);
+    void action.run(async()=>{ await task(); view(""); batches.refresh(); rows.refresh(); pending.refresh(); },message);
   }
   const current=rows.data?.find(r=>r.id===active);
   return <section className="manager-page ql-work">
     <header className="manager-page-heading"><div><h1>Giám định hồ sơ</h1><p>Đối chiếu chi phí và tỷ lệ BHYT từng phiếu theo chứng từ trước khi lập dự thảo quyết toán.</p></div>
-      <button className="manager-button primary" disabled={action.busy || !stations.data || !batches.data} onClick={()=>{reset();open(!adding);}}>{adding?"Hủy tạo đợt":"Tạo đợt giám định"}</button></header>
+      <button className="manager-button primary" disabled={action.busy || !stations.data || !batches.data} onClick={()=>adding?open(false):start()}>{adding?"Hủy tạo đợt":"Tạo đợt giám định"}</button></header>
     {stations.error && <Feedback {...stations}/>}
-    {adding && <form className="manager-card ql-box ql-controls" onSubmit={e=>{
+    <Feedback {...pending}/>
+    {!!pending.data?.length && <section className="manager-card ql-box">
+      <h2>Phiếu hoàn tất chưa vào đợt</h2>
+      <p>Chọn một ngày để điền sẵn thông tin. Bạn có thể đổi khoảng ngày trước khi tạo đợt.</p>
+      <div className="ql-table ql-pending"><table className="mg-table">
+        <thead><tr><th>Ngày khám</th><th>Trạm y tế</th><th>Số phiếu</th><th>Thao tác</th></tr></thead>
+        <tbody>{pending.data.map(item=><tr key={item.maTram+item.ngayKham}>
+          <td>{fmt(item.ngayKham)}</td><td>{item.tenTram}</td><td>{item.soPhieu}</td>
+          <td>{item.maDot ? <>
+            {item.kyGiamDinh} · {item.trangThai==="DANG_GIAM_DINH" ?
+              <button className="mg-link" disabled={action.busy} onClick={()=>{
+                reset();open(false);select(item.maDot!);
+                run(()=>managerApi.loadCompletedRecords(item.maDot!),"Đã nạp phiếu vào đợt đang giám định");
+              }}>Nạp vào đợt</button> : "Đợt đã khóa, cần rà soát phiếu bổ sung"}
+            </> : <button className="mg-btn" disabled={action.busy||!stations.data||!batches.data} onClick={()=>start(item)}>Chọn ngày này</button>}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>}
+    {adding && <form key={draft?draft.maTram+draft.ngayKham:"manual"} className="manager-card ql-box ql-controls" onSubmit={e=>{
       e.preventDefault();
       const data=new FormData(e.currentTarget);
       run(async()=>{
@@ -68,11 +101,11 @@ export default function ReviewManagementPage() {
       },"Đã tạo đợt và nạp phiếu hoàn tất");
     }}>
       <p>Chọn trạm và kỳ có phiếu hoàn tất chưa giám định.</p>
-      <label className="manager-field">Tên đợt<input name="name" required maxLength={100}/></label>
-      <label className="manager-field">Trạm y tế<select name="station" required><option value="">Chọn trạm</option>
+      <label className="manager-field">Tên đợt<input name="name" required maxLength={100} defaultValue={draft?"Giám định "+fmt(draft.ngayKham):""}/></label>
+      <label className="manager-field">Trạm y tế<select name="station" required defaultValue={draft?.maTram||""}><option value="">Chọn trạm</option>
         {stations.data?.stations.map(s=><option value={s.code} key={s.code}>{s.name}</option>)}</select></label>
-      <label className="manager-field">Từ ngày<input name="from" type="date" required max={todayInVietnam()}/></label>
-      <label className="manager-field">Đến ngày<input name="to" type="date" required max={todayInVietnam()}/></label>
+      <label className="manager-field">Từ ngày<input name="from" type="date" required value={dates.from} onChange={e=>period({...dates,from:e.target.value})} max={dates.to||todayInVietnam()}/></label>
+      <label className="manager-field">Đến ngày<input name="to" type="date" required value={dates.to} onChange={e=>period({...dates,to:e.target.value})} min={dates.from} max={todayInVietnam()}/></label>
       <button className="manager-button primary" disabled={action.busy}>Tạo và nạp phiếu</button>
     </form>}
     <Feedback {...batches}/><Feedback {...rows}/>{!current && <Feedback {...action}/>}
@@ -86,15 +119,20 @@ export default function ReviewManagementPage() {
         <button className="manager-button primary" disabled={action.busy || !batch.tongHoSo || !!batch.choGiamDinh} onClick={()=>{if(confirm("Khóa kết quả và lập dự thảo quyết toán?"))run(()=>managerApi.completeReview(key),"Đã lập dự thảo. Xem ở Phê duyệt quyết toán.");}}>Hoàn tất đợt</button></>}
       </div>
       <p>{label(batch.trangThai)} · {batch.tongHoSo} hồ sơ · {batch.choGiamDinh} chờ xử lý · {batch.hopLe} hợp lệ · {batch.xuatToan} xuất toán</p>
+      {locked && <Link to={"/manager/billing?batch="+encodeURIComponent(key)}>Xem quyết toán của đợt</Link>}
+      {!locked && <label className="ql-check"><input type="checkbox" checked={onlyWaiting} onChange={e=>filter(e.target.checked)}/> Chỉ hiện phiếu chờ xử lý ({batch.choGiamDinh})</label>}
       {!locked && batch.lyDoTuChoi && <p className="manager-callout warning">Lý do trả lại · {batch.lyDoTuChoi}</p>}
     </div>
+    {current && waitingOnly && current.ketQua!=="CHO_XU_LY" && <p>Phiếu đang mở đã xử lý và được giữ lại khi lọc. <button className="mg-btn" disabled={action.busy} onClick={()=>{view("");action.reset();}}>Đóng phiếu</button></p>}
     {current && <Decision key={current.id} row={current} error={action.error} busy={action.busy} locked={locked} save={body=>run(()=>managerApi.updateReview(current.id,body),"Đã lưu kết quả")}/>}
     {rows.data?.length===0 && <p>Chưa có phiếu hoàn tất trong đợt này.</p>}
-    {!!rows.data?.length && <div className="manager-card ql-table ql-review-table"><table className="mg-table">
+    {waitingOnly && !!rows.data?.length && !visible.length && <p>Đã xử lý hết phiếu trong đợt.</p>}
+    {!!visible.length && <div className="manager-card ql-table ql-review-table"><table className="mg-table">
       <thead><tr><th>Hồ sơ</th><th>Ngày khám</th><th>Chi phí</th><th>Đối chiếu chứng từ</th><th>Kết quả</th><th>Đối chiếu</th></tr></thead>
-      <tbody>{rows.data.map(r=><tr key={r.id} className={r.id===active?"mg-row-selected":""}>
-        <td>{r.hoTen}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{money(r.chiPhi)}</td>
-        <td>{r.canCu ? "Đã đối chiếu" : (r.lyDoGanCo || r.thieuDuLieu || "Chưa đối chiếu")}</td><td>{label(r.ketQua)}</td>
+      <tbody>{visible.map(r=><tr key={r.id} className={r.id===active?"mg-row-selected":""}>
+        <td>{r.hoTen||"Chưa ghi họ tên"}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{money(r.chiPhi)}</td>
+        <td>{r.canCu ? "Đã đối chiếu" : (r.canhBao || "Chờ đối chiếu chứng từ")}
+          {r.canDoiChieu && <small className="ql-mismatch">Tên xét nghiệm chưa khớp</small>}</td><td>{label(r.ketQua)}</td>
         <td><button className="mg-btn" disabled={action.busy} onClick={()=>{open(false);view(active===r.id?"":r.id);action.reset();}}>{active===r.id?"Đóng":"Mở phiếu"}</button></td>
       </tr>)}</tbody>
     </table></div>}</>}
