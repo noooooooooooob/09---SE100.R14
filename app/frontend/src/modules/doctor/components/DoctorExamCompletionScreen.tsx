@@ -10,7 +10,8 @@ import {
   Pill,
   Send,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { scrollToFirstError } from "../utils/scrollToError";
 import { formatReferralDate, REFERRAL_STATUS_LABELS } from "../data/doctorReferralsData";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
@@ -86,6 +87,26 @@ function ChecklistItem({
   );
 }
 
+function normalizeTime24h(raw: string): string | null {
+  const cleaned = raw.trim();
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(cleaned) ?? /^(\d{2})(\d{2})$/.exec(cleaned);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+function formatTimeInput(nextRaw: string, previous: string): string {
+  const cleaned = nextRaw.replace(/[^\d:]/g, "");
+  const parts = cleaned.split(":");
+  const singleColon = parts.length > 1 ? `${parts[0].slice(0, 2)}:${parts.slice(1).join("").slice(0, 2)}` : parts[0].slice(0, 4);
+  if (!singleColon.includes(":") && singleColon.length > 2 && nextRaw.length > previous.length) {
+    return `${singleColon.slice(0, 2)}:${singleColon.slice(2, 4)}`;
+  }
+  return singleColon.slice(0, 5);
+}
+
 export default function DoctorExamCompletionScreen({
   appointment,
   vitals,
@@ -100,10 +121,14 @@ export default function DoctorExamCompletionScreen({
   onFinish,
 }: DoctorExamCompletionScreenProps) {
   const [errors, setErrors] = useState<string[]>([]);
+  useEffect(() => {
+    if (errors.length) scrollToFirstError(".doctor-completion-errors");
+  }, [errors]);
   const { measurements, labs, hasValues } = getRecordedVitals(vitals);
   const hasConclusion = conclusion.riskLevel !== null && Boolean(conclusion.conclusion.trim());
+  const normalizedFollowUpTime = normalizeTime24h(draft.followUpTime);
   const adviceComplete = Boolean(draft.advice.trim())
-    && (!draft.followUpScheduled || Boolean(draft.followUpDate && draft.followUpTime));
+    && (!draft.followUpScheduled || Boolean(draft.followUpDate && normalizedFollowUpTime));
   const prescriptionComplete = prescriptionConfirmed || draft.noPrescription;
   const referralComplete = Boolean(referral) || draft.noReferral;
 
@@ -117,8 +142,10 @@ export default function DoctorExamCompletionScreen({
     if (!hasValues) nextErrors.push("Chưa ghi nhận sinh hiệu hoặc kết quả cận lâm sàng.");
     if (!hasConclusion) nextErrors.push("Cần xác nhận mức nguy cơ và kết luận khám.");
     if (!draft.advice.trim()) nextErrors.push("Nhập nội dung tư vấn trước khi hoàn tất.");
-    if (draft.followUpScheduled && (!draft.followUpDate || !draft.followUpTime)) {
-      nextErrors.push("Chọn ngày và giờ tái khám, hoặc bỏ chọn lịch tái khám.");
+    if (draft.followUpScheduled && (!draft.followUpDate || !draft.followUpTime.trim())) {
+      nextErrors.push("Chọn ngày và nhập khung giờ tái khám, hoặc bỏ chọn lịch tái khám.");
+    } else if (draft.followUpScheduled && !normalizedFollowUpTime) {
+      nextErrors.push("Khung giờ tái khám phải đúng định dạng 24 giờ (HH:mm, ví dụ 08:30 hoặc 14:30).");
     }
     if (!prescriptionComplete) nextErrors.push("Xác nhận kê đơn hoặc chọn không kê đơn.");
     if (!referralComplete) nextErrors.push("Xác nhận chuyển tuyến hoặc chọn không lập hồ sơ chuyển tuyến.");
@@ -167,7 +194,23 @@ export default function DoctorExamCompletionScreen({
             {draft.followUpScheduled ? (
               <div className="doctor-completion-followup-fields">
                 <label><span>Ngày tái khám</span><input type="date" value={draft.followUpDate} onChange={(event) => updateDraft({ followUpDate: event.target.value })} /></label>
-                <label><span>Khung giờ</span><input type="time" value={draft.followUpTime} onChange={(event) => updateDraft({ followUpTime: event.target.value })} /></label>
+                <label>
+                  <span>Khung giờ (24 giờ)</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={5}
+                    placeholder="VD: 08:30 hoặc 14:30"
+                    value={draft.followUpTime}
+                    onChange={(event) => updateDraft({ followUpTime: formatTimeInput(event.target.value, draft.followUpTime) })}
+                    onBlur={() => {
+                      const normalized = normalizeTime24h(draft.followUpTime);
+                      if (normalized && normalized !== draft.followUpTime) {
+                        updateDraft({ followUpTime: normalized });
+                      }
+                    }}
+                  />
+                </label>
               </div>
             ) : <p className="doctor-completion-followup-note">Không đặt lịch tái khám cho lần này.</p>}
           </section>

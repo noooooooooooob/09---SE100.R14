@@ -15,6 +15,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import { doctorApi } from "../services/doctorApi";
 import type { DoctorAppointment, DoctorVitalsDraft } from "../types/doctor";
+import { scrollToFirstError } from "../utils/scrollToError";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
 import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
@@ -74,6 +75,8 @@ export default function DoctorVitalsScreen({
 }: DoctorVitalsScreenProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveMessage, setSaveMessage] = useState("");
+  const [formProblem, setFormProblem] = useState("");
+  const [focusRequest, setFocusRequest] = useState(0);
   const [configuredMetrics, setConfiguredMetrics] = useState<string[] | null>(null);
   const [ruleStatusFailed, setRuleStatusFailed] = useState(false);
   const bmi = calculateBmi(draft);
@@ -95,16 +98,24 @@ export default function DoctorVitalsScreen({
 
   const configuredMetricLabels = configuredMetrics?.map((metric) => RISK_METRIC_LABELS[metric] ?? metric) ?? [];
 
+  useEffect(() => {
+    if (!focusRequest) return;
+    scrollToFirstError('.doctor-vitals-form [aria-invalid="true"]');
+  }, [focusRequest]);
+
   const setMeasurement = (key: MeasurementKey, value: string) => {
     onDraftChange({ ...draft, [key]: value });
-    setErrors((current) => ({ ...current, [key]: "" }));
+    setErrors((current) => (key === "systolic" || key === "diastolic"
+      ? { ...current, systolic: "", diastolic: "" } : { ...current, [key]: "" }));
     setSaveMessage("");
+    setFormProblem("");
   };
 
   const setLabResult = (id: string, value: string) => {
     onDraftChange({ ...draft, labResults: { ...draft.labResults, [id]: value } });
     setErrors((current) => ({ ...current, [`lab-${id}`]: "" }));
     setSaveMessage("");
+    setFormProblem("");
   };
 
   const validate = () => {
@@ -120,6 +131,11 @@ export default function DoctorVitalsScreen({
       nextErrors.systolic = "Nhập đủ huyết áp tâm thu và tâm trương.";
       nextErrors.diastolic = "Nhập đủ huyết áp tâm thu và tâm trương.";
     }
+    if (draft.systolic.trim() && draft.diastolic.trim() && !nextErrors.systolic && !nextErrors.diastolic
+      && Number(draft.systolic) <= Number(draft.diastolic)) {
+      nextErrors.systolic = "Huyết áp tâm thu phải lớn hơn huyết áp tâm trương.";
+      nextErrors.diastolic = nextErrors.systolic;
+    }
     DOCTOR_VITALS_LAB_ITEMS.filter((item) => item.id !== "ecg").forEach((item) => {
       const raw = draft.labResults[item.id] ?? "";
       if (!raw.trim()) return;
@@ -127,7 +143,16 @@ export default function DoctorVitalsScreen({
       if (!Number.isFinite(parsed) || parsed < 0) nextErrors[`lab-${item.id}`] = "Nhập kết quả số hợp lệ.";
     });
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    const problemCount = new Set(Object.entries(nextErrors).filter(([, message]) => message)
+      .map(([key]) => (key === "diastolic" ? "systolic" : key))).size;
+    if (problemCount) {
+      setSaveMessage("");
+      setFormProblem(`Chưa thể lưu: có ${problemCount} mục cần sửa. Các ô viền đỏ phía trên cần được nhập lại.`);
+      setFocusRequest((count) => count + 1);
+    } else {
+      setFormProblem("");
+    }
+    return problemCount === 0;
   };
 
   const saveDraft = async () => {
@@ -149,7 +174,7 @@ export default function DoctorVitalsScreen({
       ...Object.values(draft.labResults),
     ].some((value) => value.trim());
     if (!hasAnyValue) {
-      setSaveMessage("Nhập ít nhất một chỉ số trước khi lưu.");
+      setFormProblem("Chưa thể lưu: hãy nhập ít nhất một chỉ số sinh hiệu hoặc kết quả cận lâm sàng.");
       return;
     }
     if (await onSave()) onContinue();
@@ -279,6 +304,11 @@ export default function DoctorVitalsScreen({
                 ? `Các chỉ số có ngưỡng: ${configuredMetricLabels.join(", ")}. Ngưỡng khác chưa được bật sẽ cần bác sĩ tự đánh giá.`
                 : "Chưa có ngưỡng đối chiếu nào được bật; bác sĩ cần tự đánh giá các chỉ số."}</span></div>
         </section>
+
+        {formProblem && <div className="doctor-vitals-form-problem" role="alert">
+          <AlertTriangle size={18} aria-hidden="true" /><span>{formProblem}</span>
+          {Object.values(errors).some(Boolean) && <button type="button" onClick={() => setFocusRequest((count) => count + 1)}>Đến ô lỗi</button>}
+        </div>}
 
         {saveMessage && <div className="doctor-vitals-save-message" role="status"><CheckCircle2 size={17} />{saveMessage}</div>}
 

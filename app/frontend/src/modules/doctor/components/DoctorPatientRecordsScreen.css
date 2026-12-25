@@ -732,3 +732,87 @@
   padding: 0;
   border: 0;
 }
+
+/* Save feedback stays inside the viewport wherever the doctor is scrolled. */
+.doctor-encounter-feedback {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 60;
+  width: min(640px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.doctor-encounter-feedback > * {
+  pointer-events: auto;
+}
+
+.doctor-encounter-feedback-saving {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 15px;
+  border: 1px solid #cfe0f8;
+  border-radius: 12px;
+  color: #2457b8;
+  background: #f1f6ff;
+  box-shadow: 0 10px 28px rgba(31, 52, 94, 0.16);
+  font-size: var(--doctor-font-body);
+  font-weight: 650;
+}
+
+.doctor-encounter-feedback-saving svg {
+  animation: doctor-encounter-spin 0.9s linear infinite;
+}
+
+.doctor-encounter-feedback-error {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid #f1c7bd;
+  border-left: 5px solid #d95748;
+  border-radius: 12px;
+  color: #8f3326;
+  background: #fff6f3;
+  box-shadow: 0 10px 28px rgba(120, 45, 30, 0.2);
+}
+
+.doctor-encounter-feedback-error > svg {
+  margin-top: 1px;
+  color: #d95748;
+}
+
+.doctor-encounter-feedback-error strong {
+  display: block;
+  font-size: var(--doctor-font-body);
+}
+
+.doctor-encounter-feedback-error p {
+  margin: 3px 0 0;
+  font-size: var(--doctor-font-body);
+  line-height: 1.45;
+}
+
+.doctor-encounter-feedback-error button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: #8f3326;
+  background: transparent;
+  cursor: pointer;
+}
+
+.doctor-encounter-feedback-error button:hover {
+  background: rgba(217, 87, 72, 0.12);
+}
+
+@keyframes doctor-encounter-spin {
+  to { transform: rotate(360deg); }
+}
