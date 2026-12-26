@@ -51,6 +51,9 @@ class ManagerWorkflowTest {
               values ('UT1','Năm 2026',5,0,'2026-01-01','2026-12-31');
             insert into "GOIKHAM" ("maGoi","tenGoi","trangThai","dinhMucChiTra","gioiTinhApDung","doTuoiApDung","chuKy")
               values ('UTX','Gói thử','Đang áp dụng',120000,'Nam/Nữ','18+',12);
+            insert into "DANHMUCCHIDINH" ("maDichVu","tenChiDinh","kieuKetQua","dangApDung") values
+                ('DV03','Đo điện tim ECG','TEXT',true), ('DV09','Đo huyết áp','UNSPECIFIED',true)
+                on conflict ("maDichVu") do update set "dangApDung"=true;
             insert into "CHIDINHGOIKHAM" ("maChiDinh","maGoi","tenChiDinh","donGia","batBuoc") values ('UTCD','UTX','Mẫu',10000,true);
             """);
         var doctor=accounts.saveAndFlush(new Account("ut.doctor","Bác sĩ thử",encoder.encode("test-only"),Role.BAC_SI));
@@ -227,7 +230,7 @@ class ManagerWorkflowTest {
         assertFalse(list.get(0).has("cccd"));
         assertEquals("UTPK2",call(get(ROOT+"risks?level=4"),200).get(0).get("maPhieuKham").asString());
         var query=ROOT+"reports?station=UT1&from=2026-12-01&to=2026-12-01&type=";
-        for (var type:new String[]{"disease","capacity","settlement","referrals"}) call(get(query+type),200);
+        for (var type:new String[]{"disease","capacity","settlement","referrals","errors"}) call(get(query+type),200);
         var row=call(get(query+"coverage"),200).get("rows").get(0);
         assertFalse(row.has("rate"));
         assertEquals(3,row.get("primaryValue").asInt());
@@ -267,9 +270,7 @@ class ManagerWorkflowTest {
             assertTrue(codes.add(service.get("code").asString()));
             assertNotEquals("Mẫu",service.get("name").asString());
         }
-        assertTrue(codes.containsAll(java.util.List.of("DV01","DV02","DV03","DV04","DV05","DV08")));
-        assertEquals("NUMBER",services.get(0).get("resultType").asString());
-        assertEquals("Đo điện tim ECG",catalog.get("indications").get(2).asString());
+        assertTrue(codes.containsAll(java.util.List.of("DV03","DV09")));
         String body = """
             {"code":"UTY","name":"Gói DV","gender":"ALL","cycleMonths":6,"coverageLimit":50000,
              "indications":[%s]}
@@ -297,6 +298,24 @@ class ManagerWorkflowTest {
         assertEquals(a.get("id").asString(),updated.get("id").asString());
         assertEquals(23000,updated.get("price").asInt());
         assertEquals(12000,call(get(path+"?keyword=UTZ"),200).get(0).get("indications").get(0).get("price").asInt());
+    }
+
+    @Test void databaseCatalogCanBeManagedOnlyByGlobalManager() throws Exception {
+        var path=ROOT+"indications";
+        String body="""
+            {"code":"UT-NEW","name":"Chỉ định kiểm thử mới","resultType":"TEXT"}
+            """;
+        assertFalse(call(get(path),200).get("canEdit").asBoolean());
+        call(post(path).content(body),403);
+        db.update("update \"QUANLY\" set \"phamViQuanLy\"='*' where \"maQuanLy\"='UTMANAGER'");
+        assertTrue(call(get(path),200).get("canEdit").asBoolean());
+        assertEquals("UT-NEW",call(post(path).content(body),201).get("code").asString());
+        call(post(path).content(body),400);
+        assertEquals("NUMBER",call(put(path+"/UT-NEW").content(body.replace("TEXT","NUMBER")),200).get("resultType").asString());
+        assertFalse(call(patch(path+"/UT-NEW/status").content("{\"active\":false}"),200).get("active").asBoolean());
+        var services=call(get(ROOT+"screening-packages/catalog"),200).get("services");
+        for (var item:services) assertNotEquals("UT-NEW",item.get("code").asString());
+        assertTrue(call(patch(path+"/UT-NEW/status").content("{\"active\":true}"),200).get("active").asBoolean());
     }
 
     @Test void packageRulesAndIndications() throws Exception {
@@ -334,7 +353,7 @@ class ManagerWorkflowTest {
     @Test void doctorDataIsVisibleInReviewRiskAndReport() throws Exception {
         db.execute("""
           insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem") values
-           ('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
+           ('Mẫu','UTPK1',now()),('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
           insert into "HOSOCHUYENTUYEN" ("maChuyenTuyen","maPhieuKham","lyDo","ngayLap","trangThaiGui","noiTiepNhan")
            values ('CT_TEST','UTPK1','Kiểm tra mẫu','2026-12-01','CHO_GUI','Bệnh viện thử');
           insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","gioTaiKham","trangThai","loiDan")
@@ -359,6 +378,11 @@ class ManagerWorkflowTest {
         assertEquals("Điện tim (ECG)",record.get("canDoiChieu").asString());
         assertEquals("Bác sĩ thử",record.get("bacSi").asString());
         assertTrue(record.get("danhMuc").asString().contains("Mẫu"));
+        assertEquals(10000,record.get("referenceCost").asInt());
+        assertEquals(2,record.get("costItems").size());
+        var errors=call(get(ROOT+"reports?type=errors&station=UT1&from=2026-12-01&to=2026-12-01"),200).get("rows");
+        assertEquals("Xét nghiệm chưa khớp danh mục hiện tại",errors.get(0).get("group").asString());
+        assertEquals(1,errors.get(0).get("primaryValue").asInt());
     }
 
     private String batch() throws Exception {

@@ -29,6 +29,15 @@ function Decision({row:r,busy,save,locked,error}:DecisionProps) {
       {r.canCu ? "Lý do đã đối chiếu · " : ""}{r.lyDoGanCo || r.thieuDuLieu}
     </p>}
     <details><summary>Xem căn cứ từ phiếu nguồn</summary><p>Danh mục hiện tại · {r.danhMuc||"Chưa có chỉ định"}</p><p className="ql-evidence">{r.bangChung}</p></details>
+    <section>
+      <h3>Đối chiếu chi phí chỉ định</h3>
+      <p>Đơn giá theo gói hiện tại, không phải hóa đơn hoặc giá tại ngày khám. Chỉ cộng mỗi dịch vụ khớp kết quả xét nghiệm một lần; các dịch vụ thiếu căn cứ không được tính tự động.</p>
+      <div className="ql-table"><table className="mg-table"><thead><tr><th>Chỉ định</th><th>Đơn giá tham chiếu</th><th>Kết quả xét nghiệm</th></tr></thead>
+        <tbody>{r.costItems?.map((item,i)=><tr key={i}><td>{item.name} {item.mandatory && "(bắt buộc)"}</td>
+          <td>{money(item.price)}</td><td>{!item.inPackage?"Ngoài danh mục hiện tại":item.resultCount>0?"Có "+item.resultCount+" kết quả":"Chưa có kết quả khớp"}</td></tr>)}
+          {!r.costItems?.length && <tr><td colSpan={3}>Chưa có dữ liệu đối chiếu</td></tr>}</tbody></table></div>
+      <p><strong>Tạm tính phần xét nghiệm khớp: {money(r.referenceCost)}</strong> · Chi phí thực tế vẫn cần xác nhận theo chứng từ.</p>
+    </section>
     <fieldset disabled={busy || locked} className="ql-controls">
       <label className="manager-field">Chi phí thực tế (đ)<input name="cost" required type="number" min="0" step="0.01" defaultValue={r.chiPhi??""}/></label>
       <label className="manager-field">BHYT (%)<input name="rate" type="number" required min="0" max="100" step="0.01" defaultValue={r.tyLeBHYT??""}/></label>
@@ -130,7 +139,7 @@ export default function ReviewManagementPage() {
     {!!visible.length && <div className="manager-card ql-table ql-review-table"><table className="mg-table">
       <thead><tr><th>Hồ sơ</th><th>Ngày khám</th><th>Chi phí</th><th>Đối chiếu chứng từ</th><th>Kết quả</th><th>Đối chiếu</th></tr></thead>
       <tbody>{visible.map(r=><tr key={r.id} className={r.id===active?"mg-row-selected":""}>
-        <td>{r.hoTen||"Chưa ghi họ tên"}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{money(r.chiPhi)}</td>
+        <td>{r.hoTen||"Chưa ghi họ tên"}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{r.chiPhi!=null?money(r.chiPhi):r.referenceCost!=null?<>{money(r.referenceCost)}<br/><small>Tham chiếu, chưa đối chiếu</small></>:"Chưa có"}</td>
         <td>{r.canCu ? "Đã đối chiếu" : (r.canhBao || "Chờ đối chiếu chứng từ")}
           {r.canDoiChieu && <small className="ql-mismatch">Tên xét nghiệm chưa khớp</small>}</td><td>{label(r.ketQua)}</td>
         <td><button className="mg-btn" disabled={action.busy} onClick={()=>{open(false);view(active===r.id?"":r.id);action.reset();}}>{active===r.id?"Đóng":"Mở phiếu"}</button></td>

@@ -2,6 +2,7 @@ import { Activity, BarChart3, CalendarDays, CalendarPlus, ClipboardCheck, Clipbo
 
 export const MANAGER_MENU = [
   { to: "/manager/doctor-accounts", label: "Tài khoản bác sĩ", icon: Users, description: "Tạo tài khoản, khóa hoặc mở khóa" },
+  { to: "/manager/indications", label: "Quản lý chỉ định", icon: ClipboardList, description: "Quản lý danh mục dịch vụ dùng chung" },
   { to: "/manager/screening-packages", label: "Gói khám sàng lọc", icon: PackageSearch, description: "Tạo, sửa và quản lý gói đang áp dụng" },
   { to: "/manager/screening-targets", label: "Chỉ tiêu khám", icon: ClipboardList, description: "Phân bổ chỉ tiêu theo trạm và kỳ" },
   { to: "/manager/exam-shifts", label: "Quản lý ca khám", icon: CalendarPlus, description: "Tạo ca và phân công bác sĩ theo trạm" },

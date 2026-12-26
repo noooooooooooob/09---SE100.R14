@@ -1,52 +1,91 @@
 package com.nhom09.backend.modules.manager.uc18_manage_screening_packages.service;
 
+import com.nhom09.backend.modules.manager.service.ManagerScope;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.Locale;
+
 import static com.nhom09.backend.common.model.ScreeningTargetGroups.normalize;
 
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-/**
- * Mã dịch vụ dùng chung trong UC18, tách biệt với maChiDinh của từng gói.
- * CSDL chỉ lưu tên dịch vụ. Giữ ổn định cả mã và tên khi bổ sung danh mục.
- */
-public final class IndicationCatalog {
-    private IndicationCatalog() {}
-
+/** Danh mục dịch vụ dùng chung; đơn giá vẫn thuộc từng gói khám. */
+@Service
+public class IndicationCatalog {
     public enum ResultType { NUMBER, MULTI_VALUE, TEXT, CHOICE, UNSPECIFIED }
-    public record Entry(String code, String name, ResultType resultType) {}
+    public record Entry(String code, String name, ResultType resultType, boolean active) {}
+    public record Save(@NotBlank @Pattern(regexp="[A-Za-z0-9_-]{1,16}") String code,
+                       @NotBlank @Size(max=150) String name, @NotNull ResultType resultType) {}
+    public record Listing(List<Entry> services, boolean canEdit) {}
 
-    static final List<Entry> SERVICES = List.of(
-            new Entry("DV01", "Xét nghiệm đường huyết mao mạch", ResultType.NUMBER),
-            new Entry("DV02", "Tổng phân tích nước tiểu 10 thông số", ResultType.MULTI_VALUE),
-            new Entry("DV03", "Đo điện tim ECG", ResultType.TEXT),
-            new Entry("DV04", "Siêu âm ổ bụng", ResultType.TEXT),
-            new Entry("DV05", "Xét nghiệm tìm máu ẩn trong phân", ResultType.CHOICE),
-            // Các tên đã có trong gói cũ, chưa có quy định về kiểu kết quả.
-            new Entry("DV06", "Đánh giá BMI", ResultType.UNSPECIFIED),
-            new Entry("DV07", "Đánh giá nguy cơ tim mạch", ResultType.UNSPECIFIED),
-            new Entry("DV08", "Đo đường huyết", ResultType.UNSPECIFIED),
-            new Entry("DV09", "Đo huyết áp", ResultType.UNSPECIFIED),
-            new Entry("DV10", "Đo sinh hiệu", ResultType.UNSPECIFIED),
-            new Entry("DV11", "Khám tổng quát", ResultType.UNSPECIFIED),
-            new Entry("DV12", "Tư vấn dinh dưỡng", ResultType.UNSPECIFIED),
-            new Entry("DV13", "Tư vấn sức khỏe", ResultType.UNSPECIFIED),
-            new Entry("DV14", "Tư vấn sức khỏe tim mạch", ResultType.UNSPECIFIED),
-            new Entry("DV15", "Xét nghiệm cơ bản", ResultType.UNSPECIFIED),
-            new Entry("DV16", "Xét nghiệm HbA1c", ResultType.UNSPECIFIED),
-            new Entry("DV17", "Xét nghiệm mỡ máu", ResultType.UNSPECIFIED)
-    );
+    private final JdbcTemplate db;
+    private final ManagerScope scope;
 
-    private static final Map<String, Entry> BY_NAME = SERVICES.stream().collect(Collectors.toUnmodifiableMap(
-            item -> normalize(item.name()), Function.identity()));
-
-    static Entry find(String name) {
-        return BY_NAME.get(normalize(name));
+    public IndicationCatalog(JdbcTemplate db, ManagerScope scope) {
+        this.db = db;
+        this.scope = scope;
     }
 
-    static String codeFor(String name) {
-        var entry = find(name);
-        return entry == null ? null : entry.code();
+    @Transactional(readOnly=true)
+    public Listing list() {
+        scope.stations();
+        return new Listing(entries(), scope.isGlobal());
+    }
+
+    List<Entry> entries() {
+        return db.query("""
+            select "maDichVu","tenChiDinh","kieuKetQua","dangApDung"
+            from "DANHMUCCHIDINH" order by "maDichVu"
+            """, (rs,i) -> new Entry(rs.getString(1),rs.getString(2),
+                ResultType.valueOf(rs.getString(3)),rs.getBoolean(4)));
+    }
+
+    private void lock() {
+        scope.requireGlobal();
+        db.execute("lock table \"GOIKHAM\" in share row exclusive mode");
+    }
+
+    @Transactional
+    public Entry save(String current, Save request) {
+        lock();
+        String code = request.code().toUpperCase(Locale.ROOT);
+        String name = request.name().strip();
+        var items = entries();
+        if (items.stream().anyMatch(e -> !e.code().equals(current) &&
+                (e.code().equalsIgnoreCase(code) || normalize(e.name()).equals(normalize(name)))))
+            throw new IllegalArgumentException("Mã hoặc tên chỉ định đã tồn tại");
+        if (current == null) {
+            db.update("""
+                insert into "DANHMUCCHIDINH" ("maDichVu","tenChiDinh","kieuKetQua") values (?,?,?)
+                """,code,name,request.resultType().name());
+            return new Entry(code,name,request.resultType(),true);
+        }
+        var old = items.stream().filter(e -> e.code().equals(current)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy chỉ định"));
+        if (!current.equals(code)) throw new IllegalArgumentException("Không được đổi mã chỉ định");
+        // Package assignments and clinical evidence are name-based in the current schema.
+        if (!old.name().equals(name)) {
+            var referenced = db.queryForList("""
+                select "tenChiDinh" from "CHIDINHGOIKHAM"
+                union select "tenXetNghiem" from "KETQUACANLAMSANG"
+                """,String.class);
+            if (referenced.stream().anyMatch(n -> normalize(n).equals(normalize(old.name()))))
+                throw new IllegalArgumentException("Chỉ định đã được sử dụng; không thể đổi tên. Hãy tạo chỉ định mới.");
+        }
+        db.update("""
+            update "DANHMUCCHIDINH" set "tenChiDinh"=?, "kieuKetQua"=? where "maDichVu"=?
+            """,name,request.resultType().name(),code);
+        return new Entry(code,name,request.resultType(),old.active());
+    }
+
+    @Transactional
+    public void setActive(String code, boolean active) {
+        lock();
+        if (db.update("update \"DANHMUCCHIDINH\" set \"dangApDung\"=? where \"maDichVu\"=?",active,code)==0)
+            throw new IllegalArgumentException("Không tìm thấy chỉ định");
     }
 }
