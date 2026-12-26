@@ -2,7 +2,7 @@ import {useCallback,useState} from "react";
 import {managerApi,type Filters} from "../services/managerApi";
 import {useManagerQuery} from "../hooks/useManagerQuery";
 import {AreaDates,Feedback} from "../components/ManagerTools";
-import {fmt,label} from "../managerFormat";
+import {fmt,label,download,reportCsv} from "../managerFormat";
 
 export default function RiskListPage() {
   const [filters,set]=useState<Filters>({});
@@ -12,8 +12,14 @@ export default function RiskListPage() {
   const list=useManagerQuery(useCallback(()=>managerApi.risks(query),[query]));
   const dirty=JSON.stringify(filters)!==JSON.stringify(query);
   const detail=list.data?.find(r=>r.maPhieuKham===id);
+  function exportRisk() {
+    if(!list.data?.length||dirty)return;
+    const data=[["Họ tên","Tuổi","Trạm","Ngày khám","Mức nguy cơ","Chẩn đoán","Kết luận","Bác sĩ","Tái khám","Giờ tái khám","Trạng thái tái khám","Đơn thuốc","Ngày kê","Lời dặn"],
+      ...list.data.map(r=>[r.hoTen,r.tuoi,r.tram,fmt(r.ngayKham),r.mucNguyCo,r.chanDoan,r.ketLuan,r.bacSi,fmt(r.ngayTaiKham),r.gioTaiKham,label(r.trangThaiTaiKham),label(r.trangThaiDonThuoc),fmt(r.ngayKe),r.loiDanTaiKham||r.loiDanSauKham])];
+    download("danh-sach-nguy-co.csv",reportCsv(data),"text/csv;charset=utf-8");
+  }
   return <section className="manager-page ql-work">
-    <header className="manager-page-heading"><div><h1>Danh sách nguy cơ</h1>
+    <header className="manager-page-heading"><div><h1>Danh sách quản lý nguy cơ cao và bệnh mạn tính</h1>
       <p>Mỗi người hiển thị một lần theo phiếu đã hoàn tất gần nhất có mức nguy cơ được bác sĩ xác nhận. Kỳ lọc tính theo ngày khám.</p></div></header>
     <form className="manager-card ql-box ql-controls" onSubmit={e=>{e.preventDefault();view("");apply({...filters});}}>
       <AreaDates optional value={filters} change={change}/>
@@ -29,6 +35,7 @@ export default function RiskListPage() {
     </form>
     {dirty ? <p>Nhấn Lọc danh sách để xem kết quả mới.</p> : <>
       <Feedback {...list}/>
+      {!!list.data?.length&&<div className="manager-card ql-box"><h2>Thống kê danh sách</h2><p>Mức 3: {list.data.filter(r=>r.mucNguyCo===3).length} người · Mức 4: {list.data.filter(r=>r.mucNguyCo===4).length} người</p><button className="manager-button secondary" type="button" onClick={exportRisk}>Xuất danh sách CSV</button></div>}
       {detail && <article className="manager-card ql-box ql-risk-detail" ref={el=>{el?.scrollIntoView({block:"nearest"});}}>
         <h2>{detail.hoTen} · Mức {detail.mucNguyCo}</h2>
         <p>{detail.maPhieuKham} · {detail.tenGoi} · {detail.tram} · Bác sĩ phụ trách · {detail.bacSi||"chưa ghi"}</p>

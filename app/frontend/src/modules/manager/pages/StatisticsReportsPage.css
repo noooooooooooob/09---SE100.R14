@@ -1,0 +1,147 @@
+.sr-page .sr-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 16px 0;
+}
+.sr-page .sr-chart {
+  background: #fff;
+  border: 1px solid #dce7ef;
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+  box-shadow: 0 2px 8px #173c6210;
+  color: #253d51;
+}
+.sr-page .sr-chart h3 {
+  font-size: 16px;
+  margin: 0 0 20px;
+  font-weight: 650;
+}
+.sr-page .sr-bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 34%) minmax(35px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 13px 0;
+  font-size: 13px;
+}
+.sr-page .sr-bar-row span {
+  overflow-wrap: anywhere;
+}
+.sr-page .sr-track {
+  height: 12px;
+  background: #e8f0f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sr-page .sr-track > div {
+  height: 100%;
+  background: linear-gradient(90deg, #145c9b, #19a9bd);
+  border-radius: 8px;
+}
+.sr-page .sr-bar-row strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 12px;
+}
+.sr-page .sr-chart small,
+.sr-page .sr-empty {
+  color: #526b80;
+}
+.sr-page .sr-distribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.sr-page .sr-donut {
+  width: 145px;
+  height: 145px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin: auto;
+}
+.sr-page .sr-donut > div {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.sr-page .sr-donut strong {
+  font-size: 20px;
+}
+.sr-page .sr-distribution ul {
+  flex: 1;
+  min-width: 165px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.sr-page .sr-distribution li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.sr-page .sr-distribution li i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+.sr-page .sr-distribution li span {
+  overflow-wrap: anywhere;
+}
+.sr-page .sr-distribution li b {
+  grid-column: 2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sr-page .sr-table-card {
+  min-width: 0;
+}
+.sr-page .sr-table-card .ql-table {
+  overflow-x: auto;
+}
+.sr-page .sr-table-card .mg-table td {
+  vertical-align: top;
+}
+.sr-page .sr-related a {
+  color: #176c9c;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.sr-page .sr-frequency {
+  max-width: 340px;
+  margin: 12px 0;
+}
+@media (max-width: 900px) {
+  .sr-page .sr-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .sr-page .sr-chart {
+    padding: 14px;
+  }
+  .sr-page .sr-bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sr-page .sr-track {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .sr-page .sr-bar-row strong {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
