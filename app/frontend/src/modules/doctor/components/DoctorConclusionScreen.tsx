@@ -7,7 +7,7 @@ import {
   PencilLine,
   ShieldAlert,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
@@ -15,6 +15,7 @@ import type {
   DoctorRiskLevel,
   DoctorVitalsDraft,
 } from "../types/doctor";
+import { scrollToFirstError } from "../utils/scrollToError";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
 import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
@@ -28,6 +29,7 @@ interface DoctorConclusionScreenProps {
   onDraftChange: (draft: DoctorConclusionDraft) => void;
   onBack: () => void;
   onSave: () => Promise<boolean>;
+  onSaveDraft: () => Promise<boolean>;
   onViewHealthRecord: () => void;
   onOpenPrescription: () => void;
   onOpenReferral: () => void;
@@ -53,12 +55,16 @@ export default function DoctorConclusionScreen({
   onDraftChange,
   onBack,
   onSave,
+  onSaveDraft,
   onViewHealthRecord,
   onOpenPrescription,
   onOpenReferral,
   onFinish,
 }: DoctorConclusionScreenProps) {
   const [errors, setErrors] = useState<string[]>([]);
+  useEffect(() => {
+    if (errors.length) scrollToFirstError('.doctor-conclusion-form [aria-invalid="true"], .doctor-conclusion-form .doctor-conclusion-error');
+  }, [errors]);
   const [saveMessage, setSaveMessage] = useState("");
   const bmi = calculateBmi(vitals);
   const isAdjustingSuggestion = suggestedRiskLevel !== null
@@ -84,8 +90,8 @@ export default function DoctorConclusionScreen({
     return true;
   };
 
-  const saveDraft = () => {
-    setSaveMessage("Đã lưu nháp kết luận trong phiên làm việc này.");
+  const saveDraft = async () => {
+    if (await onSaveDraft()) setSaveMessage("Đã lưu nháp kết luận.");
   };
 
   const saveConclusion = async (event: FormEvent<HTMLFormElement>) => {

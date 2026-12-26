@@ -57,6 +57,10 @@ public class DoctorRiskService {
         return applicable.stream().map(Rule::riskLevel).max(Integer::compareTo).orElse(null);
     }
 
+    public List<String> configuredMetrics() {
+        return activeRules().stream().map(Rule::metric).distinct().toList();
+    }
+
     private List<Rule> activeRules() {
         String raw = parameters.findById(RULE_KEY).filter(row -> Boolean.TRUE.equals(row.getTinhTrang()))
                 .map(ThamSo::getGiaTri).orElse(null);

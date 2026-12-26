@@ -7,6 +7,7 @@ import type { AppointmentStatus, DoctorAppointment, DoctorLayoutContext, Recepti
 import DoctorAccountPage from "./DoctorAccountPage";
 import DoctorExamRecordsPage from "./DoctorExamRecordsPage";
 import DoctorReferralsPage from "./DoctorReferralsPage";
+import DoctorSharedRecordPage from "./DoctorSharedRecordPage";
 import "./DoctorReceptionPage.css";
 
 const statuses = {
@@ -37,7 +38,11 @@ export default function DoctorReceptionPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (section !== "today") return;
+    if (section !== "today") {
+      setSchedule(undefined);
+      setLoading(true);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -79,6 +84,7 @@ export default function DoctorReceptionPage() {
       onReceived={updateSchedule} onBack={returnToSchedule} onCompleteExam={returnToSchedule} />;
   }
   if (section === "account") return <DoctorAccountPage />;
+  if (section === "shared-record") return <DoctorSharedRecordPage />;
   if (section === "records") return <DoctorExamRecordsPage />;
   if (section === "referrals") return <DoctorReferralsPage />;
 
@@ -117,7 +123,7 @@ export default function DoctorReceptionPage() {
         <section className="doctor-list-card" aria-busy={loading}>
           <div className="doctor-list-card-header"><div><h2>Danh sách lịch hẹn</h2>
             {schedule && <p>{selected.length} trên {appointments.length} lượt</p>}</div>
-            <button type="button" className="doctor-view-all" disabled={loading} onClick={() => setReloadCount((count) => count + 1)}>
+            <button type="button" className="doctor-view-all" disabled={loading} onClick={() => { setSchedule(undefined); setReloadCount((count) => count + 1); }}>
               Tải lại lịch
             </button>
           </div>

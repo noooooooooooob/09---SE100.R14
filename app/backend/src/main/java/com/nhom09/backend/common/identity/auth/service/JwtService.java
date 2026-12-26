@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -33,8 +34,9 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    // Manager sessions are local to this backend and expire on restart.
+    // Track active and explicitly revoked manager sessions so restarts do not log managers out.
     private final ConcurrentHashMap<UUID, String> managerSessions = new ConcurrentHashMap<>();
+    private final Set<String> revokedManagerSessions = ConcurrentHashMap.newKeySet();
 
     public String generateToken(String subject) {
         return sign(subject, null);
@@ -45,12 +47,22 @@ public class JwtService {
     }
 
     public void endManagerSessions(UUID accountId) {
-        managerSessions.remove(accountId);
+        String removed = managerSessions.remove(accountId);
+        if (removed != null) {
+            revokedManagerSessions.add(removed);
+        }
     }
 
     public boolean validManagerSession(UUID accountId, Claims claims) {
+        Object session = claims.get("managerSession");
+        if (!(session instanceof String sessionId)) {
+            return false;
+        }
+        if (revokedManagerSessions.contains(sessionId)) {
+            return false;
+        }
         String expected = managerSessions.get(accountId);
-        return expected != null && expected.equals(claims.get("managerSession"));
+        return expected == null || expected.equals(sessionId);
     }
 
     private String sign(String subject, String session) {

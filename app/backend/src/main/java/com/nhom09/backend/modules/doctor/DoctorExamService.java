@@ -27,6 +27,7 @@ import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.ser
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.PhieuDangKyRepository;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Completion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Conclusion;
+import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ConclusionDraft;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamDetail;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamSummary;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Medicine;
@@ -157,6 +158,15 @@ public class DoctorExamService {
         exam.setMucNguyCoXacNhan(input.riskLevel());
         exam.setLyDoDieuChinh(reason);
         exam.setKetLuan(input.conclusion().strip());
+        return detail(exam);
+    }
+
+    @Transactional
+    public ExamDetail saveConclusionDraft(AccountPrincipal principal, String code, ConclusionDraft input) {
+        PhieuKham exam = editable(principal, code);
+        exam.setMucNguyCoXacNhan(input.riskLevel());
+        exam.setLyDoDieuChinh(clean(input.adjustmentReason()));
+        exam.setKetLuan(clean(input.conclusion()));
         return detail(exam);
     }
 

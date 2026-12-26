@@ -25,9 +25,11 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -86,17 +88,29 @@ public class CitizenDashboardService {
         LocalDate today = LocalDate.now(BUSINESS_ZONE);
         int currentYear = today.getYear();
         // Đếm hồ sơ khám đã hoàn tất trong dữ liệu ứng dụng; đối soát quyền lợi liên cơ sở vẫn do BHYT xác nhận.
-        int completedThisYear = (int) allExams.stream()
+        List<PhieuDangKy> citizenBookings = registrations.findByIdNguoiDan(citizenId);
+        Map<String, PhieuDangKy> freeScreeningBookingsByCode = citizenBookings.stream()
+                .filter(PhieuDangKy::isLaKhamMienPhi)
+                .collect(Collectors.toMap(PhieuDangKy::getMaPhieuDK, Function.identity(), (first, ignored) -> first));
+        Set<String> completedScreeningCodes = allExams.stream()
                 .filter(this::isCompletedExam)
                 .filter(exam -> isInCalendarYear(exam.getNgayKham(), currentYear))
-                .count();
-        int remainingThisYear = Math.max(0, ANNUAL_FREE_SCREENING_LIMIT - completedThisYear);
+                .map(PhieuKham::getMaPhieuDK)
+                .filter(freeScreeningBookingsByCode::containsKey)
+                .collect(Collectors.toSet());
+        Set<String> reservedScreeningCodes = freeScreeningBookingsInYear(citizenBookings, currentYear);
+        reservedScreeningCodes.removeAll(completedScreeningCodes);
+        int completedThisYear = completedScreeningCodes.size();
+        int reservedThisYear = reservedScreeningCodes.size();
+        int remainingThisYear = Math.max(0,
+                ANNUAL_FREE_SCREENING_LIMIT - completedThisYear - reservedThisYear);
 
         CitizenDashboardResponse.ContactSummary contact = contactSummary(citizen, phoneNumber);
         CitizenDashboardResponse.ScreeningSummary screening = new CitizenDashboardResponse.ScreeningSummary(
                 currentYear,
                 ANNUAL_FREE_SCREENING_LIMIT,
                 completedThisYear,
+                reservedThisYear,
                 remainingThisYear,
                 insuranceStatus(citizenId, today)
         );
@@ -115,6 +129,30 @@ public class CitizenDashboardService {
                 latestExam,
                 appointment
         );
+    }
+
+    private Set<String> freeScreeningBookingsInYear(List<PhieuDangKy> bookings, int year) {
+        List<PhieuDangKy> activeFreeBookings = bookings.stream()
+                .filter(PhieuDangKy::isLaKhamMienPhi)
+                .filter(this::isAnnualEntitlementHeld)
+                .filter(booking -> booking.getIdCaKham() != null)
+                .toList();
+        if (activeFreeBookings.isEmpty()) return new HashSet<>();
+
+        Set<UUID> shiftIds = activeFreeBookings.stream().map(PhieuDangKy::getIdCaKham).collect(Collectors.toSet());
+        Set<UUID> shiftsInYear = schedules.findByIdCaKhamIn(shiftIds).stream()
+                .filter(shift -> shift.getNgayKham() != null && shift.getNgayKham().getYear() == year)
+                .map(CaKham::getIdCaKham)
+                .collect(Collectors.toSet());
+        return activeFreeBookings.stream()
+                .filter(booking -> shiftsInYear.contains(booking.getIdCaKham()))
+                .map(PhieuDangKy::getMaPhieuDK)
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private boolean isAnnualEntitlementHeld(PhieuDangKy booking) {
+        return List.of("DA DAT", "DA TIEP NHAN", "DA KHAM", "DA XAC NHAN", "CHO XAC NHAN",
+                "BOOKED", "CONFIRMED", "PENDING").contains(normalize(booking.getTrangThai()));
     }
 
     private CitizenDashboardResponse.ContactSummary contactSummary(NguoiDan citizen, String phoneNumber) {

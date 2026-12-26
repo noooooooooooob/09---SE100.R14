@@ -13,5 +13,6 @@ public record AppointmentResponse(
         String locationName,
         String address,
         String status,
-        long hoursRemaining
+        long hoursRemaining,
+        boolean laKhamMienPhi
 ) {}

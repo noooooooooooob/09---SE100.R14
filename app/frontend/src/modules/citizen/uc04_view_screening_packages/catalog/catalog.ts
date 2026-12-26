@@ -14,11 +14,24 @@ export interface PackageSummary {
   coverageLimit: number | null;
   serviceCount: number;
   servicePreview: string[];
+  cycleAvailable: boolean;
+  nextAvailableDate: string | null;
+  monthsRemaining: number;
+  daysRemaining: number;
 }
 export interface Catalog {
   profile: CitizenProfile;
   packages: PackageSummary[];
 }
+export const TARGET_GROUPS = [
+  "Người có công với cách mạng",
+  "Hộ nghèo/cận nghèo",
+  "Trẻ em dưới 6 tuổi",
+  "Người cao tuổi (từ 60 tuổi trở lên)",
+  "Người khuyết tật",
+  "Đối tượng bảo trợ xã hội",
+  "Người dân thông thường",
+] as const;
 export interface PackageDetail {
   packageInfo: PackageSummary;
   profile: CitizenProfile;
@@ -34,6 +47,15 @@ export function cycleLabel(months: number | null) {
   if (months === 12) return "1 lần / năm";
   return months % 12 === 0 ? `1 lần / ${months / 12} năm` : `1 lần / ${months} tháng`;
 }
+export function cycleWaitLabel(item: Pick<PackageSummary, "nextAvailableDate" | "monthsRemaining" | "daysRemaining">) {
+  if (!item.nextAvailableDate) return "";
+  const date = new Date(`${item.nextAvailableDate}T00:00:00`);
+  const dateLabel = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  const remaining = item.monthsRemaining > 0
+    ? `${item.monthsRemaining} tháng${item.daysRemaining > 0 ? ` ${item.daysRemaining} ngày` : ""}`
+    : `${item.daysRemaining} ngày`;
+  return `Có thể đăng ký lại từ ${dateLabel} (còn ${remaining})`;
+}
 export const ageLabel = (value: string | null) => value?.trim() || "Mọi độ tuổi";
 export function profileLabel(profile: CitizenProfile) {
   return [profile.gender ? genderLabel(profile.gender) : null,
@@ -44,10 +66,11 @@ export function searchText(value: string) {
 }
 export function filterPackages(packages: PackageSummary[], filters: URLSearchParams) {
   const query = searchText(filters.get("q") ?? "");
+  const selectedGroup = searchText(filters.get("group") ?? "");
   return packages.filter(item =>
     (!query || searchText([item.name, item.code, ...item.servicePreview].join(" ")).includes(query)) &&
     (!filters.get("age") || !item.ageRange || ageLabel(item.ageRange) === filters.get("age")) &&
     (!filters.get("gender") || item.gender === "ALL" || item.gender === filters.get("gender") ||
       (item.gender === "NAM_NU" && ["NAM", "NU"].includes(filters.get("gender")!))) &&
-    (!filters.get("group") || item.targetGroups.length === 0 || item.targetGroups.includes(filters.get("group")!)));
+    (!selectedGroup || item.targetGroups.length === 0 || item.targetGroups.some(group => searchText(group) === selectedGroup)));
 }

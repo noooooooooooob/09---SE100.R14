@@ -74,12 +74,24 @@ export interface DoctorExamDetail {
   followUps: (HealthExam["followUps"][number] & { time: string | null })[];
 }
 
+export interface DoctorRiskRuleStatus {
+  configuredMetrics: string[];
+}
+
 export interface DoctorPage<T> {
   content: T[];
   page: number;
   size: number;
   totalPages: number;
   totalElements: number;
+}
+
+export interface DoctorSharedHealthRecord {
+  shareType: "QR" | "OTP" | string;
+  createdAt: string;
+  expiresAt: string;
+  accessedAt: string;
+  record: HealthRecord;
 }
 
 function mapAppointment(row: AppointmentPayload): DoctorAppointment {
@@ -101,6 +113,10 @@ export function doctorRequestError(error: unknown, fallback: string) {
 const measuredNumber = (value: string) => value.trim() === "" ? null : Number(value.trim().replace(",", "."));
 
 export const doctorApi = {
+  async riskRuleStatus(signal?: AbortSignal) {
+    const { data } = await axiosClient.get<DoctorRiskRuleStatus>(`${base}/risk-rules/status`, { signal });
+    return data;
+  },
   async today(signal?: AbortSignal): Promise<DoctorSchedule> {
     const { data } = await axiosClient.get<Omit<DoctorSchedule, "appointments"> & { appointments: AppointmentPayload[] }>(
       `${base}/appointments/today`, { signal },
@@ -150,6 +166,10 @@ export const doctorApi = {
     const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/conclusion`, draft);
     return data;
   },
+  async saveConclusionDraft(code: string, draft: DoctorConclusionDraft) {
+    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/conclusion/draft`, draft);
+    return data;
+  },
   async savePrescription(code: string, draft: DoctorPrescriptionDraft) {
     const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/prescription`, {
       instructions: draft.instructions,
@@ -164,11 +184,19 @@ export const doctorApi = {
     return data;
   },
   async complete(code: string, draft: DoctorExamCompletionDraft) {
+    const timeMatch = /^(\d{1,2}):(\d{1,2})$/.exec(draft.followUpTime.trim()) ?? /^(\d{2})(\d{2})$/.exec(draft.followUpTime.trim());
+    const formattedTime = timeMatch
+      ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2].padStart(2, "0")}`
+      : draft.followUpTime.trim();
     const { data } = await axiosClient.post<DoctorExamDetail>(`${examPath(code)}/complete`, {
       ...draft,
       followUpDate: draft.followUpScheduled ? draft.followUpDate : null,
-      followUpTime: draft.followUpScheduled ? draft.followUpTime : null,
+      followUpTime: draft.followUpScheduled ? formattedTime : null,
     });
+    return data;
+  },
+  async lookupSharedRecord(code: string) {
+    const { data } = await axiosClient.post<DoctorSharedHealthRecord>(`${base}/shared-records/lookup`, { code });
     return data;
   },
 };

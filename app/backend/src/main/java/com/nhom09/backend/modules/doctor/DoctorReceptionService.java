@@ -20,7 +20,7 @@ import com.nhom09.backend.modules.citizen.dashboard.CitizenInsuranceRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.CaKhamRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.PhieuDangKyRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.TramYTeRepository;
-import com.nhom09.backend.modules.citizen.uc26_verify_bhyt.service.BHYTReconciliationService;
+import com.nhom09.backend.modules.bhyt.uc26_verify_bhyt.service.BHYTReconciliationService;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Appointment;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.AppointmentStatus;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.CoverageSource;
@@ -150,9 +150,10 @@ public class DoctorReceptionService {
             throw conflict("Phiếu đăng ký và phiếu khám không cùng trạng thái.");
         }
         if (!BOOKED.equals(booking.getTrangThai())) throw conflict("Phiếu đăng ký không còn chờ tiếp nhận.");
-        if (bookings.countOtherVisitsInYear(patient.getIdNguoiDung(), code, date.withDayOfYear(1),
+        if (booking.isLaKhamMienPhi()
+                && bookings.countOtherVisitsInYear(patient.getIdNguoiDung(), code, date.withDayOfYear(1),
                 date.withMonth(12).withDayOfMonth(31), List.of(RECEIVED, VISITED)) > 0) {
-            throw conflict("Người dân đã có lượt sàng lọc được tiếp nhận trong năm.");
+            throw conflict("Người dân đã có lượt khám sàng lọc miễn phí được tiếp nhận trong năm.");
         }
 
         if (source == null) {

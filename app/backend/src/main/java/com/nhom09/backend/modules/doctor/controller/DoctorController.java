@@ -2,20 +2,27 @@ package com.nhom09.backend.modules.doctor.controller;
 
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.request.LookupSharedRecordRequest;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.response.SharedHealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.service.ShareCodeService;
+import com.nhom09.backend.modules.doctor.DoctorContext;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Completion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Conclusion;
+import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ConclusionDraft;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamDetail;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ExamSummary;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Medicine;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Prescription;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Referral;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ReferralRequest;
+import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.RiskRuleStatus;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Vitals;
 import com.nhom09.backend.modules.doctor.DoctorExamService;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Appointment;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Lookup;
 import com.nhom09.backend.modules.doctor.DoctorReceptionDtos.Schedule;
 import com.nhom09.backend.modules.doctor.DoctorReceptionService;
+import com.nhom09.backend.modules.doctor.DoctorRiskService;
 import com.nhom09.backend.modules.manager.shared.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -40,6 +47,14 @@ import java.util.List;
 public class DoctorController {
     private final DoctorReceptionService reception;
     private final DoctorExamService exams;
+    private final DoctorRiskService risk;
+    private final DoctorContext doctorContext;
+    private final ShareCodeService shareCodeService;
+
+    @GetMapping("/risk-rules/status")
+    public RiskRuleStatus riskRuleStatus() {
+        return new RiskRuleStatus(risk.configuredMetrics());
+    }
 
     @GetMapping("/appointments/today")
     public Schedule today(@AuthenticationPrincipal AccountPrincipal principal) {
@@ -85,6 +100,12 @@ public class DoctorController {
         return exams.saveConclusion(principal, code, input);
     }
 
+    @PutMapping("/exams/{code}/conclusion/draft")
+    public ExamDetail conclusionDraft(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable String code,
+                                      @Valid @RequestBody ConclusionDraft input) {
+        return exams.saveConclusionDraft(principal, code, input);
+    }
+
     @GetMapping("/medicines")
     public List<Medicine> medicines(@AuthenticationPrincipal AccountPrincipal principal,
                                     @RequestParam(defaultValue = "") @Size(max = 150) String query) {
@@ -119,6 +140,15 @@ public class DoctorController {
     public ExamDetail complete(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable String code,
                                @Valid @RequestBody Completion input) {
         return exams.complete(principal, code, input);
+    }
+
+    @PostMapping("/shared-records/lookup")
+    public SharedHealthRecordResponse lookupSharedRecord(
+            @AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody LookupSharedRecordRequest input
+    ) {
+        doctorContext.requireDoctor(principal);
+        return shareCodeService.consumeByDoctor(principal.getNguoiDungId(), input.code());
     }
 
     private static PageRequest pageRequest(int page, int size) {

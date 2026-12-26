@@ -9,8 +9,7 @@ import {
   QrCode,
   ShieldCheck,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../../hooks/useAuth";
 import type { Catalog } from "../../uc04_view_screening_packages/catalog/catalog";
 import { ageLabel, cycleLabel, genderLabel } from "../../uc04_view_screening_packages/catalog/catalog";
@@ -31,7 +30,7 @@ function appointmentTime(startTime: string | null, endTime: string | null) {
 
 export default function CitizenDashboardPage() {
   const { user } = useAuth();
-  const [appointmentOpen, setAppointmentOpen] = useState(false);
+  const navigate = useNavigate();
   const dashboard = useCitizenDashboard();
   // Reuse danh mục đã lọc theo hồ sơ ở backend để các gói gợi ý không bị hard-code.
   const catalog = useCatalogRequest<Catalog>("/api/v1/citizen/packages");
@@ -86,13 +85,13 @@ export default function CitizenDashboardPage() {
         </article>
 
         <article className="citizen-dashboard-card citizen-dashboard-summary-card">
-          <div className="citizen-dashboard-card-title"><ShieldCheck size={18} aria-hidden="true" /><h2>Lượt khám sàng lọc</h2></div>
-          <p className="citizen-dashboard-caption">Theo dữ liệu trong hồ sơ năm {data.screening.calendarYear}</p>
+          <div className="citizen-dashboard-card-title"><ShieldCheck size={18} aria-hidden="true" /><h2>Lượt khám sàng lọc miễn phí</h2></div>
+          <p className="citizen-dashboard-caption">Tối đa {data.screening.annualLimit} lượt khám sàng lọc miễn phí trong năm {data.screening.calendarYear}</p>
           <strong className={`citizen-dashboard-large-value ${data.screening.remainingThisYear > 0 ? "citizen-dashboard-large-value--green" : ""}`}>
-            Còn {data.screening.remainingThisYear} / {data.screening.annualLimit} lượt
+            Còn {data.screening.remainingThisYear} / {data.screening.annualLimit} lượt miễn phí
           </strong>
           <p className="citizen-dashboard-secondary-value">
-            Đã ghi nhận {data.screening.completedThisYear} lượt · BHYT: {insuranceStatusLabel(data.screening.insuranceStatus)}
+            Đã khám {data.screening.completedThisYear} lượt · Đang giữ {data.screening.reservedThisYear} suất · BHYT: {insuranceStatusLabel(data.screening.insuranceStatus)}
           </p>
         </article>
 
@@ -134,7 +133,9 @@ export default function CitizenDashboardPage() {
                 <button
                   className="citizen-dashboard-button"
                   type="button"
-                  onClick={() => setAppointmentOpen(true)}
+                  onClick={() => navigate("/citizen/appointments", {
+                    state: { selectedAppointmentCode: data.upcomingAppointment?.registrationCode },
+                  })}
                 >
                   Xem lịch hẹn
                 </button>
@@ -226,38 +227,6 @@ export default function CitizenDashboardPage() {
         ) : null}
       </article>
 
-      {appointmentOpen && data.upcomingAppointment && (
-        <div className="citizen-dashboard-modal-backdrop" onClick={() => setAppointmentOpen(false)}>
-          <section
-            className="citizen-dashboard-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="citizen-appointment-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="citizen-dashboard-modal-heading">
-              <div>
-                <p className="citizen-dashboard-caption">Lịch hẹn sàng lọc</p>
-                <h2 id="citizen-appointment-dialog-title">{data.upcomingAppointment.packageName}</h2>
-              </div>
-              <button type="button" className="citizen-dashboard-button" onClick={() => setAppointmentOpen(false)}>
-                Đóng
-              </button>
-            </div>
-            <dl className="citizen-dashboard-appointment-info">
-              <div><dt>Mã hẹn</dt><dd>{data.upcomingAppointment.registrationCode}</dd></div>
-              <div><dt>Thời gian</dt><dd>{formatAppointmentDate(data.upcomingAppointment.date)}, {appointmentTime(data.upcomingAppointment.startTime, data.upcomingAppointment.endTime)}</dd></div>
-              <div><dt>Trạm y tế</dt><dd>{data.upcomingAppointment.clinicName}</dd></div>
-              <div><dt>Trạng thái</dt><dd>{data.upcomingAppointment.status}</dd></div>
-            </dl>
-            <p className="citizen-dashboard-modal-note">
-              {data.upcomingAppointment.qrAvailable
-                ? "Mã tiếp nhận QR đã được cấp và lưu trong phiếu hẹn. Màn hình này hiện chỉ hiển thị trạng thái mã."
-                : "Phiếu hẹn chưa có mã QR. Vui lòng liên hệ trạm y tế để được hỗ trợ."}
-            </p>
-          </section>
-        </div>
-      )}
     </section>
   );
 }

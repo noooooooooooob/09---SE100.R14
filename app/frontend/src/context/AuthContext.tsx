@@ -7,7 +7,6 @@ import {
   readStoredAuth,
   saveStoredAuth,
   TOKEN_STORAGE_KEY,
-  isTokenExpiredOrMalformed,
 } from "../utils/authStorage";
 import { AuthContext } from "./AuthContextValue";
 
@@ -35,25 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("auth:unauthorized", clear);
     return () => window.removeEventListener("auth:unauthorized", clear);
   }, [clear]);
-
-  useEffect(() => {
-    if (user?.role !== "QUAN_LY" || !token) return;
-    const sync = () => {
-      if (token !== localStorage.getItem(TOKEN_STORAGE_KEY) || isTokenExpiredOrMalformed(token)) {
-        setToken(null);
-        setUser(null);
-      }
-    };
-    window.addEventListener("storage", sync);
-    window.addEventListener("pageshow", sync);
-    const timer = window.setInterval(sync, 15000);
-
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener("pageshow", sync);
-      window.clearInterval(timer);
-    };
-  }, [token, user?.role]);
 
   const login = async (credentials: LoginPayload): Promise<AuthUser> => {
     const data = await authApi.login(credentials);
