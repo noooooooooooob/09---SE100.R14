@@ -21,6 +21,22 @@
   gap: 16px;
 }
 
+.doctor-vitals-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1300px) {
+  .doctor-vitals-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .doctor-vitals-grid .doctor-vitals-measurement-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .doctor-vitals-panel {
   min-width: 0;
   padding: 19px;
@@ -115,8 +131,7 @@
   color: var(--doctor-muted);
 }
 
-.doctor-vitals-input-wrap input,
-.doctor-vitals-labs-table input {
+.doctor-vitals-input-wrap input {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -130,8 +145,7 @@
   font-weight: 650;
 }
 
-.doctor-vitals-input-wrap input::placeholder,
-.doctor-vitals-labs-table input::placeholder {
+.doctor-vitals-input-wrap input::placeholder {
   color: var(--doctor-muted);
   font-size: var(--doctor-font-control);
   font-weight: 450;
@@ -242,91 +256,87 @@
   font-weight: 600;
 }
 
-.doctor-vitals-labs-wrap {
-  overflow-x: auto;
-}
-
-.doctor-vitals-labs-table {
+.doctor-vitals-result-input {
   width: 100%;
-  border-collapse: collapse;
-  color: var(--portal-text);
-  font-size: var(--doctor-font-body);
-  text-align: left;
-}
-
-.doctor-vitals-labs-table th {
-  padding: 11px 13px;
-  color: var(--doctor-muted);
-  background: var(--doctor-page);
-  font-size: var(--doctor-font-body);
-  font-weight: 750;
-}
-
-.doctor-vitals-labs-table td {
-  padding: 8px 13px;
-  border-bottom: 1px solid var(--doctor-line);
-  line-height: 1.4;
-}
-
-.doctor-vitals-labs-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.doctor-vitals-labs-table td strong {
-  color: var(--doctor-ink);
-  font-size: var(--doctor-font-body);
-}
-
-.doctor-vitals-labs-table td input {
-  width: 150px;
-  height: 39px;
+  min-width: 0;
+  padding: 9px 10px;
   border: 1px solid var(--doctor-line);
   border-radius: 8px;
   background: #fff;
-  font-size: var(--doctor-font-body);
+  color: var(--doctor-ink);
+  font: inherit;
 }
 
-.doctor-vitals-labs-table td input:focus {
-  border-color: var(--portal-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
+.doctor-vitals-result-input:focus-visible {
+  outline: 2px solid var(--portal-focus);
+  outline-offset: 1px;
 }
 
-.doctor-vitals-labs-table td input.has-error {
+.doctor-vitals-result-input[aria-invalid="true"] {
   border-color: #d95748;
 }
 
-.doctor-vitals-lab-error {
-  display: block;
-  min-width: 140px;
-  margin-top: 4px;
-  color: #b54538;
-  font-size: var(--doctor-font-caption);
-  font-style: normal;
-}
-
-.doctor-vitals-not-assessed {
+.doctor-vitals-result-note {
   color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
-  font-weight: 600;
 }
 
-.doctor-vitals-threshold-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 13px;
-  padding: 11px 13px;
-  border-radius: 10px;
-  color: var(--portal-text);
+.doctor-vitals-result {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--doctor-line);
+  border-radius: 8px;
+}
+
+.doctor-vitals-result legend {
+  max-width: 100%;
+  padding: 0 5px;
+  font-weight: 700;
+}
+
+.doctor-vitals-remove-result {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0 4px 8px;
+  border: 0;
+  border-radius: 6px;
   background: var(--doctor-page);
-  font-size: var(--doctor-font-caption);
-  line-height: 1.5;
+  color: var(--doctor-muted);
+  cursor: pointer;
 }
 
-.doctor-vitals-threshold-note svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--doctor-muted);
+.doctor-vitals-result-fields {
+  display: grid;
+  gap: 12px;
+  clear: both;
+}
+
+.doctor-vitals-result-fields.is-multiple {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+.doctor-vitals-result-history {
+  margin-top: 18px;
+  font-size: var(--doctor-font-caption);
+}
+
+.doctor-vitals-result-history h4,
+.doctor-vitals-result-history dl {
+  margin: 0 0 8px;
+}
+
+.doctor-vitals-result-history dl div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--doctor-line);
+}
+
+.doctor-vitals-result-history dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
 }
 
 .doctor-vitals-alert-panel {
@@ -445,10 +455,6 @@
     gap: 13px;
   }
 
-  .doctor-vitals-labs-table {
-    min-width: 660px;
-  }
-
   .doctor-vitals-bmi-summary {
     align-items: flex-start;
   }
@@ -487,14 +493,7 @@
   box-shadow: 0 0 0 3px rgba(217, 87, 72, 0.14);
 }
 
-.doctor-vitals-labs-table td input.has-error {
-  border-width: 2px;
-  background: #fff6f3;
-  box-shadow: 0 0 0 3px rgba(217, 87, 72, 0.14);
-}
-
-.doctor-vitals-field em::before,
-.doctor-vitals-lab-error::before {
+.doctor-vitals-field em::before {
   content: "\26A0\FE0E ";
 }
 

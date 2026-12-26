@@ -23,7 +23,7 @@ function Decision({row:r,busy,save,locked,error}:DecisionProps) {
     <p>{fmt(r.ngayKham)} · {r.tram} · Bác sĩ phụ trách · {r.bacSi||"chưa ghi"}</p>
     <p>{r.tenGoi||"Gói khám"} ({r.maGoi}) · Đăng ký {r.maPhieuDK||"chưa ghi"} · {r.mienPhi==null?"Chưa xác định loại lượt":r.mienPhi?"Lượt miễn phí":"Lượt không miễn phí"}</p>
     <p>Định mức hiện tại · {money(r.cap)}</p>
-    {r.canDoiChieu && <p className="manager-callout warning">Tên xét nghiệm chưa khớp danh mục hiện tại · {r.canDoiChieu}. Kiểm tra chứng từ và gói tại ngày khám.</p>}
+    {r.canDoiChieu && <p className="manager-callout warning">Kết quả chưa khớp chỉ định của gói · {r.canDoiChieu}. Kiểm tra chứng từ và gói tại ngày khám.</p>}
     <p>{r.chanDoan || "Chưa ghi chẩn đoán"} · {r.ketLuan || "Chưa có kết luận"}</p>
     {(r.lyDoGanCo || r.thieuDuLieu) && <p className={r.canCu ? "" : "manager-callout warning"}>
       {r.canCu ? "Lý do đã đối chiếu · " : ""}{r.lyDoGanCo || r.thieuDuLieu}
@@ -141,7 +141,7 @@ export default function ReviewManagementPage() {
       <tbody>{visible.map(r=><tr key={r.id} className={r.id===active?"mg-row-selected":""}>
         <td>{r.hoTen||"Chưa ghi họ tên"}<br/><small>{r.maPhieuKham}</small></td><td>{fmt(r.ngayKham)}</td><td>{r.chiPhi!=null?money(r.chiPhi):r.referenceCost!=null?<>{money(r.referenceCost)}<br/><small>Tham chiếu, chưa đối chiếu</small></>:"Chưa có"}</td>
         <td>{r.canCu ? "Đã đối chiếu" : (r.canhBao || "Chờ đối chiếu chứng từ")}
-          {r.canDoiChieu && <small className="ql-mismatch">Tên xét nghiệm chưa khớp</small>}</td><td>{label(r.ketQua)}</td>
+          {r.canDoiChieu && <small className="ql-mismatch">Kết quả chưa khớp chỉ định</small>}</td><td>{label(r.ketQua)}</td>
         <td><button className="mg-btn" disabled={action.busy} onClick={()=>{open(false);view(active===r.id?"":r.id);action.reset();}}>{active===r.id?"Đóng":"Mở phiếu"}</button></td>
       </tr>)}</tbody>
     </table></div>}</>}

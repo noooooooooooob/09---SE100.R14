@@ -33,4 +33,10 @@ public class KetQuaCanLamSang {
     @Column(name = "\"maPhieuKham\"", nullable = true)
     private String maPhieuKham;
 
+    @Column(name = "\"maChiDinh\"", length = 64)
+    private String maChiDinh;
+
+    @Column(name = "\"maThanhPhan\"", length = 40)
+    private String maThanhPhan;
+
 }

@@ -4,12 +4,11 @@ import { useAuth } from "../../hooks/useAuth";
 import "../auth/AuthPages.css";
 
 export default function UnauthorizedPage() {
-  const { logout } = useAuth();
+  const { logout, loggingOut, logoutError } = useAuth();
   const navigate = useNavigate();
 
-  const handleBackToLogin = () => {
-    logout();
-    navigate("/login", { replace: true });
+  const handleBackToLogin = async () => {
+    if (await logout()) navigate("/login", { replace: true });
   };
 
   return (
@@ -42,11 +41,13 @@ export default function UnauthorizedPage() {
         <button
           type="button"
           onClick={handleBackToLogin}
+          disabled={loggingOut}
           className="login-register-link verify-back-link"
           style={{ background: "none", border: "none", padding: 0 }}
         >
           Đăng xuất và về trang đăng nhập
         </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
       </section>
     </main>
   );

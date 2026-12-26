@@ -10,6 +10,7 @@ import com.nhom09.backend.common.identity.user.model.Account;
 import com.nhom09.backend.common.identity.user.model.enums.AccountStatus;
 import com.nhom09.backend.common.identity.user.model.enums.Role;
 import com.nhom09.backend.common.identity.user.repository.AccountRepository;
+import com.nhom09.backend.common.identity.user.repository.AccountSessionRepository;
 import com.nhom09.backend.common.identity.user.repository.NguoiDanRepository;
 import com.nhom09.backend.common.identity.user.repository.NguoiDungRepository;
 import com.nhom09.backend.common.identity.user.repository.SoSucKhoeRepository;
@@ -41,6 +42,8 @@ class AuthServiceTest {
     @Mock
     private AccountRepository accountRepository;
     @Mock
+    private AccountSessionRepository sessions;
+    @Mock
     private NguoiDungRepository nguoiDungRepository;
     @Mock
     private NguoiDanRepository nguoiDanRepository;
@@ -59,6 +62,7 @@ class AuthServiceTest {
         jwtService = new JwtService(base64Secret, 1_800_000L);
         authService = new AuthService(
                 accountRepository,
+                sessions,
                 nguoiDungRepository,
                 nguoiDanRepository,
                 soSucKhoeRepository,
@@ -156,14 +160,14 @@ class AuthServiceTest {
         soSucKhoe.setMaSo("SSK-079204001234");
         soSucKhoe.setIdNguoiDan(nguoiDungId);
 
-        when(accountRepository.findByLoginIdentifier("0901234567", "0901234567", "+84901234567"))
-                .thenReturn(Optional.of(account));
+        stubLogin("0901234567", "+84901234567", account);
         when(nguoiDanRepository.findById(nguoiDungId)).thenReturn(Optional.of(nguoiDan));
         when(soSucKhoeRepository.findByIdNguoiDan(nguoiDungId)).thenReturn(Optional.of(soSucKhoe));
 
         LoginResponse response = authService.login(new LoginRequest("0901234567", "MatKhau123!"));
 
         assertNotNull(response.token());
+        assertNotNull(jwtService.parse(response.token()).getId());
         assertEquals("079204001234", jwtService.extractSubject(response.token()));
         assertEquals("079204001234", response.cccd());
         assertEquals("SSK-079204001234", response.healthRecordCode());
@@ -180,8 +184,7 @@ class AuthServiceTest {
         );
         account.setStatus(AccountStatus.KHOA);
 
-        when(accountRepository.findByLoginIdentifier("bacsi01", "bacsi01", "bacsi01"))
-                .thenReturn(Optional.of(account));
+        stubLogin("bacsi01", "bacsi01", account);
 
         assertThrows(
                 LockedException.class,
@@ -197,8 +200,7 @@ class AuthServiceTest {
                 passwordEncoder.encode("MatKhau123!"),
                 Role.NGUOI_DAN
         );
-        when(accountRepository.findByLoginIdentifier("079204001234", "079204001234", "079204001234"))
-                .thenReturn(Optional.of(account));
+        stubLogin("079204001234", "079204001234", account);
 
         assertThrows(
                 BadCredentialsException.class,
@@ -217,11 +219,19 @@ class AuthServiceTest {
         account.setId(UUID.randomUUID());
         AccountPrincipal principal = new AccountPrincipal(account);
 
-        when(accountRepository.findById(account.getId())).thenReturn(Optional.of(account));
+        when(accountRepository.findByIdForAuthUpdate(account.getId())).thenReturn(Optional.of(account));
 
         authService.changePassword(principal, new ChangePasswordRequest("OldPass123!", "NewPass123!"));
 
         assertTrue(passwordEncoder.matches("NewPass123!", account.getPasswordHash()));
         verify(accountRepository).save(account);
+        verify(sessions).revokeAll(account.getId());
+    }
+
+    private void stubLogin(String login, String alternatePhone, Account account) {
+        if (account.getId() == null) account.setId(UUID.randomUUID());
+        when(accountRepository.findLoginAccountId(login, login, alternatePhone))
+                .thenReturn(Optional.of(account.getId()));
+        when(accountRepository.findByIdForAuthUpdate(account.getId())).thenReturn(Optional.of(account));
     }
 }

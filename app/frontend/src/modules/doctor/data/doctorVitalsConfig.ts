@@ -1,10 +1,6 @@
-export const DOCTOR_VITALS_LAB_ITEMS = [
-  { id: "fasting-glucose", label: "Đường huyết lúc đói", unit: "mmol/L" },
-  { id: "total-cholesterol", label: "Cholesterol toàn phần", unit: "mmol/L" },
-  { id: "ecg", label: "Điện tim (ECG)", unit: "Kết quả" },
-] as const;
+import type { DoctorLabResult, DoctorVitalsDraft } from "../types/doctor";
 
-export function createEmptyDoctorVitalsDraft() {
+export function createEmptyDoctorVitalsDraft(): DoctorVitalsDraft {
   return {
     heightCm: "",
     weightKg: "",
@@ -13,6 +9,14 @@ export function createEmptyDoctorVitalsDraft() {
     diastolic: "",
     pulse: "",
     temperatureC: "",
-    labResults: Object.fromEntries(DOCTOR_VITALS_LAB_ITEMS.map(({ id }) => [id, ""])),
+    indicationResults: {},
   };
+}
+
+export function labResultValue({ value, unit }: DoctorLabResult) {
+  return value ? [value, unit === "Kết quả" ? null : unit].filter(Boolean).join(" ") : "—";
+}
+
+export function indicationErrorKey(id: string, field: string) {
+  return "lab-" + id + "/" + field;
 }

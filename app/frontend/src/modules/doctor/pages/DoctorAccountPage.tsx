@@ -77,7 +77,7 @@ function ProfileRow({ label, value, icon }: { label: string; value: string; icon
 }
 
 export default function DoctorAccountPage() {
-  const { user, logout } = useAuth();
+  const { user, clearSession } = useAuth();
   const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -108,7 +108,7 @@ export default function DoctorAccountPage() {
     setIsSaving(true);
     try {
       await authApi.changePassword({ currentPassword, newPassword });
-      logout();
+      clearSession();
       navigate("/login", { replace: true, state: { passwordChanged: true } });
     } catch (error) {
       setRequestError(error instanceof Error ? error.message : "Không thể đổi mật khẩu. Vui lòng thử lại.");

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "../services/auth/authApi";
 import type { AuthUser, LoginPayload } from "../types/auth";
@@ -14,26 +14,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialAuth] = useState(() => readStoredAuth());
   const [token, setToken] = useState<string | null>(initialAuth.token);
   const [user, setUser] = useState<AuthUser | null>(initialAuth.user);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const logoutPending = useRef(false);
 
-  const clear = useCallback(() => {
-    if (user?.role !== "QUAN_LY" || localStorage.getItem(TOKEN_STORAGE_KEY) === token) clearStoredAuth();
+  const clearSession = useCallback(() => {
+    const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!storedToken || storedToken === token) clearStoredAuth();
     setToken(null);
     setUser(null);
-  }, [token, user?.role]);
+    setLogoutError("");
+  }, [token]);
 
-  const logout = useCallback(() => {
-    if (user?.role === "QUAN_LY" && token && token === readStoredAuth().token) {
-      void fetch((import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8081") + "/api/v1/auth/logout", {
-        method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true,
-      }).catch(() => undefined);
+  const logout = useCallback(async () => {
+    const replacedManagerSession = user?.role === "QUAN_LY" && token !== localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!token || replacedManagerSession) {
+      clearSession();
+      return true;
     }
-    clear();
-  }, [token, user?.role, clear]);
+    if (logoutPending.current) return false;
+    logoutPending.current = true;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await authApi.logout(token);
+      clearSession();
+      return true;
+    } catch (cause) {
+      setLogoutError(cause instanceof Error ? cause.message : "Chưa thể đăng xuất. Vui lòng thử lại.");
+      return false;
+    } finally {
+      logoutPending.current = false;
+      setLoggingOut(false);
+    }
+  }, [token, user?.role, clearSession]);
 
   useEffect(() => {
-    window.addEventListener("auth:unauthorized", clear);
-    return () => window.removeEventListener("auth:unauthorized", clear);
-  }, [clear]);
+    window.addEventListener("auth:unauthorized", clearSession);
+    return () => window.removeEventListener("auth:unauthorized", clearSession);
+  }, [clearSession]);
 
   const login = async (credentials: LoginPayload): Promise<AuthUser> => {
     const data = await authApi.login(credentials);
@@ -67,6 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(token && user),
         login,
         logout,
+        clearSession,
+        loggingOut,
+        logoutError,
       }}
     >
       {children}
