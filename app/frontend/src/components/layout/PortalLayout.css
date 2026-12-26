@@ -113,6 +113,7 @@
 .portal-support details p { padding: 0 12px; color: var(--portal-muted); font-size: 12px; line-height: 1.8; }
 .portal-sidebar-footer { margin: auto 14px 8px; padding-top: 60px; color: var(--portal-muted); font-size: 10px; }
 .portal-main { min-width: 0; padding: 28px 24px 32px; outline: none; }
+.portal-logout-error { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fff1f0; color: #8d2824; }
 .portal-skip { position: fixed; top: -80px; left: 16px; z-index: 10; padding: 12px; border: 1px solid var(--portal-primary); background: #fff; }
 .portal-skip:focus { top: 10px; }
 

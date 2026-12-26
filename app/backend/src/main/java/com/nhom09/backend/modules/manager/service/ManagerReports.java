@@ -222,7 +222,8 @@ public class ManagerReports {
                     ('Xét nghiệm chưa khớp danh mục hiện tại', exists(
                       select 1 from "KETQUACANLAMSANG" l where l."maPhieuKham"=p."maPhieuKham"
                         and not exists(select 1 from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi"
-                          and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem"))))),
+                          and (c."maChiDinh"=l."maChiDinh" or
+                            (l."maChiDinh" is null and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem"))))))),
                     ('Chưa ghi chẩn đoán sơ bộ', nullif(trim(p."chanDoanSoBo"),'') is null),
                     ('Đã xuất toán qua giám định', k."ketQua"='XUAT_TOAN')
                   ) issue(kind,flag) where issue.flag

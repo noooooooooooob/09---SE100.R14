@@ -7,7 +7,6 @@ import com.nhom09.backend.common.model.entity.BacSi;
 import com.nhom09.backend.common.model.entity.ChiTietDonThuoc;
 import com.nhom09.backend.common.model.entity.DonThuoc;
 import com.nhom09.backend.common.model.entity.HoSoChuyenTuyen;
-import com.nhom09.backend.common.model.entity.KetQuaCanLamSang;
 import com.nhom09.backend.common.model.entity.LichTaiKham;
 import com.nhom09.backend.common.model.entity.NguoiDung;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
@@ -18,7 +17,6 @@ import com.nhom09.backend.common.model.entity.ThuocBHYT;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenExamVitalsRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenFollowUpRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenHealthAlertRepository;
-import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenLabResultRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenMedicineRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenPrescriptionLineRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenPrescriptionRepository;
@@ -68,10 +66,6 @@ import static com.nhom09.backend.modules.doctor.DoctorReceptionService.VISITED;
 @RequiredArgsConstructor
 public class DoctorExamService {
     private static final String REFERRAL_PENDING = "CHO_GUI";
-    private static final Map<String, LabDefinition> LABS = Map.of(
-            "fasting-glucose", new LabDefinition("Đường huyết lúc đói", "mmol/L"),
-            "total-cholesterol", new LabDefinition("Cholesterol toàn phần", "mmol/L"),
-            "ecg", new LabDefinition("Điện tim (ECG)", "Kết quả"));
 
     private final DoctorContext context;
     private final DoctorExamRepository exams;
@@ -80,7 +74,7 @@ public class DoctorExamService {
     private final NguoiDungRepository users;
     private final HealthRecordService healthRecordService;
     private final CitizenExamVitalsRepository vitals;
-    private final CitizenLabResultRepository labs;
+    private final DoctorLabService labs;
     private final CitizenHealthAlertRepository alerts;
     private final DoctorRiskService risk;
     private final CitizenMedicineRepository medicines;
@@ -137,7 +131,7 @@ public class DoctorExamService {
         stored.setBmi(bmi);
         vitals.save(stored);
 
-        LabUpdate labUpdate = updateLabs(code, input.labResults());
+        var labUpdate = labs.update(exam, input.labResults(), input.indicationResults());
         Integer suggested = risk.refresh(code, input, bmi, labUpdate.fastingGlucose());
         if (changed || labUpdate.changed() || !Objects.equals(exam.getMucNguyCoDeXuat(), suggested)) {
             exam.setMucNguyCoXacNhan(null);
@@ -300,9 +294,6 @@ public class DoctorExamService {
         var vitalDto = vitals.findById(code).map(row -> new HealthRecordResponse.VitalSigns(
                 row.getChieuCaoCM(), row.getCanNangKg(), row.getVongBungCm(), row.getHuyetApTamThu(),
                 row.getHuyetApTamTruong(), row.getNhipTim(), row.getNhietDoC(), row.getBmi())).orElse(null);
-        var labDtos = labs.findByMaPhieuKhamIn(List.of(code)).stream()
-                .map(row -> new HealthRecordResponse.LabResult(row.getTenXetNghiem(), row.getGiaTri(), row.getDonVi(), row.getThoiDiem()))
-                .toList();
         var alertDtos = alerts.findByMaPhieuKhamIn(List.of(code)).stream()
                 .map(row -> new HealthRecordResponse.HealthAlert(row.getLoaiCanhBao(), row.getThongDiep(),
                         row.getMucNguyCoGoiY(), row.getNgayTao())).toList();
@@ -310,7 +301,8 @@ public class DoctorExamService {
                 .map(row -> new HealthRecordResponse.FollowUp(row.getNgayTaiKham(), row.getLoiDan(),
                         row.getTrangThai(), row.getGioTaiKham())).toList();
         return new ExamDetail(summary(exam), exam.getMucNguyCoDeXuat(), exam.getLyDoDieuChinh(), exam.getKetLuan(),
-                exam.getLoiDanSauKham(), vitalDto, labDtos, alertDtos, prescriptions.findByMaPhieuKham(code).map(this::prescription).orElse(null),
+                exam.getLoiDanSauKham(), vitalDto, labs.list(code), labs.indications(exam), alertDtos,
+                prescriptions.findByMaPhieuKham(code).map(this::prescription).orElse(null),
                 referrals.findByMaPhieuKham(code).map(this::referral).orElse(null), followUpDtos);
     }
 
@@ -345,54 +337,6 @@ public class DoctorExamService {
                 row.getTomTatBenhSu(), row.getDienBienLamSang(), row.getNgayLap(), row.getNgayHetHieuLuc(), status);
     }
 
-    private LabUpdate updateLabs(String code, Map<String, String> changes) {
-        List<KetQuaCanLamSang> current = labs.findByMaPhieuKhamIn(List.of(code));
-        Map<String, KetQuaCanLamSang> byName = new HashMap<>();
-        current.forEach(row -> byName.putIfAbsent(row.getTenXetNghiem(), row));
-        boolean changed = false;
-        for (var entry : (changes == null ? Map.<String, String>of() : changes).entrySet()) {
-            LabDefinition definition = LABS.get(entry.getKey());
-            if (definition == null) throw new IllegalArgumentException("Chỉ số cận lâm sàng không hợp lệ.");
-            String value = clean(entry.getValue());
-            if (value != null && !"ecg".equals(entry.getKey())) parseLabNumber(value);
-            KetQuaCanLamSang row = byName.get(definition.name());
-            if (Objects.equals(value, row == null ? null : row.getGiaTri())) continue;
-            changed = true;
-            if (value == null) {
-                labs.delete(row);
-                byName.remove(definition.name());
-            } else {
-                if (row == null) row = new KetQuaCanLamSang();
-                row.setTenXetNghiem(definition.name());
-                row.setMaPhieuKham(code);
-                row.setGiaTri(value);
-                row.setDonVi(definition.unit());
-                row.setThoiDiem(context.now());
-                byName.put(definition.name(), labs.save(row));
-            }
-        }
-        KetQuaCanLamSang glucose = byName.get(LABS.get("fasting-glucose").name());
-        BigDecimal fastingGlucose = null;
-        if (glucose != null && "mmol/L".equals(glucose.getDonVi()) && glucose.getGiaTri() != null) {
-            try {
-                fastingGlucose = parseLabNumber(glucose.getGiaTri());
-            } catch (IllegalArgumentException ignored) {
-                // Older results may be descriptive rather than numeric.
-            }
-        }
-        return new LabUpdate(changed, fastingGlucose);
-    }
-
-    private static BigDecimal parseLabNumber(String value) {
-        try {
-            BigDecimal number = new BigDecimal(value.strip().replace(',', '.'));
-            if (number.signum() >= 0 && number.precision() <= 12 && Math.abs((long) number.scale()) <= 8) return number;
-        } catch (NumberFormatException ignored) {
-            // Report a field validation error for a non-numeric concentration.
-        }
-        throw new IllegalArgumentException("Kết quả đường huyết và cholesterol phải là số không âm theo mmol/L.");
-    }
-
     private static BigDecimal calculateBmi(Vitals input) {
         if (input.heightCm() == null || input.weightKg() == null) return null;
         BigDecimal bmi = input.weightKg().divide(input.heightCm().movePointLeft(2).pow(2), 2, RoundingMode.HALF_UP);
@@ -415,7 +359,7 @@ public class DoctorExamService {
         boolean hasVitals = vitals.findById(code).filter(row -> row.getChieuCaoCM() != null || row.getCanNangKg() != null
                 || row.getVongBungCm() != null || row.getHuyetApTamThu() != null || row.getHuyetApTamTruong() != null
                 || row.getNhipTim() != null || row.getNhietDoC() != null).isPresent();
-        if (!hasVitals && labs.findByMaPhieuKhamIn(List.of(code)).isEmpty()) {
+        if (!hasVitals && !labs.hasResults(code)) {
             throw new IllegalStateException("Cần lưu ít nhất một chỉ số trước khi xác nhận kết luận.");
         }
     }
@@ -464,6 +408,4 @@ public class DoctorExamService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu khám hoặc hồ sơ thuộc phạm vi bác sĩ.");
     }
 
-    private record LabDefinition(String name, String unit) {}
-    private record LabUpdate(boolean changed, BigDecimal fastingGlucose) {}
 }

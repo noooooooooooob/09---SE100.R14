@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  FileText,
   HeartPulse,
   Ruler,
   Save,
@@ -12,17 +11,20 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
+import { indicationErrorKey } from "../data/doctorVitalsConfig";
 import { doctorApi } from "../services/doctorApi";
-import type { DoctorAppointment, DoctorVitalsDraft } from "../types/doctor";
+import type { DoctorAppointment, DoctorIndication, DoctorLabResult, DoctorVitalsDraft } from "../types/doctor";
 import { scrollToFirstError } from "../utils/scrollToError";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
+import DoctorIndicationResults from "./DoctorIndicationResults";
 import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
 import "./DoctorVitalsScreen.css";
 
 interface DoctorVitalsScreenProps {
   appointment: DoctorAppointment;
+  indications: DoctorIndication[];
+  labResults: DoctorLabResult[];
   draft: DoctorVitalsDraft;
   onDraftChange: (draft: DoctorVitalsDraft) => void;
   onBack: () => void;
@@ -31,7 +33,7 @@ interface DoctorVitalsScreenProps {
   onContinue: () => void;
 }
 
-type MeasurementKey = Exclude<keyof DoctorVitalsDraft, "labResults">;
+type MeasurementKey = Exclude<keyof DoctorVitalsDraft, "indicationResults">;
 
 const MEASUREMENTS: Array<{
   key: MeasurementKey;
@@ -56,16 +58,10 @@ const RISK_METRIC_LABELS: Record<string, string> = {
   FASTING_GLUCOSE: "đường huyết lúc đói",
 };
 
-function labAssessment(itemId: string, value: string, metrics: string[] | null, failed: boolean) {
-  if (!value.trim()) return "Chưa nhập";
-  if (failed) return "Không tải được ngưỡng";
-  if (metrics === null) return "Đang tải ngưỡng";
-  if (itemId === "fasting-glucose" && metrics.includes("FASTING_GLUCOSE")) return "Rà soát khi lưu";
-  return "Bác sĩ tự đánh giá";
-}
-
 export default function DoctorVitalsScreen({
   appointment,
+  indications,
+  labResults,
   draft,
   onDraftChange,
   onBack,
@@ -111,9 +107,17 @@ export default function DoctorVitalsScreen({
     setFormProblem("");
   };
 
-  const setLabResult = (id: string, value: string) => {
-    onDraftChange({ ...draft, labResults: { ...draft.labResults, [id]: value } });
-    setErrors((current) => ({ ...current, [`lab-${id}`]: "" }));
+  const setIndicationResult = (id: string, values: Record<string, string> | null) => {
+    onDraftChange({ ...draft, indicationResults: { ...draft.indicationResults, [id]: values } });
+    setErrors((current) => {
+      const next = { ...current };
+      for (const field of indications.find((item) => item.maChiDinh === id)?.fields ?? []) {
+        if (values === null || values[field.code] !== draft.indicationResults[id]?.[field.code]) {
+          delete next[indicationErrorKey(id, field.code)];
+        }
+      }
+      return next;
+    });
     setSaveMessage("");
     setFormProblem("");
   };
@@ -136,12 +140,16 @@ export default function DoctorVitalsScreen({
       nextErrors.systolic = "Huyết áp tâm thu phải lớn hơn huyết áp tâm trương.";
       nextErrors.diastolic = nextErrors.systolic;
     }
-    DOCTOR_VITALS_LAB_ITEMS.filter((item) => item.id !== "ecg").forEach((item) => {
-      const raw = draft.labResults[item.id] ?? "";
-      if (!raw.trim()) return;
-      const parsed = Number(raw);
-      if (!Number.isFinite(parsed) || parsed < 0) nextErrors[`lab-${item.id}`] = "Nhập kết quả số hợp lệ.";
-    });
+    for (const item of indications) {
+      for (const field of item.fields) {
+        const value = draft.indicationResults[item.maChiDinh]?.[field.code]?.trim();
+        if (!value || field.type !== "NUMBER") continue;
+        const parsed = Number(value.replace(",", "."));
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          nextErrors[indicationErrorKey(item.maChiDinh, field.code)] = "Nhập kết quả số hợp lệ.";
+        }
+      }
+    }
     setErrors(nextErrors);
     const problemCount = new Set(Object.entries(nextErrors).filter(([, message]) => message)
       .map(([key]) => (key === "diastolic" ? "systolic" : key))).size;
@@ -157,7 +165,7 @@ export default function DoctorVitalsScreen({
 
   const saveDraft = async () => {
     if (!validate()) return;
-    if (await onSave()) setSaveMessage("Đã lưu sinh hiệu vào phiếu khám.");
+    if (await onSave()) setSaveMessage("Đã lưu sinh hiệu và kết quả cận lâm sàng vào phiếu khám.");
   };
 
   const saveVitals = async (event: FormEvent<HTMLFormElement>) => {
@@ -171,8 +179,10 @@ export default function DoctorVitalsScreen({
       draft.diastolic,
       draft.pulse,
       draft.temperatureC,
-      ...Object.values(draft.labResults),
-    ].some((value) => value.trim());
+      ...Object.values(draft.indicationResults).flatMap((fields) => Object.values(fields ?? {})),
+    ].some((value) => value.trim()) || labResults.some((row) =>
+      row.maChiDinh === null || !indications.some(({ maChiDinh }) => maChiDinh === row.maChiDinh),
+    );
     if (!hasAnyValue) {
       setFormProblem("Chưa thể lưu: hãy nhập ít nhất một chỉ số sinh hiệu hoặc kết quả cận lâm sàng.");
       return;
@@ -195,89 +205,56 @@ export default function DoctorVitalsScreen({
       <DoctorExamPatientBar appointment={appointment} onViewHealthRecord={onViewHealthRecord} />
 
       <form className="doctor-vitals-form" onSubmit={saveVitals} noValidate>
-        <section className="doctor-vitals-panel">
-          <div className="doctor-vitals-panel-heading">
-            <div><span className="doctor-section-eyebrow">CHỈ SỐ TẠI LƯỢT KHÁM</span><h3>Sinh hiệu và nhân trắc</h3><p>Nhập theo kết quả đo thực tế; BMI được tính tự động khi đủ dữ liệu.</p></div>
-            <span className="doctor-vitals-panel-icon"><Activity size={20} /></span>
-          </div>
+        <div className="doctor-vitals-grid">
+          <section className="doctor-vitals-panel">
+            <div className="doctor-vitals-panel-heading">
+              <div><span className="doctor-section-eyebrow">CHỈ SỐ TẠI LƯỢT KHÁM</span><h3>Sinh hiệu và nhân trắc</h3><p>Nhập theo kết quả đo thực tế; BMI được tính tự động khi đủ dữ liệu.</p></div>
+              <span className="doctor-vitals-panel-icon"><Activity size={20} /></span>
+            </div>
 
-          <div className="doctor-vitals-measurement-grid">
-            {MEASUREMENTS.map(({ key, label, unit, placeholder, icon: Icon, step }) => (
-              <label className="doctor-vitals-field" key={key}>
-                <span>{label}</span>
-                <div className={`doctor-vitals-input-wrap${errors[key] ? " has-error" : ""}`}>
-                  <Icon size={17} aria-hidden="true" />
-                  <input type="number" min="0" step={step} inputMode="decimal" value={draft[key]} onChange={(event) => setMeasurement(key, event.target.value)} placeholder={placeholder} aria-label={label} aria-invalid={Boolean(errors[key])} />
-                  <small>{unit}</small>
+            <div className="doctor-vitals-measurement-grid">
+              {MEASUREMENTS.map(({ key, label, unit, placeholder, icon: Icon, step }) => (
+                <label className="doctor-vitals-field" key={key}>
+                  <span>{label}</span>
+                  <div className={`doctor-vitals-input-wrap${errors[key] ? " has-error" : ""}`}>
+                    <Icon size={17} aria-hidden="true" />
+                    <input type="number" min="0" step={step} inputMode="decimal" value={draft[key]} onChange={(event) => setMeasurement(key, event.target.value)} placeholder={placeholder} aria-label={label} aria-invalid={Boolean(errors[key])} />
+                    <small>{unit}</small>
+                  </div>
+                  {errors[key] && <em>{errors[key]}</em>}
+                </label>
+              ))}
+              <label className="doctor-vitals-field doctor-vitals-bp-field">
+                <span>Huyết áp</span>
+                <div className="doctor-vitals-bp-inputs">
+                  <div className={`doctor-vitals-input-wrap${errors.systolic ? " has-error" : ""}`}>
+                    <input type="number" min="0" step="1" inputMode="numeric" value={draft.systolic} onChange={(event) => setMeasurement("systolic", event.target.value)} placeholder="Tâm thu" aria-label="Huyết áp tâm thu" aria-invalid={Boolean(errors.systolic)} />
+                  </div>
+                  <span aria-hidden="true">/</span>
+                  <div className={`doctor-vitals-input-wrap${errors.diastolic ? " has-error" : ""}`}>
+                    <input type="number" min="0" step="1" inputMode="numeric" value={draft.diastolic} onChange={(event) => setMeasurement("diastolic", event.target.value)} placeholder="Tâm trương" aria-label="Huyết áp tâm trương" aria-invalid={Boolean(errors.diastolic)} />
+                    <small>mmHg</small>
+                  </div>
                 </div>
-                {errors[key] && <em>{errors[key]}</em>}
+                {(errors.systolic || errors.diastolic) && <em>{errors.systolic || errors.diastolic}</em>}
               </label>
-            ))}
-            <label className="doctor-vitals-field doctor-vitals-bp-field">
-              <span>Huyết áp</span>
-              <div className="doctor-vitals-bp-inputs">
-                <div className={`doctor-vitals-input-wrap${errors.systolic ? " has-error" : ""}`}>
-                  <input type="number" min="0" step="1" inputMode="numeric" value={draft.systolic} onChange={(event) => setMeasurement("systolic", event.target.value)} placeholder="Tâm thu" aria-label="Huyết áp tâm thu" aria-invalid={Boolean(errors.systolic)} />
-                </div>
-                <span aria-hidden="true">/</span>
-                <div className={`doctor-vitals-input-wrap${errors.diastolic ? " has-error" : ""}`}>
-                  <input type="number" min="0" step="1" inputMode="numeric" value={draft.diastolic} onChange={(event) => setMeasurement("diastolic", event.target.value)} placeholder="Tâm trương" aria-label="Huyết áp tâm trương" aria-invalid={Boolean(errors.diastolic)} />
-                  <small>mmHg</small>
-                </div>
-              </div>
-              {(errors.systolic || errors.diastolic) && <em>{errors.systolic || errors.diastolic}</em>}
-            </label>
-          </div>
+            </div>
 
-          <div className="doctor-vitals-bmi-summary">
-            <span className="doctor-vitals-bmi-icon"><Scale size={19} /></span>
-            <div><strong>BMI tự tính</strong><span>{bmi ? `Cân nặng / chiều cao² = ${bmi.toFixed(1)} kg/m²` : "Cần nhập chiều cao và cân nặng hợp lệ để tính BMI."}</span></div>
-            <strong className="doctor-vitals-bmi-value">{bmi ? bmi.toFixed(1) : "—"}<small>kg/m²</small></strong>
-          </div>
-        </section>
+            <div className="doctor-vitals-bmi-summary">
+              <span className="doctor-vitals-bmi-icon"><Scale size={19} /></span>
+              <div><strong>BMI tự tính</strong><span>{bmi ? `Cân nặng / chiều cao² = ${bmi.toFixed(1)} kg/m²` : "Cần nhập chiều cao và cân nặng hợp lệ để tính BMI."}</span></div>
+              <strong className="doctor-vitals-bmi-value">{bmi ? bmi.toFixed(1) : "—"}<small>kg/m²</small></strong>
+            </div>
+          </section>
 
-        <section className="doctor-vitals-panel">
-          <div className="doctor-vitals-panel-heading">
-            <div><span className="doctor-section-eyebrow">THEO NỘI DUNG GÓI KHÁM</span><h3>Kết quả cận lâm sàng <small>(nếu có)</small></h3><p>Có thể để trống mục chưa được chỉ định hoặc chưa có kết quả.</p></div>
-            <span className="doctor-vitals-panel-icon is-blue"><FileText size={20} /></span>
-          </div>
-          <div className="doctor-vitals-labs-wrap">
-            <table className="doctor-vitals-labs-table">
-              <thead><tr><th>Chỉ định</th><th>Kết quả</th><th>Đơn vị</th><th>Đánh giá</th></tr></thead>
-              <tbody>
-                {DOCTOR_VITALS_LAB_ITEMS.map((item) => (
-                  <tr key={item.id}>
-                    <td><strong>{item.label}</strong></td>
-                    <td>
-                      <input
-                        type={item.id === "ecg" ? "text" : "number"}
-                        min={item.id === "ecg" ? undefined : "0"}
-                        step={item.id === "ecg" ? undefined : "0.1"}
-                        inputMode={item.id === "ecg" ? "text" : "decimal"}
-                        className={errors[`lab-${item.id}`] ? "has-error" : ""}
-                        value={draft.labResults[item.id] ?? ""}
-                        onChange={(event) => setLabResult(item.id, event.target.value)}
-                        placeholder="Chưa nhập"
-                        aria-label={`Kết quả ${item.label}`}
-                        aria-invalid={Boolean(errors[`lab-${item.id}`])}
-                      />
-                      {errors[`lab-${item.id}`] && <em className="doctor-vitals-lab-error">{errors[`lab-${item.id}`]}</em>}
-                    </td>
-                    <td>{item.unit}</td>
-                    <td><span className="doctor-vitals-not-assessed">{labAssessment(item.id, draft.labResults[item.id] ?? "", configuredMetrics, ruleStatusFailed)}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="doctor-vitals-threshold-note"><ShieldCheck size={16} /><span>{ruleStatusFailed
-            ? "Không tải được cấu hình ngưỡng UC27. Bác sĩ cần tự đánh giá các kết quả cận lâm sàng."
-            : configuredMetrics === null
-              ? "Đang kiểm tra cấu hình ngưỡng tham chiếu…"
-              : configuredMetrics.includes("FASTING_GLUCOSE")
-                ? "Đường huyết lúc đói sẽ được đối chiếu với ngưỡng tham chiếu khi lưu. Cholesterol và điện tim cần bác sĩ đánh giá."
-                : "Chưa bật ngưỡng UC27 cho các kết quả cận lâm sàng. Bác sĩ cần tự đánh giá; cholesterol và ECG chưa được hệ thống đối chiếu."}</span></div>
-        </section>
+          <DoctorIndicationResults
+            indications={indications}
+            saved={labResults}
+            draft={draft.indicationResults}
+            errors={errors}
+            onChange={setIndicationResult}
+          />
+        </div>
 
         <section className="doctor-vitals-alert-panel" aria-live="polite">
           <div className="doctor-vitals-alert-heading"><span><AlertTriangle size={19} /></span><div><strong>Rà soát dữ liệu</strong><small>{ruleStatusFailed

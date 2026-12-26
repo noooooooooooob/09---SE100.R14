@@ -58,6 +58,21 @@ export const authApi = {
     }
   },
 
+  logout: async (token: string): Promise<void> => {
+    const url = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8081") + "/api/v1/auth/logout";
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.ok || response.status === 401) return;
+    } catch {
+      // Keep the local session available so the user can try again.
+    }
+    throw new Error("Chưa thể đăng xuất. Kiểm tra kết nối và thử lại.");
+  },
+
   changePassword: async (
     payload: ChangePasswordPayload
   ): Promise<{ message: string }> => {

@@ -17,7 +17,8 @@ import {
   DOCTOR_REFERRAL_HOSPITALS,
   DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS,
 } from "../data/doctorReferralConfig";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
+import { labResultValue } from "../data/doctorVitalsConfig";
+import type { DoctorLabResult } from "../types/doctor";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -32,6 +33,7 @@ import "./DoctorReferralScreen.css";
 interface DoctorReferralScreenProps {
   appointment: DoctorAppointment;
   vitals: DoctorVitalsDraft;
+  labResults: DoctorLabResult[];
   conclusion: DoctorConclusionDraft;
   draft: DoctorReferralDraft;
   sent: boolean;
@@ -42,7 +44,7 @@ interface DoctorReferralScreenProps {
   onCompleteExam: () => void;
 }
 
-function buildClinicalMeasurements(vitals: DoctorVitalsDraft) {
+function buildClinicalMeasurements(vitals: DoctorVitalsDraft, labResults: DoctorLabResult[]) {
   const measurements = [
     vitals.systolic && vitals.diastolic ? `Huyết áp ${vitals.systolic}/${vitals.diastolic} mmHg` : "",
     vitals.pulse ? `Mạch ${vitals.pulse} lần/phút` : "",
@@ -51,12 +53,7 @@ function buildClinicalMeasurements(vitals: DoctorVitalsDraft) {
     vitals.waistCm ? `Vòng bụng ${vitals.waistCm} cm` : "",
   ].filter(Boolean);
 
-  const labResults = DOCTOR_VITALS_LAB_ITEMS.flatMap(({ id, label, unit }) => {
-    const value = vitals.labResults[id]?.trim();
-    return value ? [`${label}: ${value}${unit === "Kết quả" ? "" : ` ${unit}`}`] : [];
-  });
-
-  return [...measurements, ...labResults];
+  return [...measurements, ...labResults.map((item) => (item.name ?? "Kết quả") + ": " + labResultValue(item))];
 }
 
 function normalizeSearch(value: string) {
@@ -73,6 +70,7 @@ function DraftForm({
   appointment,
   draft,
   vitals,
+  labResults,
   conclusion,
   onDraftChange,
   onBack,
@@ -87,7 +85,7 @@ function DraftForm({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const hospitalBoxRef = useRef<HTMLDivElement>(null);
   const hospitalListId = useId();
-  const measurements = buildClinicalMeasurements(vitals);
+  const measurements = buildClinicalMeasurements(vitals, labResults);
 
   const normalizedQuery = normalizeSearch(draft.receivingFacility);
   const exactHospitalMatch = DOCTOR_REFERRAL_HOSPITALS.some(
@@ -383,6 +381,7 @@ export default function DoctorReferralScreen(props: DoctorReferralScreenProps) {
           appointment={appointment}
           draft={draft}
           vitals={props.vitals}
+          labResults={props.labResults}
           conclusion={props.conclusion}
           onDraftChange={onDraftChange}
           onBack={onBack}

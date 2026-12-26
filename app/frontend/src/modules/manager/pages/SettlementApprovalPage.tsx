@@ -45,7 +45,7 @@ export default function SettlementApprovalPage() {
         <td>{money(r.phanBHYT)}{r.tyLeBHYT!=null && <small> ({r.tyLeBHYT}%)</small>}</td><td>{money(r.phanNganSach)}</td><td>{[r.giaiTrinh,r.canCu].filter(Boolean).join(" · ")||"—"}
         <details><summary>Phiếu nguồn</summary>
           <p>{r.tenGoi||r.maGoi} · {fmt(r.ngayKham)} · {r.tram}</p>
-          {r.canDoiChieu && <p>Tên xét nghiệm chưa khớp danh mục hiện tại · {r.canDoiChieu}</p>}
+          {r.canDoiChieu && <p>Kết quả chưa khớp chỉ định của gói · {r.canDoiChieu}</p>}
           {r.lyDoGanCo && <p>Ghi chú trước giám định · {r.lyDoGanCo}</p>}<p className="ql-evidence">{r.bangChung}</p></details></td></tr>)}</tbody></table></div>}
       {bill.trangThai==="CHO_DUYET" && <div className="manager-card ql-box ql-controls">
         <label className="manager-field">Lý do trả lại<input value={reason} onChange={e=>setReason(e.target.value)}/></label>

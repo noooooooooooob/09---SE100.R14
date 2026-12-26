@@ -2,6 +2,7 @@ package com.nhom09.backend.modules.citizen.uc04_view_screening_packages;
 
 import com.nhom09.backend.common.config.SecurityConfig;
 import com.nhom09.backend.common.identity.auth.service.JwtService;
+import com.nhom09.backend.common.identity.user.repository.AccountSessionRepository;
 import com.nhom09.backend.common.identity.security.filter.JwtAuthenticationFilter;
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.common.identity.security.userdetails.AccountUserDetailsService;
@@ -39,6 +40,7 @@ class CatalogControllerTest {
     @MockitoBean CitizenProfileService profile;
     @MockitoBean ShareCodeService shareCodes;
     @MockitoBean JwtService jwt;
+    @MockitoBean AccountSessionRepository sessions;
     @MockitoBean AccountUserDetailsService userDetails;
 
     @Test void unauthenticatedRequestsAreRejected() throws Exception {

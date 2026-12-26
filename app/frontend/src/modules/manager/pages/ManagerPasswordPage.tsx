@@ -14,7 +14,7 @@ export default function ManagerPasswordPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
-  const { logout } = useAuth();
+  const { clearSession } = useAuth();
   const navigate = useNavigate();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -28,7 +28,7 @@ export default function ManagerPasswordPage() {
       await authApi.changePassword({ currentPassword, newPassword });
       setSuccess("Đổi mật khẩu thành công. Đang đăng xuất để bảo vệ tài khoản…");
       window.setTimeout(() => {
-        logout();
+        clearSession();
         navigate("/login", { replace: true, state: { passwordChanged: true } });
       }, 700);
     } catch (err) {

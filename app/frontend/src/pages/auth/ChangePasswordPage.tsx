@@ -21,7 +21,7 @@ export default function ChangePasswordPage() {
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { logout } = useAuth();
+  const { clearSession } = useAuth();
   const navigate = useNavigate();
 
   const validate = (): boolean => {
@@ -55,7 +55,7 @@ export default function ChangePasswordPage() {
     try {
       await authApi.changePassword({ currentPassword, newPassword });
       // Theo FR-06: sau khi đổi mật khẩu thành công, tự động đăng xuất và về màn hình đăng nhập.
-      logout();
+      clearSession();
       navigate("/login", {
         replace: true,
         state: { passwordChanged: true },
