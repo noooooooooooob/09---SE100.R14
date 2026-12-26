@@ -88,7 +88,7 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public AppointmentOptionsResponse getOptions(UUID idNguoiDan, String packageCode, LocalDate fromDate,
                                                 String excludeBookingCode) {
-        catalogService.detail(idNguoiDan, packageCode);
+        catalogService.requireCycleAvailable(idNguoiDan, packageCode);
         LocalDate from = fromDate == null ? LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")) : fromDate;
         ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
         LocalDate today = LocalDate.now(zone);
@@ -150,7 +150,7 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse createAppointment(UUID idNguoiDan, CreateAppointmentRequest req) {
-        catalogService.detail(idNguoiDan, req.packageCode());
+        catalogService.requireCycleAvailable(idNguoiDan, req.packageCode());
         CaKham caKham = caKhamRepository.lockById(req.shiftId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
 
@@ -250,6 +250,8 @@ public class AppointmentService {
         if (!"DA_DAT".equals(phieu.getTrangThai())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ có thể dời lịch ở trạng thái Đã đặt.");
         }
+
+        catalogService.requireCycleAvailable(idNguoiDan, phieu.getMaGoi());
 
         List<CaKham> lockedShifts = caKhamRepository.lockByIds(List.of(phieu.getIdCaKham(), req.newShiftId()));
         CaKham oldShift = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(phieu.getIdCaKham())).findFirst()

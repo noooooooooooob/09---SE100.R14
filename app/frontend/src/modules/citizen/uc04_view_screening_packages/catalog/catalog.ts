@@ -14,6 +14,10 @@ export interface PackageSummary {
   coverageLimit: number | null;
   serviceCount: number;
   servicePreview: string[];
+  cycleAvailable: boolean;
+  nextAvailableDate: string | null;
+  monthsRemaining: number;
+  daysRemaining: number;
 }
 export interface Catalog {
   profile: CitizenProfile;
@@ -42,6 +46,15 @@ export function cycleLabel(months: number | null) {
   if (!months || months < 0) return "Chưa công bố chu kỳ";
   if (months === 12) return "1 lần / năm";
   return months % 12 === 0 ? `1 lần / ${months / 12} năm` : `1 lần / ${months} tháng`;
+}
+export function cycleWaitLabel(item: Pick<PackageSummary, "nextAvailableDate" | "monthsRemaining" | "daysRemaining">) {
+  if (!item.nextAvailableDate) return "";
+  const date = new Date(`${item.nextAvailableDate}T00:00:00`);
+  const dateLabel = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  const remaining = item.monthsRemaining > 0
+    ? `${item.monthsRemaining} tháng${item.daysRemaining > 0 ? ` ${item.daysRemaining} ngày` : ""}`
+    : `${item.daysRemaining} ngày`;
+  return `Có thể đăng ký lại từ ${dateLabel} (còn ${remaining})`;
 }
 export const ageLabel = (value: string | null) => value?.trim() || "Mọi độ tuổi";
 export function profileLabel(profile: CitizenProfile) {
