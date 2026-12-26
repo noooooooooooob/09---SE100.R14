@@ -13,6 +13,7 @@ import com.nhom09.backend.common.model.entity.NguoiDung;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.TramYTeRepository;
 import com.nhom09.backend.modules.manager.shared.PageResponse;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.CreateDoctorAccountRequest;
+import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.UpdateDoctorAccountRequest;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.dto.DoctorAccountResponse;
 import com.nhom09.backend.modules.manager.uc17_manage_doctor_accounts.repository.BacSiRepository;
 import org.springframework.data.domain.PageRequest;
@@ -64,17 +65,20 @@ public class DoctorAccountService {
         boolean allStatus = status == null;
         AccountStatus statusParam = allStatus ? AccountStatus.HOAT_DONG : status;
         return PageResponse.from(
-                bacSiRepository.search(scope.stations(), toLikePattern(keyword), allStatus, statusParam, pageable)
+                bacSiRepository.search(scope.stations(), scope.isGlobal(), toLikePattern(keyword), allStatus, statusParam, pageable)
         );
     }
 
     @Transactional
     public DoctorAccountResponse create(CreateDoctorAccountRequest request) {
         String fullName = request.fullName().trim();
-        String phone = AccountUserDetailsService.toLocalPhone(request.phoneNumber());
+        String phone = localPhone(request.phoneNumber());
         String intlPhone = AccountUserDetailsService.toIntlPhone(phone);
         String identifier = (StringUtils.hasText(request.identifier()) ? request.identifier().trim() : phone)
                 .toLowerCase(Locale.ROOT);
+        if (identifier.matches(".*\\s.*")) throw new IllegalArgumentException("Tên đăng nhập không được có khoảng trắng");
+        if (identifier.matches("(?:\\+?84|0)\\d{9}") && !phone.equals(localPhone(identifier)))
+            throw new IllegalArgumentException("Dùng số điện thoại đã nhập hoặc chọn tên đăng nhập riêng");
         String maBacSi = request.maBacSi().trim();
         String soChungChi = request.soChungChi().trim();
         String maTram = request.maTram().trim();
@@ -90,7 +94,7 @@ public class DoctorAccountService {
         }
         if (nguoiDungRepository.existsBySoDienThoai(phone)
                 || nguoiDungRepository.existsBySoDienThoai(intlPhone)
-                || accountRepository.existsByIdentifier(phone)) {
+                || accountRepository.existsByIdentifier(phone) || accountRepository.existsByIdentifier(intlPhone)) {
             throw new IllegalArgumentException("Số điện thoại đã được sử dụng");
         }
         if (bacSiRepository.existsByMaBacSi(maBacSi)) {
@@ -139,11 +143,18 @@ public class DoctorAccountService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản bác sĩ"));
 
         var doctor = bacSiRepository.lockById(account.getNguoiDung().getIdNguoiDung()).orElseThrow();
-        scope.check(doctor.getMaTram());
+        checkDoctor(doctor);
         if (account.getId().equals(actor.getAccountId())) {
             throw new IllegalArgumentException("Không thể thay đổi trạng thái tài khoản của chính mình");
         }
         if (account.getStatus() != target) {
+            if (target == AccountStatus.KHOA) {
+                checkNoShifts(doctor);
+                if (DOCTOR_ACTIVE.equals(doctor.getTrangThaiHanhNghe()))
+                    doctor.setTrangThaiHanhNghe("Tạm ngưng do khóa tài khoản");
+            } else if ("Tạm ngưng do khóa tài khoản".equals(doctor.getTrangThaiHanhNghe())) {
+                doctor.setTrangThaiHanhNghe(DOCTOR_ACTIVE);
+            }
             audit(accountId, target.name(), reason);
             account.setStatus(target);
             accountRepository.save(account);
@@ -171,15 +182,61 @@ public class DoctorAccountService {
         var account = accountRepository.findById(id).filter(a -> a.getRole() == Role.BAC_SI)
                 .orElseThrow(() -> new IllegalArgumentException("Tài khoản không hợp lệ"));
         var doctor = bacSiRepository.lockById(account.getNguoiDung().getIdNguoiDung()).orElseThrow();
-        scope.check(doctor.getMaTram());
+        checkDoctor(doctor);
         if (station.equals(doctor.getMaTram())) throw new IllegalArgumentException("Hãy chọn trạm khác");
-        if (Boolean.TRUE.equals(jdbc.queryForObject("""
-            select exists(select 1 from "CAKHAM" where "idBacSi"=?
-                and "ngayKham"+"gioKetThuc" > now() at time zone 'Asia/Ho_Chi_Minh')
-            """, Boolean.class, doctor.getIdNguoiDung())))
-            throw new IllegalArgumentException("Bác sĩ còn ca chưa kết thúc. Hãy điều phối ca trước khi chuyển trạm");
+        checkNoShifts(doctor);
         audit(id, doctor.getMaTram() + " → " + station, reason);
         doctor.setMaTram(station);
+        return loadDetail(id);
+    }
+
+    private static String localPhone(String raw) {
+        return AccountUserDetailsService.toLocalPhone(raw.startsWith("84") ? "+" + raw : raw);
+    }
+
+    private void checkDoctor(BacSi doctor) {
+        if (doctor.getMaTram() == null) scope.requireGlobal();
+        else scope.check(doctor.getMaTram());
+    }
+
+    private void checkNoShifts(BacSi doctor) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from "CAKHAM" where "idBacSi"=?
+                    and "ngayKham"+"gioKetThuc" > now() at time zone 'Asia/Ho_Chi_Minh')
+                """, Boolean.class, doctor.getIdNguoiDung())))
+            throw new IllegalArgumentException("Bác sĩ còn ca chưa kết thúc. Hãy điều phối hoặc đổi người phụ trách ca trước khi khóa hay chuyển trạm.");
+    }
+
+    @Transactional
+    public DoctorAccountResponse update(UUID id, UpdateDoctorAccountRequest request) {
+        var account = accountRepository.findById(id).filter(a -> a.getRole() == Role.BAC_SI)
+                .orElseThrow(() -> new IllegalArgumentException("Tài khoản bác sĩ không hợp lệ"));
+        var person = account.getNguoiDung();
+        var doctor = bacSiRepository.lockById(person.getIdNguoiDung()).orElseThrow();
+        checkDoctor(doctor);
+        String station = request.maTram().strip();
+        scope.check(station);
+        String phone = localPhone(request.phoneNumber());
+        String alt = AccountUserDetailsService.toIntlPhone(phone);
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from "TAIKHOAN" a left join "NGUOIDUNG" n using ("idTaiKhoan")
+                    where a."idTaiKhoan"<>? and (a."tenDangNhap" in (?,?) or n."soDienThoai" in (?,?)))
+                """, Boolean.class, id,phone,alt,phone,alt)))
+            throw new IllegalArgumentException("Số điện thoại đã được sử dụng");
+        String cert = request.soChungChi().strip();
+        if (!cert.equals(doctor.getSoChungChi()) && bacSiRepository.existsBySoChungChi(cert))
+            throw new IllegalArgumentException("Số chứng chỉ hành nghề đã tồn tại");
+        if (!station.equals(doctor.getMaTram())) {
+            checkNoShifts(doctor);
+            audit(id, doctor.getMaTram() + " → " + station, request.reason());
+            doctor.setMaTram(station);
+        }
+        person.setHoTen(request.fullName().strip());
+        person.setNgaySinh(request.ngaySinh());
+        person.setGioiTinh(request.gioiTinh());
+        person.setSoDienThoai(phone);
+        doctor.setChuyenKhoa(request.chuyenKhoa().strip());
+        doctor.setSoChungChi(cert);
         return loadDetail(id);
     }
 

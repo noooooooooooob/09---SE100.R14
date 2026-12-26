@@ -6,6 +6,7 @@ export function fmt(value?:string|null) {
 }
 export const money = (value?:number|null) => value==null?"Chưa có":value.toLocaleString("vi-VN")+" đ";
 export const label = (status?:string|null) => ({
+  DA_LEN_LICH:"Đã lên lịch", DA_GUI:"Đã gửi", DA_TIEP_NHAN:"Đã tiếp nhận", DA_KHAM:"Đã khám",
   HOP_LE:"Hợp lệ", XUAT_TOAN:"Xuất toán", CHO_XU_LY:"Chờ xử lý", CHO_DUYET:"Chờ duyệt",
   DA_GIAM_DINH:"Đã giám định", DANG_GIAM_DINH:"Đang giám định", TU_CHOI:"Từ chối",
   DA_DUYET_CHO_GUI:"Đã duyệt",DA_DUYET:"Đã duyệt", CHO_GUI:"Chờ gửi", LOI:"Gửi lỗi",

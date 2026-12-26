@@ -27,13 +27,19 @@ export interface PageResponse<T> {
 }
 
 /** Dữ liệu form tạo tài khoản bác sĩ gửi tới API quản lý. */
-export interface CreateDoctorAccountPayload {
+export interface DoctorDetails {
+  ngaySinh: string;
+  gioiTinh: string;
   fullName: string;
   phoneNumber: string;
-  maBacSi: string;
   soChungChi: string;
   chuyenKhoa: string;
   maTram: string;
+}
+
+export interface CreateDoctorAccountPayload extends DoctorDetails {
+  identifier?: string;
+  maBacSi: string;
   password: string;
 }
 

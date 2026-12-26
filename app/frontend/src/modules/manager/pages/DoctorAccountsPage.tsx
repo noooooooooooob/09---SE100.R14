@@ -16,6 +16,7 @@ interface Pending {
 export default function DoctorAccountsPage() {
   const list = useDoctorAccounts();
   const { stations, loaded: stationsLoaded, error: stationError, reload: reloadStations } = useHealthStations();
+  const [editing, edit] = useState<DoctorAccount | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -46,19 +47,25 @@ export default function DoctorAccountsPage() {
       <header className="manager-page-heading">
         <div>
           <h1>Quản lý tài khoản bác sĩ</h1>
-          <p>Tạo, khóa hoặc mở khóa tài khoản cán bộ y tế.</p>
+          <p>Tạo, chỉnh sửa và quản lý quyền đăng nhập của bác sĩ.</p>
         </div>
       </header>
 
+      <div className="mg-toolbar mg-filter-row">
       <input
         type="search"
         className="mg-search"
-        placeholder="Tìm theo tên bác sĩ..."
-        aria-label="Tìm theo tên bác sĩ"
+        placeholder="Tìm theo tên, mã, chứng chỉ, SĐT, trạm hoặc tên đăng nhập"
+        aria-label="Tìm bác sĩ theo tên, mã, chứng chỉ, SĐT, trạm hoặc tên đăng nhập"
         value={list.keyword}
         onChange={(ev) => list.setKeyword(ev.target.value)}
       />
 
+      <select aria-label="Trạng thái tài khoản" value={list.status}
+        onChange={ev=>list.setStatus(ev.target.value as typeof list.status)}>
+        <option value="">Tất cả trạng thái</option><option value="HOAT_DONG">Hoạt động</option><option value="KHOA">Đã khóa</option>
+      </select>
+      </div>
       {notice && (
         <div className="mg-alert mg-alert-ok" role="status">
           {notice}
@@ -78,7 +85,7 @@ export default function DoctorAccountsPage() {
         {!list.error && <DoctorTable
           rows={rows}
           loading={list.loading}
-          onMove={(account) => { setActionError(null); setPending({ account, action: 'station' }); }}
+          onEdit={account=>{setNotice(null);edit(account);}}
           onToggle={(account) => {
             setNotice(null);
             setActionError(null);
@@ -107,10 +114,18 @@ export default function DoctorAccountsPage() {
         )}
       </section>
 
-      <CreateDoctorForm
+      <CreateDoctorForm key={editing?.id ?? "new"} doctor={editing} onCancel={()=>edit(null)}
         stations={stations}
         stationsLoaded={stationsLoaded}
         onCreated={(account) => {
+          if(editing) {
+            edit(null);
+            setNotice("Đã cập nhật hồ sơ " + account.fullName);
+            list.reload();
+            return;
+          }
+          list.setKeyword("");
+          list.setStatus("");
           setNotice(`Đã tạo tài khoản ${account.maBacSi ?? ''} cho ${account.fullName}. Bác sĩ đăng nhập bằng tên đăng nhập "${account.identifier}" (hoặc số điện thoại) và mật khẩu vừa đặt.`);
           list.reloadFirstPage();
         }}

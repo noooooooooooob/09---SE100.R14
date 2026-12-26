@@ -3,7 +3,7 @@ import {managerApi,type Filters,type ReportType} from "../services/managerApi";
 import {todayInVietnam} from "../managerDate";
 import {useManagerQuery,useAction} from "../hooks/useManagerQuery";
 import {AreaDates,Feedback} from "../components/ManagerTools";
-import {fmt,download,reportCsv} from "../managerFormat";
+import {fmt,download,reportCsv,label} from "../managerFormat";
 
 const reports:Record<ReportType,{name:string;note:string;columns:Record<string,string>;metric:string}>={
   coverage:{name:"Bao phủ khám sàng lọc",note:"Đếm mỗi người một lần theo phiếu đã khám có đăng ký. Tuổi tính cuối kỳ. Chưa có dân số mục tiêu để tính tỷ lệ.",
@@ -13,7 +13,7 @@ const reports:Record<ReportType,{name:string;note:string;columns:Record<string,s
   settlement:{name:"Quyết toán kinh phí",note:"Chỉ tính đợt đã duyệt nằm trọn trong kỳ tại trạm được chọn. Đơn vị đồng.",
     columns:{group:"Trạm",category:"Đợt",totalCases:"Hồ sơ",excludedCases:"Xuất toán",amount:"Tổng",bhyt:"BHYT",budget:"Ngân sách"},metric:"amount"},
   referrals:{name:"Chuyển tuyến",note:"Hồ sơ chuyển tuyến theo ngày khám đã hoàn tất.",
-    columns:{group:"Nơi tiếp nhận",category:"Chẩn đoán",reason:"Lý do",primaryValue:"Số lượt"},metric:"primaryValue"},
+    columns:{group:"Nơi tiếp nhận",category:"Chẩn đoán",reason:"Lý do",sendStatus:"Trạng thái gửi",primaryValue:"Số lượt"},metric:"primaryValue"},
   capacity:{name:"Công suất trạm và bác sĩ",note:"Công suất tính theo lịch chưa hủy trên định mức. Đúng giờ tính trong khung ca trên số đã tiếp nhận. Vắng tính trên lịch chưa hủy.",
     columns:{group:"Ngày",category:"Trạm · Bác sĩ",capacity:"Định mức",total:"Lịch",completed:"Hoàn tất",cancelled:"Hủy",noShow:"Vắng",attended:"Tiếp nhận",onTime:"Đúng giờ",rate:"Công suất (%)",onTimeRate:"Đúng giờ (%)",cancelRate:"Hủy (%)",absenceRate:"Vắng (%)"},metric:"rate"}
 };
@@ -31,12 +31,16 @@ export default function StatisticsReportsPage() {
   const {name,note,columns,metric}=reports[type];
   const rows=report?.rows??[];
   const keys=Object.keys(columns);
-  const chart=rows.slice().sort((a,b)=>Number(b[metric])-Number(a[metric])).slice(0,10);
+  const chart=rows.filter(r=>r[metric]!=null).sort((a,b)=>Number(b[metric])-Number(a[metric])).slice(0,10);
   const max=Number(chart[0]?.[metric]||0);
+  const missingDiagnosis=type==="disease"||type==="referrals" ? rows.reduce((n,r)=>
+    n+((type==="disease"?r.group:r.category)==="Chưa ghi chẩn đoán"?Number(r.primaryValue??0):0),0) : 0;
+  const cell=(key:string,value:string|number|null|undefined)=>
+    key==="sendStatus" ? label(value==null?null:String(value)) : value;
   function exportCsv() {
     if (!report) return;
     const data=[[name,report.from,report.to,fmt(report.generatedAt)],[query.region||"Tất cả khu vực",query.station||"Tất cả trạm",query.ageGroup,query.gender],
-      Object.values(columns),...rows.map(r=>keys.map(k=>r[k]))];
+      Object.values(columns),...rows.map(r=>keys.map(k=>cell(k,r[k])))];
     download(type+"-"+report.to+".csv",reportCsv(data),"text/csv;charset=utf-8");
   }
   return <section className="manager-page ql-work">
@@ -60,19 +64,20 @@ export default function StatisticsReportsPage() {
     {report && <>
       <div className="manager-card ql-box">
         <h2>{name}</h2><p>{note}</p>
-        <p>Chốt lúc {fmt(report.generatedAt)} · {rows.length} dòng</p>
+        <p>Kỳ {fmt(report.from)} – {fmt(report.to)} · Chốt lúc {fmt(report.generatedAt)} · {rows.length} dòng</p>
+        {missingDiagnosis>0 && <p className="manager-callout warning">{missingDiagnosis} lượt chưa ghi chẩn đoán sơ bộ. Kết luận khám được lưu riêng và không dùng để suy ra tên bệnh.</p>}
         <div className="ql-controls">
           <button className="manager-button secondary" onClick={exportCsv} disabled={!rows.length}>Xuất CSV</button>
           <button className="manager-button secondary" disabled={action.busy} onClick={()=>void action.run(()=>managerApi.saveReportHistory(query),"Đã lưu lịch sử lập báo cáo")}>Lưu lịch sử</button>
         </div>
         {rows.length===0 ? <p>Không có dữ liệu phù hợp trong kỳ.</p> : <div className="ql-chart">
           <strong>{columns[metric]} · Hiển thị {chart.length}/{rows.length} nhóm theo giá trị giảm dần</strong>
-          {chart.map((r,i)=><div key={i}><span>{r.group} · {r.category}</span><div><i style={{width:(max?100*Number(r[metric])/max:0)+"%"}}/></div><b>{Number(r[metric]).toLocaleString("vi-VN")}</b></div>)}
+          {chart.map((r,i)=><div key={i}><span>{r.group} · {r.category}{type==="referrals" && <> · {label(String(r.sendStatus))} · {r.reason}</>}</span><div><i style={{width:(max?100*Number(r[metric])/max:0)+"%"}}/></div><b>{Number(r[metric]).toLocaleString("vi-VN")}</b></div>)}
         </div>}
       </div>
       {!!rows.length && <div className="manager-card ql-table"><table className="mg-table">
         <thead><tr>{keys.map(k=><th key={k}>{columns[k]}</th>)}</tr></thead>
-        <tbody>{rows.map((row,i)=><tr key={i}>{keys.map(k=><td key={k}>{row[k]?.toLocaleString("vi-VN")??"Chưa đủ dữ liệu"}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((row,i)=><tr key={i}>{keys.map(k=><td key={k}>{cell(k,row[k])?.toLocaleString("vi-VN")??"Chưa đủ dữ liệu"}</td>)}</tr>)}</tbody>
       </table></div>}
     </>}
   </section>;

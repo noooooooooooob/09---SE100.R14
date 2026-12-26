@@ -1,6 +1,7 @@
 package com.nhom09.backend.modules.manager.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -67,7 +68,13 @@ record ReviewNote(String flag, String reason, String evidence, BigDecimal cost, 
             var cost = new BigDecimal(match.group(2));
             var removed = new BigDecimal(match.group(4));
             row.put("chiPhi",cost);
-            row.put("tyLeBHYT",new BigDecimal(match.group(3)));
+            var rate = new BigDecimal(match.group(3));
+            var accepted = cost.subtract(removed);
+            var insurance = accepted.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
+            row.put("tyLeBHYT",rate);
+            row.put("chapNhan",accepted);
+            row.put("phanBHYT",insurance);
+            row.put("phanNganSach",accepted.subtract(insurance));
             row.put("tienLoai",removed);
             row.put("phamViXuatToan",removed.compareTo(cost)==0?"TOAN_BO":"MOT_PHAN");
             row.put("canCu",match.group(5));
@@ -76,6 +83,7 @@ record ReviewNote(String flag, String reason, String evidence, BigDecimal cost, 
             row.put("thieuDuLieu","chi phí và tỷ lệ BHYT theo chứng từ");
             row.put("giaiTrinh",row.get("lyDoXuatToan"));
         }
+        row.put("canhBao", warnings);
         if (!warnings.isBlank() && !flag.contains(warnings)) flag = flag.isBlank() ? warnings : flag+" · "+warnings;
         row.put("lyDoGanCo",flag);
     }

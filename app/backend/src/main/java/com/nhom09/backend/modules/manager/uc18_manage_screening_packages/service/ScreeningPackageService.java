@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.text.Normalizer;
+import static com.nhom09.backend.common.model.ScreeningTargetGroups.normalize;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -72,7 +72,6 @@ public class ScreeningPackageService {
         if (repository.findAllCodes().stream().anyMatch(code::equalsIgnoreCase))
             throw new IllegalArgumentException("Mã gói đã tồn tại");
         goi.setMaGoi(code);
-        apply(goi, request, name);
         goi.setTrangThai(Boolean.FALSE.equals(request.active()) ? INACTIVE : ACTIVE);
         return save(goi, request);
     }
@@ -85,7 +84,6 @@ public class ScreeningPackageService {
         if (repository.existsByTenGoiIgnoreCaseAndMaGoiNot(name, goi.getMaGoi())) {
             throw new IllegalArgumentException("Tên gói khám đã tồn tại");
         }
-        apply(goi, request, name);
         return save(goi, request);
     }
 
@@ -102,6 +100,8 @@ public class ScreeningPackageService {
     private ScreeningPackageResponse setStatus(String code, String status) {
         lockCatalog();
         GoiKham goi = find(code);
+        if (ACTIVE.equals(status) && indications(List.of(code)).getOrDefault(code,List.of()).isEmpty())
+            throw new IllegalArgumentException("Cần lưu ít nhất một chỉ định trước khi áp dụng gói");
         goi.setTrangThai(status);
         return toResponse(repository.save(goi));
     }
@@ -111,20 +111,73 @@ public class ScreeningPackageService {
         jdbc.execute("lock table \"GOIKHAM\" in share row exclusive mode");
     }
 
+    public record Catalog(List<String> groups, List<String> indications, List<IndicationCatalog.Entry> services) {}
+
+    @Transactional(readOnly = true)
+    public Catalog catalog() {
+        scope.stations();
+        var groups = new java.util.LinkedHashSet<>(List.of("Người có công với cách mạng",
+                "Hộ nghèo hoặc cận nghèo","Trẻ em dưới 6 tuổi","Người cao tuổi từ 60 tuổi",
+                "Người khuyết tật","Đối tượng bảo trợ xã hội","Người dân thông thường"));
+        jdbc.queryForList("""
+            select distinct "nhomDoiTuongApDung" from "GOIKHAM" order by 1
+            """, String.class).forEach(v -> groups.addAll(ScreeningTargetGroups.parse(v)));
+        // Giữ trường indications cho các bản giao diện chỉ đọc tên.
+        var services = IndicationCatalog.SERVICES;
+        return new Catalog(List.copyOf(groups), services.stream().map(IndicationCatalog.Entry::name).toList(), services);
+    }
+
     private ScreeningPackageResponse save(GoiKham goi, SaveScreeningPackageRequest request) {
+        String code = goi.getMaGoi();
+        var existing = indications(List.of(code)).getOrDefault(code,List.of());
+        var items = request.indications() == null ? existing : request.indications();
+        if (ACTIVE_NORMALIZED.equals(normalize(goi.getTrangThai())) && items.isEmpty())
+            throw new IllegalArgumentException("Gói đang áp dụng cần ít nhất một chỉ định");
+        var choices = catalog();
+        if (!choices.groups().containsAll(ScreeningTargetGroups.parse(request.targetGroups())))
+            throw new IllegalArgumentException("Chọn nhóm đối tượng trong danh mục");
+        var validated = new java.util.ArrayList<Indication>();
+        var unique = new java.util.HashSet<String>();
+        var remaining = new java.util.HashMap<String,Indication>();
+        existing.forEach(item -> remaining.put(item.id(), item));
+        for (var item : items) {
+            String name = item.name().strip();
+            String key = normalize(name);
+            var service = IndicationCatalog.find(name);
+            if (item.serviceCode() != null && (service == null || !service.code().equals(item.serviceCode())))
+                throw new IllegalArgumentException("Mã dịch vụ không khớp với tên chỉ định. Hãy tải lại danh mục.");
+            if (!unique.add(key)) throw new IllegalArgumentException("Chỉ định bị trùng");
+            var old = item.id() != null ? remaining.get(item.id()) : remaining.values().stream()
+                    .filter(i -> normalize(i.name()).equals(key)).findFirst().orElse(null);
+            if (item.id()!=null && (old==null || !normalize(old.name()).equals(key)))
+                throw new IllegalArgumentException("Mã chỉ định không khớp với gói. Hãy tải lại danh sách.");
+            if (old != null) {
+                remaining.remove(old.id());
+                validated.add(new Indication(old.name(), item.price(), item.mandatory(), old.id(), old.serviceCode()));
+            } else {
+                // Dịch vụ ngoài danh mục chỉ được giữ trên gói đã có.
+                if (service == null) throw new IllegalArgumentException("Chọn chỉ định trong danh mục");
+                validated.add(new Indication(service.name(), item.price(), item.mandatory(), null, service.code()));
+            }
+        }
+
+        apply(goi, request, request.name().trim());
         var saved = repository.saveAndFlush(goi);
-        if (request.indications() != null && !indications(List.of(saved.getMaGoi()))
-                .getOrDefault(saved.getMaGoi(),List.of()).equals(request.indications())) {
-            var unique = new java.util.HashSet<String>();
-            jdbc.update("delete from \"CHIDINHGOIKHAM\" where \"maGoi\"=?", saved.getMaGoi());
-            for (var item : request.indications()) {
-                if (!unique.add(normalize(item.name()))) throw new IllegalArgumentException("Chỉ định bị trùng");
+        for (var item : validated) {
+            if (item.id() != null) {
+                jdbc.update("""
+                    update "CHIDINHGOIKHAM" set "donGia"=?, "batBuoc"=?
+                    where "maGoi"=? and "maChiDinh"=?
+                    """, item.price(), item.mandatory(),code,item.id());
+            } else {
                 jdbc.update("""
                     insert into "CHIDINHGOIKHAM" ("maChiDinh","maGoi","tenChiDinh","donGia","batBuoc")
                     values (?,?,?,?,?)
-                    """, java.util.UUID.randomUUID().toString(), saved.getMaGoi(), item.name().trim(), item.price(), item.mandatory());
+                    """,java.util.UUID.randomUUID().toString(),code,item.name(),item.price(),item.mandatory());
             }
         }
+        for (var id : remaining.keySet())
+            jdbc.update("delete from \"CHIDINHGOIKHAM\" where \"maGoi\"=? and \"maChiDinh\"=?",code,id);
         return toResponse(saved);
     }
 
@@ -197,11 +250,12 @@ public class ScreeningPackageService {
     private java.util.Map<String,List<Indication>> indications(List<String> codes) {
         var items = new java.util.HashMap<String,List<Indication>>();
         new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
-            select "maGoi","tenChiDinh","donGia","batBuoc" from "CHIDINHGOIKHAM"
+            select "maGoi","tenChiDinh","donGia","batBuoc","maChiDinh" from "CHIDINHGOIKHAM"
             where "maGoi" in (:codes) order by "maGoi","tenChiDinh"
             """, java.util.Map.of("codes",codes), (org.springframework.jdbc.core.RowCallbackHandler) rs ->
                 items.computeIfAbsent(rs.getString(1),k -> new java.util.ArrayList<>())
-                    .add(new Indication(rs.getString(2),rs.getBigDecimal(3),rs.getBoolean(4))));
+                    .add(new Indication(rs.getString(2),rs.getBigDecimal(3),rs.getBoolean(4),rs.getString(5),
+                            IndicationCatalog.codeFor(rs.getString(2)))));
         return items;
     }
 
@@ -246,19 +300,6 @@ public class ScreeningPackageService {
 
     private static boolean isUnrestricted(String value) {
         return List.of("", "TAT CA", "MOI LUA TUOI", "ALL").contains(normalize(value));
-    }
-
-    private static String normalize(String value) {
-        if (value == null) {
-            return "";
-        }
-        return Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .replace('đ', 'd').replace('Đ', 'D')
-                .toUpperCase(Locale.ROOT)
-                .replace('_', ' ')
-                .replaceAll("\\s+", " ")
-                .trim();
     }
 
     /** Chữ thường, bọc %...%, escape % _ ! bằng '!' để ký tự đặc biệt không bị hiểu là wildcard. */

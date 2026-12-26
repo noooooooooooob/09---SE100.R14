@@ -3,22 +3,23 @@ import type { DoctorAccount } from '../../../types/doctorAccount';
 interface Props {
   rows: DoctorAccount[];
   loading: boolean;
-  onMove: (account: DoctorAccount) => void;
+  onEdit: (account: DoctorAccount) => void;
   onToggle: (account: DoctorAccount) => void;
 }
 
-export default function DoctorTable({ rows, loading, onMove, onToggle }: Props) {
+export default function DoctorTable({ rows, loading, onEdit, onToggle }: Props) {
   return (
-    <table className="mg-table" aria-busy={loading}>
+    <table className="mg-table mg-doctor-list" aria-busy={loading}>
       <thead>
         <tr>
           <th>Mã</th>
           <th>Họ tên</th>
+          <th>Tên đăng nhập</th><th>Chuyên khoa</th>
           <th>Số điện thoại</th>
           <th>Số chứng chỉ</th>
           <th>Trạm y tế</th>
           <th>Trạng thái</th>
-          <th aria-label="Thao tác" />
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>
@@ -28,12 +29,13 @@ export default function DoctorTable({ rows, loading, onMove, onToggle }: Props) 
             <tr key={a.id}>
               <td>{a.maBacSi ?? '—'}</td>
               <td className="mg-strong">{a.fullName}</td>
+              <td>{a.identifier}</td><td>{a.chuyenKhoa ?? "—"}</td>
               <td>{a.phoneNumber ?? '—'}</td>
               <td>{a.soChungChi ?? '—'}</td>
-              <td>{a.tenTram ?? '—'}</td>
+              <td>{a.tenTram ?? 'Chưa gán trạm'}</td>
               <td>{active ? 'Hoạt động' : 'Đã khóa'}</td>
               <td className="mg-right">
-                <button type="button" className="mg-btn mg-btn-sm" onClick={() => onMove(a)}>Đổi trạm</button>{' '}
+                <button type="button" className="mg-btn mg-btn-sm" onClick={() => onEdit(a)}>Sửa</button>{' '}
                 <button type="button" className="mg-btn-lock" onClick={() => onToggle(a)}>
                   {active ? 'Khóa' : 'Mở khóa'}
                 </button>
@@ -43,7 +45,7 @@ export default function DoctorTable({ rows, loading, onMove, onToggle }: Props) 
         })}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={7} className="mg-empty">
+            <td colSpan={9} className="mg-empty">
               {loading ? 'Đang tải…' : 'Không có tài khoản bác sĩ phù hợp.'}
             </td>
           </tr>

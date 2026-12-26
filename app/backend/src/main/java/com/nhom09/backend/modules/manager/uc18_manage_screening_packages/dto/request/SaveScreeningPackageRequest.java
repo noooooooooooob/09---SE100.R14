@@ -45,5 +45,6 @@ public record SaveScreeningPackageRequest(
 ) {
     public record Indication(@NotBlank @Size(max = 150) String name,
                              @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal price,
-                             boolean mandatory) {}
+                             boolean mandatory, @Size(max = 64) String id,
+                             @Size(max = 16) String serviceCode) {}
 }

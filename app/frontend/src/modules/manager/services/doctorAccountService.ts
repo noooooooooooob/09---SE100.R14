@@ -3,6 +3,7 @@ import type {
   AccountStatus,
   CreateDoctorAccountPayload,
   DoctorAccount,
+  DoctorDetails,
   HealthStation,
   PageResponse,
 } from '../../../types/doctorAccount';
@@ -27,6 +28,10 @@ export function listDoctorAccounts(params: ListParams): Promise<PageResponse<Doc
 
 export function createDoctorAccount(payload: CreateDoctorAccountPayload): Promise<DoctorAccount> {
   return http<DoctorAccount>(BASE, { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateDoctorAccount(id: string, payload: DoctorDetails & {reason: string}) {
+  return http<DoctorAccount>(BASE + '/' + id, {method:'PATCH', body:JSON.stringify(payload)});
 }
 
 export function changeDoctor(id: string, action: 'lock'|'unlock'|'station', reason: string, stationCode: string) {

@@ -102,6 +102,10 @@ public class ExamShiftService {
 
     private ExamShiftResponse save(CaKham shift, ExamShiftRequest request) {
         scope.check(request.stationCode().trim());
+        if (!java.util.Set.of("07:30-09:00","09:00-10:30","10:30-11:30","13:30-15:00","15:00-16:30")
+                .contains(request.startTime() + "-" + request.endTime())) {
+            throw new IllegalArgumentException("Chọn một trong năm khung giờ khám quy định");
+        }
         if (!request.endTime().isAfter(request.startTime())) {
             throw new IllegalArgumentException("Giờ kết thúc phải sau giờ bắt đầu");
         }

@@ -14,6 +14,7 @@ interface Panel {
 /** Quản lý gói khám sàng lọc. */
 export default function ScreeningPackagesPage() {
   const list = useScreeningPackages();
+  const [status,filter] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [pendingToggle, setPendingToggle] = useState<ScreeningPackage | null>(null);
   const [acting, setActing] = useState(false);
@@ -22,7 +23,7 @@ export default function ScreeningPackagesPage() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (panel) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (panel) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [panel]);
 
   function openPanel(pkg: ScreeningPackage | null) {
@@ -58,15 +59,18 @@ export default function ScreeningPackagesPage() {
         </div>
       </header>
 
-      <div className="mg-toolbar">
+      <div className="mg-toolbar mg-filter-row">
         <input
           type="search"
           className="mg-search"
-          placeholder="Tìm theo tên gói..."
-          aria-label="Tìm theo tên gói"
+          placeholder="Tìm theo mã hoặc tên gói..."
+          aria-label="Tìm theo mã hoặc tên gói"
           value={list.keyword}
           onChange={(ev) => list.setKeyword(ev.target.value)}
         />
+        <select aria-label="Trạng thái gói" value={status} onChange={e=>filter(e.target.value)}>
+          <option value="">Tất cả trạng thái</option><option value="true">Đang áp dụng</option><option value="false">Ngừng áp dụng</option>
+        </select>
         <button type="button" className="mg-btn mg-btn-dark" disabled={list.loading || !!list.error} onClick={() => openPanel(null)}>
           Tạo gói mới
         </button>
@@ -88,7 +92,7 @@ export default function ScreeningPackagesPage() {
 
       {!list.error && (
         <section className="mg-card mg-list">
-          <PackageTable rows={list.data} loading={list.loading} onEdit={(pkg) => openPanel(pkg)} />
+          <PackageTable rows={list.data.filter(p=>!status || status===String(p.active))} loading={list.loading} onEdit={(pkg) => openPanel(pkg)} />
         </section>
       )}
 

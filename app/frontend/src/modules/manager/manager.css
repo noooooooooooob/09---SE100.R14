@@ -1558,3 +1558,46 @@
   .ql-controls .manager-field, .ql-controls .manager-field:has(select) { flex-basis:100%; }
   .ql-work .manager-stat-grid { grid-template-columns:1fr; }
 }
+
+/* Manager forms */
+.mg-page { grid-template-columns: minmax(0,1fr); }
+.mg-page .mg-filter-row { flex-wrap:wrap; align-items:center; }
+.mg-page .mg-filter-row .mg-search { flex:1 1 330px; min-width:0; max-width:none; }
+.mg-page .mg-filter-row select { width:auto; max-width:100%; }
+.mg-doctor-list { min-width:980px; }
+.mg-doctor-list td { overflow-wrap:anywhere; }
+.mg-doctor-list td:last-child { min-width:138px; }
+.mg-field { min-width:0; font-size:14px; font-weight:500; }
+.mg-secret { display:flex; gap:6px; }
+.mg-secret input { min-width:0; }
+.mg-field input[readonly] { background:var(--mgr-soft,#f4f7fb); }
+.mg-choices { min-width:0; padding:14px; border:1px solid var(--mgr-line,#dbe5f4); border-radius:12px; margin:16px 0; }
+.mg-choices legend { padding:0 6px; font-weight:600; }
+.mg-choices h3 { margin:14px 0 6px; font-size:14px; }
+.mg-choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:10px; margin-top:10px; }
+.mg-choice-grid label,.mg-indication>label:first-child { display:flex; gap:8px; align-items:center; cursor:pointer; font-size:14px; }
+.mg-choices input:is([type=checkbox],[type=radio]) { width:18px; height:18px; min-height:0; flex:none; margin:0; padding:0; accent-color:#225dda; }
+.mg-catalog { max-height:350px; overflow:auto; margin-top:8px; }
+.mg-indication { display:grid; grid-template-columns:minmax(0,1fr) 170px 145px; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--mgr-line,#dbe5f4); }
+.mg-indication small { display:block; overflow-wrap:anywhere; margin:3px 0 0; font-size:12px; }
+.mg-indication .mg-service-code { display:inline-block; padding:2px 7px; margin-right:8px; border-radius:5px; background:#eaf1ff; color:#174bb6; font-size:13px; }
+.mg-indication > label:first-child > span { min-width:0; overflow-wrap:anywhere; }
+.mg-indication>label:only-child { grid-column:1/-1; }
+@media(max-width:960px) {
+  .mg-indication { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mg-indication>label:first-child { grid-column:1/-1; }
+  .mg-page .mg-filter-row select { flex:1 1 170px; }
+}
+
+.ql-table table.ql-billing-table td:nth-child(n+2):nth-child(-n+7) { white-space:nowrap; }
+.ql-table table.ql-billing-table td:first-child { min-width:160px; }
+.ql-work .ql-pending { max-height:265px; }
+.ql-work .ql-check { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
+.ql-work .ql-check input { width:17px; height:17px; margin:0; }
+.ql-work .ql-mismatch { display:block; color:#945000; }
+.ql-work .ql-help { color:#465c78; flex-basis:100%; }
+.ql-work .ql-risk-detail h3 { font-size:16px; margin:16px 0 8px; }
+.ql-work a { color:#154fb6; text-decoration:underline; }
+.ql-work .ql-chart span { overflow-wrap:anywhere; }
+.ql-table table.ql-billing-table td:last-child { min-width:235px; }
+.ql-billing-table summary { cursor:pointer; color:var(--mgr-primary,#245bc9); margin-top:6px; }

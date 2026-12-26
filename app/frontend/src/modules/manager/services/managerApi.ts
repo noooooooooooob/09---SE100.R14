@@ -1,6 +1,16 @@
 import axios from "axios";
 import axiosClient from "../../../services/api/axiosClient";
 
+export interface PendingReview {
+  maTram: string;
+  tenTram: string;
+  ngayKham: string;
+  soPhieu: number;
+  maDot?: string;
+  kyGiamDinh?: string;
+  trangThai?: string;
+}
+
 export interface ReviewBatch {
   maTram: string;
   lyDoTuChoi?: string;
@@ -20,6 +30,16 @@ export interface ReviewRecord {
   maPhieuKham: string;
   ketQua: string;
   biGanCo: boolean;
+  tenGoi?: string;
+  bacSi?: string;
+  mienPhi?: boolean | null;
+  danhMuc?: string;
+  canDoiChieu?: string;
+  canhBao?: string;
+  cap?: number;
+  chapNhan?: number;
+  phanBHYT?: number;
+  phanNganSach?: number;
   lyDoGanCo: string | null;
   lyDoXuatToan: string | null;
   ngayKham: string;
@@ -72,6 +92,16 @@ export interface RiskRecord {
   hoTen: string;
   tuoi: number | null;
   ngayXacNhan?: string;
+  bacSi?: string;
+  tenGoi?: string;
+  gioTaiKham?: string;
+  trangThaiTaiKham?: string;
+  loiDanSauKham?: string;
+  trangThaiGui?: string;
+  noiTiepNhan?: string;
+  ngayChuyenTuyen?: string;
+  hanChuyenTuyen?: string;
+  lyDoChuyenTuyen?: string;
   ketLuan?: string;
   ngayKham: string;
   chanDoan: string | null;
@@ -132,7 +162,7 @@ const ROOT = "/api/v1/manager";
 
 export interface Filters {
   region?: string; station?: string; from?: string; to?: string;
-  ageFrom?: number; ageTo?: number; level?: number; ageGroup?: string; gender?: string; type?: ReportType;
+  locality?: string; ageFrom?: number; ageTo?: number; level?: number; ageGroup?: string; gender?: string; type?: ReportType;
 }
 export interface SettlementDetail { records: ReviewRecord[]; configured: boolean; bienBan?: string }
 export const managerApi = {
@@ -140,6 +170,7 @@ export const managerApi = {
     request<{maDot:string}>(axiosClient.post(ROOT+"/review/batches",body),"Không tạo được đợt"),
   settlement: (batch:string) => request<SettlementDetail>(axiosClient.get(ROOT+"/settlements/"+encodeURIComponent(batch)),"Không tải được chi tiết"),
   send: (batch:string) => request(axiosClient.post(ROOT+"/settlements/"+encodeURIComponent(batch)+"/send"),"Không gửi được"),
+  pendingReviews: () => request<PendingReview[]>(axiosClient.get(ROOT+"/review/pending"), "Không tải được phiếu chưa vào đợt"),
   reviewBatches: () => request<ReviewBatch[]>(axiosClient.get(`${ROOT}/review/batches`), "Không tải được đợt giám định"),
   reviewRecords: (batch: string, signal?: AbortSignal) => request<ReviewRecord[]>(axiosClient.get(`${ROOT}/review/batches/${encodeURIComponent(batch)}/records`, { signal }), "Không tải được hồ sơ giám định"),
   loadCompletedRecords: (batch: string) => request<{ added: number }>(axiosClient.post(`${ROOT}/review/batches/${encodeURIComponent(batch)}/load-records`), "Không nạp được hồ sơ khám"),

@@ -20,7 +20,7 @@ export default function PackageTable({ rows, loading, onEdit }: Props) {
           <th>Chu kỳ</th>
           <th>Định mức</th>
           <th>Trạng thái</th>
-          <th aria-label="Thao tác" />
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>

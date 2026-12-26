@@ -137,6 +137,67 @@ class ManagerWorkflowTest {
         call(get(ROOT+"health-stations"),401);
     }
 
+    @Test void editDoctorAndAssignUnassignedOnlyAsGlobalManager() throws Exception {
+        db.update("update \"BACSI\" set \"maTram\"=null where \"maBacSi\"='UTBS'");
+        assertTrue(call(get(ROOT+"doctor-accounts?keyword=UTBS"),200).get("content").isEmpty());
+        db.update("update \"QUANLY\" set \"phamViQuanLy\"='*' where \"maQuanLy\"='UTMANAGER'");
+        var row=call(get(ROOT+"doctor-accounts?keyword=UTBS&status=HOAT_DONG"),200).get("content").get(0);
+        String url=ROOT+"doctor-accounts/"+row.get("id").asString();
+        String body="""
+            {"fullName":"Cập nhật","phoneNumber":"84900123456","ngaySinh":"1991-11-20","gioiTinh":"NU",
+             "maTram":"UT2","chuyenKhoa":"Nội","soChungChi":"UTNEW","reason":"Gán trạm"}
+            """;
+        call(patch(url).content(body.replace("Gán trạm","")),400);
+        var saved=call(patch(url).content(body),200);
+        assertEquals("UT2",saved.get("maTram").asString());
+        assertEquals("0900123456",saved.get("phoneNumber").asString());
+        assertEquals("NU",saved.get("gioiTinh").asString());
+        assertEquals("1991-11-20",saved.get("ngaySinh").asString());
+        assertEquals("UTNEW",saved.get("soChungChi").asString());
+        assertEquals("Cập nhật",saved.get("fullName").asString());
+        call(patch(url).content(body.replace("1991-11-20","2099-11-20")),400);
+    }
+
+    @Test void doctorWithFutureShiftsCannotBeLocked() throws Exception {
+        String body="""
+            {"fullName":"Bác sĩ thử","phoneNumber":"0901110002","ngaySinh":"1990-10-01","gioiTinh":"NAM",
+             "identifier":"test.bacsi","maBacSi":"UTNEWDOC","password":"test-only","maTram":"UT1",
+             "soChungChi":"UTTESTCERT","chuyenKhoa":"Nội"}
+            """;
+        call(post(ROOT+"doctor-accounts").content(body.replace("\"NAM\"","null")),400);
+        var created=call(post(ROOT+"doctor-accounts").content(body),201);
+        var key=db.queryForObject("select \"idNguoiDung\" from \"BACSI\" where \"maBacSi\"='UTNEWDOC'",java.util.UUID.class);
+        String slot="""
+            {"stationCode":"UT1","doctorId":"%s","date":"%s","startTime":"07:30","endTime":"09:00"}
+            """.formatted(key,java.time.LocalDate.now().plusDays(3));
+        call(post(ROOT+"exam-shifts").content(slot.replace("07:30","07:35")),400);
+        call(post(ROOT+"exam-shifts").content(slot),201);
+        call(post(ROOT+"exam-shifts").content(slot),409);
+        call(post(ROOT+"exam-shifts").content(slot.replace("07:30","09:00").replace("\"endTime\":\"09:00\"","\"endTime\":\"10:30\"")),201);
+        call(patch(ROOT+"doctor-accounts/"+created.get("id").asString()+"/lock").content("{\"reason\":\"Test\"}"),400);
+    }
+
+    @Test void preserveIndicationKeysAndRejectEmptyActivation() throws Exception {
+        db.update("update \"QUANLY\" set \"phamViQuanLy\"='*' where \"maQuanLy\"='UTMANAGER'");
+        var path=ROOT+"screening-packages/UTX";
+        String body="""
+            {"name":"Gói thử","gender":"ALL","cycleMonths":12,"coverageLimit":50000,"indications":[%s]}
+            """;
+        String item="""
+            {"id":"UTCD","name":"Mẫu","price":20000,"mandatory":false}
+            """;
+        call(put(path).content(body.formatted(item+","+item)),400);
+        call(put(path).content(body.formatted(item.replace("UTCD","wrong"))),400);
+        call(put(path).content(body.formatted("")),400);
+        var saved=call(put(path).content(body.formatted(item)),200).get("indications").get(0);
+        assertEquals("UTCD",saved.get("id").asString());
+        assertEquals(20000,saved.get("price").asInt());
+        call(patch(path+"/deactivate"),200);
+        call(put(path).content(body.formatted("")),200);
+        call(patch(path+"/activate"),400);
+        assertTrue(call(get(ROOT+"screening-packages/catalog"),200).get("groups").size()>=7);
+    }
+
     @Test void doctorStatusAndStation() throws Exception {
         var row=call(get(ROOT+"doctor-accounts"),200).get("content").get(0);
         var url=ROOT+"doctor-accounts/"+row.get("id").asString();
@@ -196,17 +257,108 @@ class ManagerWorkflowTest {
             """),200);
     }
 
+    @Test void catalogCodesAreSharedButPackageIndicationIdsStayIndependent() throws Exception {
+        db.update("update \"QUANLY\" set \"phamViQuanLy\"='*' where \"maQuanLy\"='UTMANAGER'");
+        var path = ROOT+"screening-packages";
+        var catalog = call(get(path+"/catalog"),200);
+        var services = catalog.get("services");
+        var codes = new java.util.HashSet<String>();
+        for (var service : services) {
+            assertTrue(codes.add(service.get("code").asString()));
+            assertNotEquals("Mẫu",service.get("name").asString());
+        }
+        assertTrue(codes.containsAll(java.util.List.of("DV01","DV02","DV03","DV04","DV05","DV08")));
+        assertEquals("NUMBER",services.get(0).get("resultType").asString());
+        assertEquals("Đo điện tim ECG",catalog.get("indications").get(2).asString());
+        String body = """
+            {"code":"UTY","name":"Gói DV","gender":"ALL","cycleMonths":6,"coverageLimit":50000,
+             "indications":[%s]}
+            """;
+        String ecg = """
+            {"name":"do dien tim ecg","serviceCode":"DV03","price":12000,"mandatory":true}
+            """;
+        call(post(path).content(body.formatted(ecg.replace("DV03","DV99"))),400);
+        call(post(path).content(body.formatted(ecg.replace("DV03","DV01"))),400);
+        call(post(path).content(body.formatted(ecg+","+ecg.replace("do dien tim ecg","Đo điện tim ECG"))),400);
+        call(post(path).content(body.formatted("{\"name\":\"Mẫu\",\"price\":1}")),400);
+        assertTrue(call(get(path+"?keyword=UTY"),200).isEmpty());
+        var a = call(post(path).content(body.formatted(ecg)),201).get("indications").get(0);
+        assertEquals("Đo điện tim ECG",a.get("name").asString());
+        assertEquals("DV03",a.get("serviceCode").asString());
+        var b = call(post(path).content(body.replace("UTY","UTZ").replace("Gói DV","Gói thứ hai")
+                .formatted(ecg)),201).get("indications").get(0);
+        assertEquals("DV03",b.get("serviceCode").asString());
+        assertNotEquals(a.get("id").asString(),b.get("id").asString());
+        String edit = ecg.replace("{","{\"id\":\""+a.get("id").asString()+"\",").replace("12000","23000");
+        call(put(path+"/UTY").content(body.formatted(edit.replace("DV03","DV04"))),400);
+        var reloaded = call(get(path+"?keyword=UTY"),200).get(0).get("indications").get(0);
+        assertEquals(12000,reloaded.get("price").asInt());
+        var updated = call(put(path+"/UTY").content(body.formatted(edit)),200).get("indications").get(0);
+        assertEquals(a.get("id").asString(),updated.get("id").asString());
+        assertEquals(23000,updated.get("price").asInt());
+        assertEquals(12000,call(get(path+"?keyword=UTZ"),200).get(0).get("indications").get(0).get("price").asInt());
+    }
+
     @Test void packageRulesAndIndications() throws Exception {
         db.update("update \"QUANLY\" set \"phamViQuanLy\"='*' where \"maQuanLy\"='UTMANAGER'");
         var created=call(post(ROOT+"screening-packages").content("""
             {"code":"UTY","name":"Gói tuổi","ageRange":"từ 18 tuổi trở lên","cycleMonths":12,"gender":"KHAC",
-             "coverageLimit":125000,"active":false,"indications":[{"name":"A","price":12000,"mandatory":true}]}
+             "coverageLimit":125000,"active":false,"indications":[{"name":"Đo huyết áp","price":12000,"mandatory":true}]}
             """),201);
         assertEquals(">= 18",created.get("ageRange").asString());
         assertEquals("KHAC",created.get("gender").asString());
         assertFalse(created.get("active").asBoolean());
         assertEquals(1,created.get("indications").size());
         assertEquals(1,call(get(ROOT+"screening-packages?keyword=UTY"),200).size());
+    }
+
+    @Test void pendingReviewsAreScopedAndShowLateArrivals() throws Exception {
+        var pending=ROOT+"review/pending";
+        var rows=call(get(pending),200);
+        assertEquals(2,rows.size());
+        assertEquals(3,rows.get(1).get("soPhieu").asInt());
+        assertEquals("UT1",rows.get(1).get("maTram").asString());
+        assertFalse(rows.get(1).has("hoTen"));
+        var id=batch();
+        assertEquals(1,call(get(pending),200).size());
+        db.update("""
+          update "PHIEUKHAM" set "ngayKham"='2026-12-01 06:00+07' where "maPhieuKham"='UTLATE'
+          """);
+        var late=call(get(pending),200).get(0);
+        assertEquals(id,late.get("maDot").asString());
+        assertEquals(1,late.get("soPhieu").asInt());
+        call(post(ROOT+"review/batches/"+id+"/load-records"),200);
+        assertTrue(call(get(pending),200).isEmpty());
+    }
+
+    @Test void doctorDataIsVisibleInReviewRiskAndReport() throws Exception {
+        db.execute("""
+          insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem") values
+           ('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
+          insert into "HOSOCHUYENTUYEN" ("maChuyenTuyen","maPhieuKham","lyDo","ngayLap","trangThaiGui","noiTiepNhan")
+           values ('CT_TEST','UTPK1','Kiểm tra mẫu','2026-12-01','CHO_GUI','Bệnh viện thử');
+          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","gioTaiKham","trangThai","loiDan")
+           values ('UTPK1','2027-01-02','09:15','DA_LEN_LICH','Lời dặn thử');
+          insert into "DONTHUOC" ("maDonThuoc","maPhieuKham","ngayKe","trangThai")
+           values ('DT_TEST','UTPK1','2026-12-01','DA_KE');
+          update "PHIEUKHAM" set "trangThai"='DANG_KHAM',"mucNguyCoXacNhan"=1,"maSo"='UTSO1'
+            where "maPhieuKham"='UTLATE';
+          """);
+        var list=call(get(ROOT+"risks").param("locality","thôn mẫu").param("level","3"),200);
+        assertEquals(1,list.size());
+        var patient=list.get(0);
+        assertEquals("Bệnh viện thử",patient.get("noiTiepNhan").asString());
+        assertEquals("09:15",patient.get("gioTaiKham").asString());
+        assertEquals("DA_KE",patient.get("trangThaiDonThuoc").asString());
+        assertFalse(patient.has("diaChiThuongTru"));
+        assertTrue(call(get(ROOT+"risks").param("locality","Thôn khác"),200).isEmpty());
+        var refs=call(get(ROOT+"reports?type=referrals&from=2026-12-01&to=2026-12-01"),200).get("rows");
+        assertEquals("CHO_GUI",refs.get(0).get("sendStatus").asString());
+        assertEquals("Bệnh viện thử",refs.get(0).get("group").asString());
+        var record=call(get(ROOT+"review/batches/"+batch()+"/records"),200).get(0);
+        assertEquals("Điện tim (ECG)",record.get("canDoiChieu").asString());
+        assertEquals("Bác sĩ thử",record.get("bacSi").asString());
+        assertTrue(record.get("danhMuc").asString().contains("Mẫu"));
     }
 
     private String batch() throws Exception {
@@ -242,6 +394,10 @@ class ManagerWorkflowTest {
         }
         call(post(path+"/complete"),200);
         var bill=ROOT+"settlements/"+id;
+        var detail=call(get(bill),200).get("records").get(1);
+        assertEquals(120000,detail.get("chapNhan").asInt());
+        assertEquals(96000,detail.get("phanBHYT").asInt());
+        assertEquals(24000,detail.get("phanNganSach").asInt());
         call(post(bill+"/reject").content("{\"reason\":\"Rà soát lại\"}"),200);
         call(post(path+"/complete"),200);
         call(post(bill+"/approve"),200);
