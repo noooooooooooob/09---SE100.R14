@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { CalendarPlus, RefreshCw } from "lucide-react";
+import { CalendarPlus, Download, RefreshCw } from "lucide-react";
 import axiosClient from "../../../../services/api/axiosClient";
 import type { Appointment, AppointmentStatus } from "../../../../types/appointment";
 import type { AppointmentOptions } from "../../uc05_book_appointment/booking/booking";
-import QrCodeView from "../../uc08_share_health_record_qr_otp/share/QrCodeView";
+import QrCodeView, { downloadQrPng } from "../../uc08_share_health_record_qr_otp/share/QrCodeView";
 import "./AppointmentsPage.css";
 
 type TabType = "UPCOMING" | "COMPLETED" | "CANCELLED";
@@ -131,7 +131,7 @@ export default function AppointmentsPage() {
       <section className="appt-card"><h2 className="appt-card-title">Chi tiết lịch hẹn</h2>
         {selected ? <><h3 className="appt-detail-name">{selected.packageName}</h3>{badge(selected.status)}<p className="appt-note">{selected.laKhamMienPhi ? "Lịch sử dụng lượt khám sàng lọc miễn phí." : "Lịch không sử dụng lượt khám sàng lọc miễn phí."}</p><div className="appt-detail-info"><div><strong>{selected.date} · {selected.timeSlot}</strong></div><div>{selected.locationName}</div><div>{selected.address || "Chưa có địa chỉ"}</div><div>Mã hẹn: {selected.code}</div></div>
           {selected.status === "CONFIRMED" && /^[\x20-\x7E]{1,17}$/.test(selected.qrCodeValue)
-            ? <div className="appt-qr-panel"><QrCodeView value={selected.qrCodeValue} label={`Mã QR tiếp nhận phiếu ${selected.code}`} className="appt-qr"/><div><strong>Mã QR tiếp nhận</strong><span>Xuất trình mã này tại trạm y tế.</span><code>{selected.code}</code></div></div>
+            ? <div className="appt-qr-panel"><QrCodeView value={selected.qrCodeValue} label={`Mã QR tiếp nhận phiếu ${selected.code}`} className="appt-qr"/><div><strong>Mã QR tiếp nhận</strong><span>Xuất trình mã này tại trạm y tế.</span><code>{selected.code}</code><button type="button" className="appt-qr-download" onClick={() => downloadQrPng(selected.qrCodeValue, `qr-hen-kham-${selected.code}.png`)}><Download size={14}/>Tải ảnh QR</button></div></div>
             : <p className="appt-qr-unavailable">{selected.status === "CANCELLED" ? "Mã QR đã bị vô hiệu hóa theo trạng thái phiếu." : selected.status === "COMPLETED" ? "Lịch đã hoàn thành; mã QR tiếp nhận không còn hiển thị." : `Mã QR chưa khả dụng cho phiếu cũ. Mã hẹn: ${selected.code}`}</p>}
           {activeTab === "UPCOMING" && <><div className={"appt-rule-box " + (!canModify ? "locked" : "")}><strong>{canModify ? "Có thể đổi hoặc hủy lịch" : "Đã khóa thao tác đổi / hủy lịch"}</strong><span>{canModify ? "Còn " + selected.hoursRemaining + " giờ đến giờ khám." : "Chỉ còn " + selected.hoursRemaining + " giờ (cần tối thiểu 24 giờ)."}</span></div><div className="appt-detail-actions"><button type="button" className="appt-btn-primary" disabled={!canModify} onClick={() => openReschedule(selected)}>Đổi lịch</button><button type="button" className="appt-btn-outline appt-btn-danger" disabled={!canModify} onClick={() => cancel(selected)}>Hủy lịch</button></div></>}
         </> : <div className="appt-empty"><p>Chọn lịch hẹn để xem chi tiết.</p></div>}
