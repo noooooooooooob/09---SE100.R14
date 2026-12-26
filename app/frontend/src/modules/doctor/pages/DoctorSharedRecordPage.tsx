@@ -2,13 +2,13 @@ import {
   Activity,
   AlertTriangle,
   CalendarDays,
+  CheckCircle2,
   Clock3,
   Droplets,
   FileText,
   History,
   KeyRound,
   Loader2,
-  Lock,
   MapPin,
   Pill,
   QrCode,
@@ -118,6 +118,8 @@ export default function DoctorSharedRecordPage() {
   const [otpInput, setOtpInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [latestKey, setLatestKey] = useState<string | null>(null);
   const [shared, setShared] = useState<DoctorSharedHealthRecord | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>("exams");
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -178,6 +180,8 @@ export default function DoctorSharedRecordPage() {
 
   const clearSessionHistory = () => {
     setSessionRecords([]);
+    setLatestKey(null);
+    setNotice("");
     writeSessionRecords(storageKey, []);
   };
 
@@ -191,6 +195,7 @@ export default function DoctorSharedRecordPage() {
     setShared(entry);
     setDetailTab(entry.record.exams.length > 0 ? "exams" : "notes");
     setError("");
+    setNotice("");
   };
 
   const runLookup = async (rawCode: string) => {
@@ -201,10 +206,12 @@ export default function DoctorSharedRecordPage() {
     }
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       const result = await doctorApi.lookupSharedRecord(cleaned);
       saveToSession(result);
-      openSharedRecord(result);
+      setLatestKey(`${result.record.recordCode}-${result.accessedAt}`);
+      setNotice(`Đã tìm thấy hồ sơ của ${result.record.demographics.fullName || "người dân"}. Nhấn "Xem hồ sơ" ở khung bên phải để mở.`);
       setOtpInput("");
     } catch (reason) {
       setError(doctorRequestError(reason, "Không thể tra cứu Sổ sức khỏe bằng mã này."));
@@ -608,110 +615,86 @@ export default function DoctorSharedRecordPage() {
               <span>{error}</span>
             </p>
           )}
+          {notice && (
+            <p className="doctor-shared-notice" role="status">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>{notice}</span>
+            </p>
+          )}
         </section>
 
-        <aside className="doctor-shared-guide-card" aria-label="Hướng dẫn và phạm vi tra cứu">
-          <div className="doctor-shared-card-head">
-            <span className="doctor-shared-head-icon is-soft" aria-hidden="true">
-              <FileText size={20} />
-            </span>
-            <div>
-              <h2>Hướng dẫn &amp; Phạm vi tra cứu</h2>
-              <p>Quy trình mở Sổ sức khỏe điện tử đảm bảo quyền riêng tư của người dân.</p>
-            </div>
-          </div>
-
-          <ol className="doctor-shared-steps">
-            <li>
-              <span className="doctor-shared-step-num">1</span>
-              <div>
-                <strong>Người dân tạo mã chia sẻ</strong>
-                <p>Mở mục <em>Chia sẻ hồ sơ</em> trên cổng Người dân để tạo mã OTP 6 số hoặc mã QR.</p>
-              </div>
-            </li>
-            <li>
-              <span className="doctor-shared-step-num">2</span>
-              <div>
-                <strong>Bác sĩ nhập OTP hoặc quét QR</strong>
-                <p>Xác thực bằng camera, ảnh QR tải lên hoặc nhập trực tiếp mã 6 chữ số.</p>
-              </div>
-            </li>
-            <li>
-              <span className="doctor-shared-step-num">3</span>
-              <div>
-                <strong>Xem Sổ sức khỏe (chỉ đọc)</strong>
-                <p>Hệ thống tự động vô hiệu hóa mã ngay sau khi mở để tránh truy cập lặp lại.</p>
-              </div>
-            </li>
-          </ol>
-
-          <div className="doctor-shared-scope">
-            <h3>Thông tin được phép xem</h3>
-            <div className="doctor-shared-scope-grid">
-              <span><Droplets size={14} aria-hidden="true" /> Hành chính &amp; Nhóm máu</span>
-              <span><FileText size={14} aria-hidden="true" /> Dị ứng &amp; Bệnh mạn tính</span>
-              <span><Syringe size={14} aria-hidden="true" /> Lịch sử tiêm chủng</span>
-              <span><Pill size={14} aria-hidden="true" /> Lịch sử khám &amp; Đơn thuốc</span>
-            </div>
-          </div>
-
-          <div className="doctor-shared-privacy-note">
-            <Lock size={15} aria-hidden="true" />
-            <span>
-              Mã hết hạn sau <strong>30 phút</strong>, tự hủy sau <strong>1 lần dùng</strong> và tạm khóa 1 phút nếu nhập sai liên tiếp 5 lần.
-            </span>
-          </div>
-        </aside>
-      </div>
-
-      {sessionRecords.length > 0 && (
-        <section className="doctor-shared-card doctor-shared-session" aria-labelledby="doctor-shared-session-title">
+        <aside className="doctor-shared-session-card" aria-labelledby="doctor-shared-session-title">
           <div className="doctor-shared-session-head">
             <div className="doctor-shared-card-head">
               <span className="doctor-shared-head-icon is-soft" aria-hidden="true">
                 <History size={19} />
               </span>
               <div>
-                <h2 id="doctor-shared-session-title">Hồ sơ vừa mở trong phiên làm việc</h2>
-                <p>Lưu tạm trên trình duyệt hiện tại để bác sĩ xem lại nhanh mà không cần xin mã mới.</p>
+                <h2 id="doctor-shared-session-title">Hồ sơ vừa mở trong phiên</h2>
+                <p>Tự động xóa khi hết hạn 30 phút hoặc đăng xuất.</p>
               </div>
             </div>
-            <button
-              type="button"
-              className="doctor-shared-clear-btn"
-              onClick={clearSessionHistory}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              Xóa danh sách phiên
-            </button>
+            {sessionRecords.length > 0 && (
+              <button
+                type="button"
+                className="doctor-shared-clear-btn"
+                onClick={clearSessionHistory}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Xóa tất cả
+              </button>
+            )}
           </div>
 
-          <div className="doctor-shared-session-list">
-            {sessionRecords.map((item, idx) => (
-              <article key={`${item.record.recordCode}-${item.accessedAt}-${idx}`} className="doctor-shared-session-item">
-                <div className="doctor-shared-session-info">
-                  <strong>{item.record.demographics.fullName || "Chưa có họ tên"}</strong>
-                  <span>
-                    Mã sổ: <b>{item.record.recordCode || "—"}</b>
-                    {" · "}
-                    <Clock3 size={12} aria-hidden="true" />
-                    Mở lúc {formatDateTime(item.accessedAt)} ({item.shareType})
-                    {" · "}
-                    <b>{remainingLabel(item.expiresAt, nowMs)}</b>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="doctor-button doctor-button--secondary"
-                  onClick={() => openSharedRecord(item)}
-                >
-                  Xem lại hồ sơ
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+          {sessionRecords.length === 0 ? (
+            <div className="doctor-shared-session-empty">
+              <span className="doctor-shared-empty-icon" aria-hidden="true">
+                <FileText size={22} />
+              </span>
+              <strong>Chưa có hồ sơ nào được mở</strong>
+              <p>Hồ sơ tra cứu thành công sẽ hiển thị tại đây để bác sĩ mở lại nhanh trong phiên.</p>
+              <div className="doctor-shared-rule-pills">
+                <span>Chỉ đọc</span>
+                <span>Dùng 1 lần</span>
+                <span>Hiệu lực 30 phút</span>
+              </div>
+            </div>
+          ) : (
+            <div className="doctor-shared-session-list">
+              {sessionRecords.map((item, idx) => {
+                const entryKey = `${item.record.recordCode}-${item.accessedAt}`;
+                const isLatest = entryKey === latestKey;
+                return (
+                  <article
+                    key={`${entryKey}-${idx}`}
+                    className={`doctor-shared-session-item${isLatest ? " is-latest" : ""}`}
+                  >
+                    <div className="doctor-shared-session-info">
+                      <strong>
+                        {item.record.demographics.fullName || "Chưa có họ tên"}
+                        {isLatest && <span className="doctor-shared-new-pill">Vừa tra cứu</span>}
+                      </strong>
+                      <span>
+                        Mã sổ: <b>{item.record.recordCode || "—"}</b>
+                        {" · "}
+                        <Clock3 size={12} aria-hidden="true" />
+                        <b>{remainingLabel(item.expiresAt, nowMs)}</b>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`doctor-button ${isLatest ? "doctor-button--primary" : "doctor-button--secondary"}`}
+                      onClick={() => openSharedRecord(item)}
+                    >
+                      Xem hồ sơ
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </aside>
+      </div>
     </section>
   );
 }

@@ -36,7 +36,7 @@
 }
 
 .doctor-shared-lookup-card,
-.doctor-shared-guide-card,
+.doctor-shared-session-card,
 .doctor-shared-card {
   padding: 24px;
   border: 1px solid var(--doctor-line);
@@ -45,14 +45,14 @@
 }
 
 .doctor-shared-lookup-card,
-.doctor-shared-guide-card {
+.doctor-shared-session-card {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
 }
 
-.doctor-shared-guide-card {
+.doctor-shared-session-card {
   background: #fafcff;
 }
 
@@ -200,107 +200,69 @@
   font-weight: 600;
 }
 
-.doctor-shared-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.doctor-shared-steps li {
+.doctor-shared-notice {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.doctor-shared-step-num {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  place-items: center;
-  border-radius: 999px;
-  background: #eaf1ff;
-  color: var(--doctor-primary);
-  font-size: 12px;
-  font-weight: 800;
-  margin-top: 1px;
-}
-
-.doctor-shared-steps strong {
-  display: block;
-  font-size: 13.5px;
-  color: var(--doctor-ink);
-}
-
-.doctor-shared-steps p {
-  margin: 2px 0 0;
-  color: var(--doctor-muted);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.doctor-shared-scope {
-  padding-top: 14px;
-  border-top: 1px solid var(--doctor-line);
-  display: grid;
-  gap: 10px;
-}
-
-.doctor-shared-scope h3 {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--doctor-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.doctor-shared-scope-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.doctor-shared-scope-grid span {
-  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 11px;
-  border: 1px solid var(--doctor-line);
-  border-radius: 9px;
-  background: #fff;
-  color: var(--doctor-ink);
-  font-size: 12.5px;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e8f7f1;
+  color: #07745e;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.doctor-shared-scope-grid svg {
-  color: var(--doctor-primary);
-  flex: none;
+.doctor-shared-session-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 26px 18px;
+  border: 1px dashed var(--doctor-line);
+  border-radius: 12px;
+  background: #fff;
 }
 
-.doctor-shared-privacy-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #eef4ff;
-  color: #1f4488;
+.doctor-shared-empty-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: #f2f6fc;
+  color: var(--doctor-muted);
+}
+
+.doctor-shared-session-empty strong {
+  font-size: 14px;
+  color: var(--doctor-ink);
+}
+
+.doctor-shared-session-empty p {
+  margin: 0;
+  max-width: 340px;
+  color: var(--doctor-muted);
   font-size: 12.5px;
   line-height: 1.5;
 }
 
-.doctor-shared-privacy-note svg {
-  flex: none;
-  margin-top: 2px;
+.doctor-shared-rule-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 6px;
 }
 
-.doctor-shared-session {
-  display: grid;
-  gap: 16px;
+.doctor-shared-rule-pills span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: var(--doctor-primary);
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
 .doctor-shared-session-head {
@@ -345,7 +307,12 @@
   padding: 13px 16px;
   border: 1px solid var(--doctor-line);
   border-radius: 12px;
-  background: #fafcff;
+  background: #fff;
+}
+
+.doctor-shared-session-item.is-latest {
+  border-color: #93b4f8;
+  background: #f4f8ff;
 }
 
 .doctor-shared-session-info {
@@ -354,8 +321,21 @@
 }
 
 .doctor-shared-session-info strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   font-size: 14.5px;
   color: var(--doctor-ink);
+}
+
+.doctor-shared-new-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbe8ff;
+  color: var(--doctor-primary);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .doctor-shared-session-info span {
@@ -693,12 +673,6 @@
 
 @media (max-width: 960px) {
   .doctor-shared-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .doctor-shared-scope-grid {
     grid-template-columns: 1fr;
   }
 }
