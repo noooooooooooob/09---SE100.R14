@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly = true)
 public class CatalogService {
+    private static final DateTimeFormatter DATE_LABEL = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final CatalogRepository packages;
     private final PackageServiceRepository services;
     private final NguoiDungRepository users;
@@ -43,7 +45,7 @@ public class CatalogService {
                 : services.findByMaGoiInOrderByMaChiDinhAsc(eligible.stream().map(GoiKham::getMaGoi).toList())
                 .stream().collect(Collectors.groupingBy(ChiDinhGoiKham::getMaGoi));
         return new CatalogResponse(profile, eligible.stream()
-                .map(item -> summary(item, byPackage.getOrDefault(item.getMaGoi(), List.of()))).toList());
+                .map(item -> summary(userId, item, byPackage.getOrDefault(item.getMaGoi(), List.of()))).toList());
     }
     public CatalogResponse.Detail detail(UUID userId, String code) {
         var profile = profile(userId);
@@ -52,7 +54,7 @@ public class CatalogService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Gói khám không tồn tại, đã ngừng áp dụng hoặc không phù hợp với hồ sơ của bạn"));
         var items = services.findByMaGoiInOrderByMaChiDinhAsc(List.of(code));
-        return new CatalogResponse.Detail(summary(item, items), profile, items.stream()
+        return new CatalogResponse.Detail(summary(userId, item, items), profile, items.stream()
                 .map(s -> new CatalogResponse.ServiceItem(s.getMaChiDinh(), s.getTenChiDinh(), s.getDonGia(), s.getBatBuoc())).toList());
     }
     private CatalogResponse.Profile profile(UUID id) {
@@ -69,11 +71,43 @@ public class CatalogService {
         if (group == null) missing.add("nhóm đối tượng");
         return new CatalogResponse.Profile(age, gender, group, missing);
     }
-    private CatalogResponse.Summary summary(GoiKham item, List<ChiDinhGoiKham> instructions) {
+    public void requireCycleAvailable(UUID userId, String packageCode) {
+        CatalogResponse.Summary summary = detail(userId, packageCode).packageInfo();
+        if (!summary.cycleAvailable()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Bạn có thể đăng ký lại gói này từ " + summary.nextAvailableDate().format(DATE_LABEL)
+                            + " (còn " + remainingLabel(summary.monthsRemaining(), summary.daysRemaining()) + ").");
+        }
+    }
+
+    private CatalogResponse.Summary summary(UUID userId, GoiKham item, List<ChiDinhGoiKham> instructions) {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDate nextAvailable = null;
+        int monthsRemaining = 0;
+        int daysRemaining = 0;
+        if (item.getChuKy() != null && item.getChuKy() > 0) {
+            LocalDate lastExam = packages.findLatestCompletedExamDate(userId, item.getMaGoi());
+            if (lastExam != null) {
+                LocalDate eligibleFrom = lastExam.plusMonths(item.getChuKy());
+                if (eligibleFrom.isAfter(today)) {
+                    nextAvailable = eligibleFrom;
+                    Period remaining = Period.between(today, eligibleFrom);
+                    monthsRemaining = Math.toIntExact(remaining.toTotalMonths());
+                    daysRemaining = remaining.getDays();
+                }
+            }
+        }
         return new CatalogResponse.Summary(item.getMaGoi(), item.getTenGoi(),
                 CatalogEligibility.unrestricted(item.getDoTuoiApDung()) ? null : item.getDoTuoiApDung(),
                 CatalogEligibility.gender(item.getGioiTinhApDung()),
                 CatalogEligibility.groups(item.getNhomDoiTuongApDung()), item.getChuKy(), item.getDinhMucChiTra(),
-                instructions.size(), instructions.stream().map(ChiDinhGoiKham::getTenChiDinh).limit(3).toList());
+                instructions.size(), instructions.stream().map(ChiDinhGoiKham::getTenChiDinh).limit(3).toList(),
+                nextAvailable == null, nextAvailable, monthsRemaining, daysRemaining);
+    }
+
+    private static String remainingLabel(int months, int days) {
+        if (months == 0) return days + " ngày";
+        if (days == 0) return months + " tháng";
+        return months + " tháng " + days + " ngày";
     }
 }
