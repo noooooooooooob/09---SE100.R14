@@ -51,7 +51,7 @@ public interface PhieuDangKyRepository extends JpaRepository<PhieuDangKy, String
     @Query("""
         select count(p) from PhieuDangKy p, CaKham c
         where p.idCaKham = c.idCaKham and p.idNguoiDan = :citizenId and p.maPhieuDK <> :code
-          and c.ngayKham between :start and :end and p.trangThai in :states
+          and p.laKhamMienPhi = true and c.ngayKham between :start and :end and p.trangThai in :states
         """)
     long countOtherVisitsInYear(UUID citizenId, String code, LocalDate start, LocalDate end, Collection<String> states);
 }

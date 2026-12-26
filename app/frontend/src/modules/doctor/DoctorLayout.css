@@ -97,3 +97,8 @@
 @media (max-width: 720px) {
   .doctor-sidebar-station { display: none; }
 }
+
+/* Doctor screens: no browser/portal focus ring on text fields. */
+.portal-shell.doctor-app-shell :is(input, select, textarea):focus-visible {
+  outline: none;
+}

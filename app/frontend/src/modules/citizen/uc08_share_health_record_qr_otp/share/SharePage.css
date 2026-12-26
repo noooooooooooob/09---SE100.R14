@@ -39,5 +39,23 @@
 .share-warning{padding:16px 18px;border:1px solid #f1d9a9;border-radius:12px;background:#fff6e4;color:#895500}
 .share-warning strong{font-size:13px}
 .share-warning p{margin:6px 0 0;font-size:12px;line-height:1.6}
+.share-history{display:grid;gap:14px}
+.share-history-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.share-history-title{margin-bottom:0}
+.share-refresh-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid #d7e2f2;border-radius:9px;background:#fff;color:#193158;font-size:13px;font-weight:700;cursor:pointer}
+.share-refresh-btn:hover:not(:disabled){border-color:#2463eb;color:#2463eb}
+.share-refresh-btn:disabled{opacity:.55;cursor:not-allowed}
+.share-history-table-wrap{overflow-x:auto}
+.share-history-table{width:100%;border-collapse:collapse;font-size:13px}
+.share-history-table th,.share-history-table td{padding:11px 12px;text-align:left;border-bottom:1px solid #ebf1f8;white-space:nowrap}
+.share-history-table th{color:#687fa2;font-size:12px;font-weight:700;background:#f8fbff}
+.share-history-table tbody tr:last-child td{border-bottom:0}
+.share-history-type{display:inline-flex;padding:3px 9px;border-radius:999px;background:#eef3fc;color:#2463eb;font-size:11px;font-weight:800}
+.share-history-code{font:700 13px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:#193158;letter-spacing:.08em}
+.share-status-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.share-status-badge.is-active{background:#eaf1ff;color:#2463eb}
+.share-status-badge.is-used{background:#e8f7f1;color:#07866c}
+.share-status-badge.is-revoked{background:#f2f4f8;color:#5b6e88}
+.share-status-badge.is-expired{background:#fff0ee;color:#b42318}
 @media(max-width:850px){.share-layout{grid-template-columns:1fr}.share-preview{min-height:300px}}
 @media(max-width:560px){.share-page>header{align-items:flex-start;flex-direction:column}.share-page>header h1{font-size:23px}.share-card{padding:18px}.share-choice label{padding:12px}.share-qr{width:min(220px,75vw);height:auto;aspect-ratio:1}}

@@ -41,4 +41,7 @@ public class PhieuDangKy {
     @Column(name = "\"maChiTieu\"", nullable = true)
     private UUID maChiTieu;
 
+    @Column(name = "\"laKhamMienPhi\"", nullable = false)
+    private boolean laKhamMienPhi;
+
 }

@@ -22,6 +22,7 @@ public record CitizenDashboardResponse(
             int calendarYear,
             int annualLimit,
             int completedThisYear,
+            int reservedThisYear,
             int remainingThisYear,
             String insuranceStatus
     ) {}

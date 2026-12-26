@@ -35,6 +35,11 @@ public final class DoctorClinicalDtos {
             @Size(max = 4000) String adjustmentReason,
             @NotBlank @Size(max = 8000) String conclusion) {}
 
+    public record ConclusionDraft(
+            @Min(1) @Max(4) Integer riskLevel,
+            @Size(max = 4000) String adjustmentReason,
+            @Size(max = 8000) String conclusion) {}
+
     public record MedicineLine(
             @NotBlank @Size(max = 64) String medicineCode, @NotNull @Positive Integer quantity,
             @NotBlank @Size(max = 150) String dosage, @NotBlank @Size(max = 2000) String usage,
@@ -60,6 +65,7 @@ public final class DoctorClinicalDtos {
                            LocalDate validUntil, String sendStatus) {}
     public record ExamSummary(String code, String appointmentCode, OffsetDateTime examinedAt,
                               String packageCode, String status, Integer riskLevel, UUID patientId, String patientName) {}
+    public record RiskRuleStatus(List<String> configuredMetrics) {}
     public record ExamDetail(ExamSummary exam, Integer suggestedRiskLevel, String adjustmentReason,
                              String conclusion, String advice, HealthRecordResponse.VitalSigns vitals,
                              List<HealthRecordResponse.LabResult> labResults, List<HealthRecordResponse.HealthAlert> alerts,

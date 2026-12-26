@@ -4,13 +4,19 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   ClipboardList,
   FileText,
   Send,
   Stethoscope,
+  X,
 } from "lucide-react";
-import { useState } from "react";
-import { DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS } from "../data/doctorReferralConfig";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { scrollToFirstError } from "../utils/scrollToError";
+import {
+  DOCTOR_REFERRAL_HOSPITALS,
+  DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS,
+} from "../data/doctorReferralConfig";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
@@ -53,6 +59,16 @@ function buildClinicalMeasurements(vitals: DoctorVitalsDraft) {
   return [...measurements, ...labResults];
 }
 
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .trim();
+}
+
 function DraftForm({
   appointment,
   draft,
@@ -63,8 +79,67 @@ function DraftForm({
   onSend,
 }: Omit<DoctorReferralScreenProps, "sent" | "onCompleteExam" | "onViewHealthRecord">) {
   const [errors, setErrors] = useState<string[]>([]);
+  useEffect(() => {
+    if (errors.length) scrollToFirstError('.doctor-referral-field [aria-invalid="true"], .doctor-referral-errors');
+  }, [errors]);
   const [saveMessage, setSaveMessage] = useState("");
+  const [hospitalMenuOpen, setHospitalMenuOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const hospitalBoxRef = useRef<HTMLDivElement>(null);
+  const hospitalListId = useId();
   const measurements = buildClinicalMeasurements(vitals);
+
+  const normalizedQuery = normalizeSearch(draft.receivingFacility);
+  const exactHospitalMatch = DOCTOR_REFERRAL_HOSPITALS.some(
+    (item) => normalizeSearch(item.name) === normalizedQuery,
+  );
+  const filteredHospitals = !normalizedQuery || exactHospitalMatch
+    ? DOCTOR_REFERRAL_HOSPITALS
+    : DOCTOR_REFERRAL_HOSPITALS.filter((item) =>
+      normalizeSearch(`${item.name} ${item.specialty}`).includes(normalizedQuery),
+    );
+
+  useEffect(() => {
+    if (!hospitalMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!hospitalBoxRef.current?.contains(event.target as Node)) {
+        setHospitalMenuOpen(false);
+        setHighlightedIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [hospitalMenuOpen]);
+
+  const selectHospital = (name: string) => {
+    updateDraft({ receivingFacility: name });
+    setHospitalMenuOpen(false);
+    setHighlightedIndex(-1);
+  };
+
+  const handleHospitalKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHospitalMenuOpen(true);
+      setHighlightedIndex((current) =>
+        filteredHospitals.length ? (current + 1) % filteredHospitals.length : -1,
+      );
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHospitalMenuOpen(true);
+      setHighlightedIndex((current) =>
+        filteredHospitals.length
+          ? (current <= 0 ? filteredHospitals.length - 1 : current - 1)
+          : -1,
+      );
+    } else if (event.key === "Enter" && hospitalMenuOpen && highlightedIndex >= 0 && filteredHospitals[highlightedIndex]) {
+      event.preventDefault();
+      selectHospital(filteredHospitals[highlightedIndex].name);
+    } else if (event.key === "Escape") {
+      setHospitalMenuOpen(false);
+      setHighlightedIndex(-1);
+    }
+  };
 
   const updateDraft = (changes: Partial<DoctorReferralDraft>) => {
     onDraftChange({ ...draft, ...changes });
@@ -102,15 +177,88 @@ function DraftForm({
               <div><span className="doctor-section-eyebrow">NƠI TIẾP NHẬN</span><h3>Thông tin chuyển tuyến</h3><p>Chọn cơ sở y tế phù hợp để tiếp tục điều trị.</p></div>
             </div>
 
-            <label className="doctor-referral-field">
-              <span>Bệnh viện nhận chuyển tuyến <small>Bắt buộc</small></span>
-              <input
-                value={draft.receivingFacility}
-                onChange={(event) => updateDraft({ receivingFacility: event.target.value })}
-                placeholder="Nhập tên bệnh viện"
-                aria-invalid={errors.some((error) => error.includes("bệnh viện"))}
-              />
-            </label>
+            <div className="doctor-referral-field" ref={hospitalBoxRef}>
+              <label htmlFor={`${hospitalListId}-input`}>
+                Bệnh viện nhận chuyển tuyến <small>Bắt buộc</small>
+              </label>
+              <div className="doctor-referral-combobox">
+                <input
+                  id={`${hospitalListId}-input`}
+                  role="combobox"
+                  aria-expanded={hospitalMenuOpen}
+                  aria-controls={hospitalListId}
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  maxLength={160}
+                  value={draft.receivingFacility}
+                  onFocus={() => setHospitalMenuOpen(true)}
+                  onChange={(event) => {
+                    updateDraft({ receivingFacility: event.target.value });
+                    setHospitalMenuOpen(true);
+                    setHighlightedIndex(-1);
+                  }}
+                  onKeyDown={handleHospitalKeyDown}
+                  placeholder="Chọn từ danh sách hoặc nhập tên bệnh viện..."
+                  aria-invalid={errors.some((error) => error.includes("bệnh viện"))}
+                />
+                <div className="doctor-referral-combobox-actions">
+                  {draft.receivingFacility && (
+                    <button
+                      type="button"
+                      className="doctor-referral-combobox-btn"
+                      aria-label="Xóa tên bệnh viện"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        updateDraft({ receivingFacility: "" });
+                        setHospitalMenuOpen(true);
+                        setHighlightedIndex(-1);
+                      }}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`doctor-referral-combobox-btn${hospitalMenuOpen ? " is-open" : ""}`}
+                    aria-label={hospitalMenuOpen ? "Đóng danh sách bệnh viện" : "Mở danh sách bệnh viện"}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setHospitalMenuOpen((open) => !open)}
+                  >
+                    <ChevronDown size={17} />
+                  </button>
+                </div>
+
+                {hospitalMenuOpen && (
+                  <ul id={hospitalListId} className="doctor-referral-hospital-list" role="listbox">
+                    {filteredHospitals.length > 0 ? (
+                      filteredHospitals.map((hospital, index) => {
+                        const selected = normalizeSearch(draft.receivingFacility) === normalizeSearch(hospital.name);
+                        return (
+                          <li key={hospital.name} role="option" aria-selected={selected}>
+                            <button
+                              type="button"
+                              className={`doctor-referral-hospital-option${index === highlightedIndex ? " is-highlighted" : ""}${selected ? " is-selected" : ""}`}
+                              onMouseDown={(event) => {
+                                event.preventDefault();
+                                selectHospital(hospital.name);
+                              }}
+                              onMouseEnter={() => setHighlightedIndex(index)}
+                            >
+                              <strong>{hospital.name}</strong>
+                              <span>{hospital.specialty}</span>
+                            </button>
+                          </li>
+                        );
+                      })
+                    ) : (
+                      <li className="doctor-referral-hospital-empty">
+                        Không có trong danh sách gợi ý — tiếp tục nhập để dùng tên "{draft.receivingFacility.trim()}".
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            </div>
 
             <label className="doctor-referral-field">
               <span>Lý do chuyển tuyến <small>Bắt buộc</small></span>

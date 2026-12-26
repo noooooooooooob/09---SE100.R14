@@ -79,7 +79,19 @@ export function saveStoredAuth(token: string, user: AuthUser): void {
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
 }
 
+export const SHARED_RECORD_SESSION_PREFIX = "doctor_shared_records_session_v1";
+
 export function clearStoredAuth(): void {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith(SHARED_RECORD_SESSION_PREFIX)) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
 }
