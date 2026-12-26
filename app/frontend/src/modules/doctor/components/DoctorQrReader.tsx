@@ -15,9 +15,10 @@ function readFrame(decode: Decode, input: CanvasImageSource, width: number, heig
   return decode(pixels.data, pixels.width, pixels.height)?.data?.trim() || null;
 }
 
-export default function DoctorQrReader({ onCode, disabled }: {
+export default function DoctorQrReader({ onCode, disabled, title = "Quét mã QR hẹn khám" }: {
   onCode: (value: string) => void;
   disabled: boolean;
+  title?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const onDetected = useRef(onCode);
@@ -126,7 +127,7 @@ export default function DoctorQrReader({ onCode, disabled }: {
         ) : (
           <>
             <span className="doctor-intake-qr-icon"><QrCode size={36} /></span>
-            <strong>{dragging ? "Thả ảnh QR vào đây" : "Quét mã QR hẹn khám"}</strong>
+            <strong>{dragging ? "Thả ảnh QR vào đây" : title}</strong>
             <small>Mở camera để quét trực tiếp, chọn ảnh QR hoặc kéo thả ảnh vào khung.</small>
           </>
         )}

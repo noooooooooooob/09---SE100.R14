@@ -86,6 +86,14 @@ export interface DoctorPage<T> {
   totalElements: number;
 }
 
+export interface DoctorSharedHealthRecord {
+  shareType: "QR" | "OTP" | string;
+  createdAt: string;
+  expiresAt: string;
+  accessedAt: string;
+  record: HealthRecord;
+}
+
 function mapAppointment(row: AppointmentPayload): DoctorAppointment {
   return {
     ...row,
@@ -185,6 +193,10 @@ export const doctorApi = {
       followUpDate: draft.followUpScheduled ? draft.followUpDate : null,
       followUpTime: draft.followUpScheduled ? formattedTime : null,
     });
+    return data;
+  },
+  async lookupSharedRecord(code: string) {
+    const { data } = await axiosClient.post<DoctorSharedHealthRecord>(`${base}/shared-records/lookup`, { code });
     return data;
   },
 };

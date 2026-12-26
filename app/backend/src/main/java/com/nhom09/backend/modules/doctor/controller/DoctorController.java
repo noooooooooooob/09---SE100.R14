@@ -2,6 +2,10 @@ package com.nhom09.backend.modules.doctor.controller;
 
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.request.LookupSharedRecordRequest;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.response.SharedHealthRecordResponse;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.service.ShareCodeService;
+import com.nhom09.backend.modules.doctor.DoctorContext;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Completion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.Conclusion;
 import com.nhom09.backend.modules.doctor.DoctorClinicalDtos.ConclusionDraft;
@@ -44,6 +48,8 @@ public class DoctorController {
     private final DoctorReceptionService reception;
     private final DoctorExamService exams;
     private final DoctorRiskService risk;
+    private final DoctorContext doctorContext;
+    private final ShareCodeService shareCodeService;
 
     @GetMapping("/risk-rules/status")
     public RiskRuleStatus riskRuleStatus() {
@@ -134,6 +140,15 @@ public class DoctorController {
     public ExamDetail complete(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable String code,
                                @Valid @RequestBody Completion input) {
         return exams.complete(principal, code, input);
+    }
+
+    @PostMapping("/shared-records/lookup")
+    public SharedHealthRecordResponse lookupSharedRecord(
+            @AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody LookupSharedRecordRequest input
+    ) {
+        doctorContext.requireDoctor(principal);
+        return shareCodeService.consumeByDoctor(principal.getNguoiDungId(), input.code());
     }
 
     private static PageRequest pageRequest(int page, int size) {
