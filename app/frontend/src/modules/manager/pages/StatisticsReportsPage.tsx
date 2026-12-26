@@ -14,6 +14,8 @@ const reports:Record<ReportType,{name:string;note:string;columns:Record<string,s
     columns:{group:"Trạm",category:"Đợt",totalCases:"Hồ sơ",excludedCases:"Xuất toán",amount:"Tổng",bhyt:"BHYT",budget:"Ngân sách"},metric:"amount"},
   referrals:{name:"Chuyển tuyến",note:"Hồ sơ chuyển tuyến theo ngày khám đã hoàn tất.",
     columns:{group:"Nơi tiếp nhận",category:"Chẩn đoán",reason:"Lý do",sendStatus:"Trạng thái gửi",primaryValue:"Số lượt"},metric:"primaryValue"},
+  errors:{name:"Báo cáo kiểm tra lỗi",note:"Dấu hiệu cần đối chiếu trên phiếu hoàn tất, không mặc định là lỗi đã xác nhận. Một phiếu có thể xuất hiện ở nhiều nhóm. Danh mục đối chiếu là danh mục hiện tại.",
+    columns:{group:"Dấu hiệu kiểm tra",category:"Trạm",primaryValue:"Số phiếu",pendingCases:"Chưa xử lý",acceptedCases:"Hợp lệ",excludedCases:"Xuất toán"},metric:"primaryValue"},
   capacity:{name:"Công suất trạm và bác sĩ",note:"Công suất tính theo lịch chưa hủy trên định mức. Đúng giờ tính trong khung ca trên số đã tiếp nhận. Vắng tính trên lịch chưa hủy.",
     columns:{group:"Ngày",category:"Trạm · Bác sĩ",capacity:"Định mức",total:"Lịch",completed:"Hoàn tất",cancelled:"Hủy",noShow:"Vắng",attended:"Tiếp nhận",onTime:"Đúng giờ",rate:"Công suất (%)",onTimeRate:"Đúng giờ (%)",cancelRate:"Hủy (%)",absenceRate:"Vắng (%)"},metric:"rate"}
 };

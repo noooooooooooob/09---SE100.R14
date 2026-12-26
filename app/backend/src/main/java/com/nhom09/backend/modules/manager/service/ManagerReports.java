@@ -183,6 +183,37 @@ public class ManagerReports {
                   count(*) "primaryValue" from filtered f join "HOSOCHUYENTUYEN" h using ("maPhieuKham")
                   group by 1,2,3,4 order by 5 desc,1,2,3,4
                 """;
+            case "errors" -> VISITS + """
+                , findings as (
+                  select p."maPhieuKham",p."tenTram", issue.kind,k."ketQua"
+                  from filtered p
+                  left join "PHIEUDANGKY" r using ("maPhieuDK")
+                  left join "KETQUAGIAMDINH" k using ("maPhieuKham")
+                  cross join lateral (values
+                    ('Thiếu phiếu đăng ký', r."maPhieuDK" is null),
+                    ('Khác gói đăng ký', r."maPhieuDK" is not null and r."maGoi" is distinct from p."maGoi"),
+                    ('Nghi trùng lượt miễn phí trong năm', coalesce((to_jsonb(r)->>'laKhamMienPhi')::boolean,false)
+                      and exists(select 1 from "PHIEUKHAM" o join "SOSUCKHOE" h using ("maSo")
+                        join "PHIEUDANGKY" earlier on earlier."maPhieuDK"=o."maPhieuDK"
+                        where h."idNguoiDan"=p."idNguoiDan" and o."trangThai"='HOAN_TAT'
+                          and coalesce((to_jsonb(earlier)->>'laKhamMienPhi')::boolean,false)
+                          and (o."ngayKham",o."maPhieuKham") < (p."ngayKham",p."maPhieuKham")
+                          and date_trunc('year',o."ngayKham" at time zone 'Asia/Ho_Chi_Minh') =
+                              date_trunc('year',p."ngayKham" at time zone 'Asia/Ho_Chi_Minh'))),
+                    ('Xét nghiệm chưa khớp danh mục hiện tại', exists(
+                      select 1 from "KETQUACANLAMSANG" l where l."maPhieuKham"=p."maPhieuKham"
+                        and not exists(select 1 from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi"
+                          and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem"))))),
+                    ('Chưa ghi chẩn đoán sơ bộ', nullif(trim(p."chanDoanSoBo"),'') is null),
+                    ('Đã xuất toán qua giám định', k."ketQua"='XUAT_TOAN')
+                  ) issue(kind,flag) where issue.flag
+                )
+                select kind "group","tenTram" category,count(*) "primaryValue",
+                  count(*) filter(where "ketQua" is null or "ketQua"='CHO_XU_LY') "pendingCases",
+                  count(*) filter(where "ketQua"='HOP_LE') "acceptedCases",
+                  count(*) filter(where "ketQua"='XUAT_TOAN') "excludedCases"
+                from findings group by 1,2 order by 3 desc,1,2
+                """;
             case "settlement" -> ", " + ManagerWorkService.REVIEW_STATIONS + SETTLEMENT;
             case "capacity" -> CAPACITY;
             default -> throw new IllegalArgumentException("Loại báo cáo không hợp lệ");

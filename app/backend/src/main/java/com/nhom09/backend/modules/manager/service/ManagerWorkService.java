@@ -178,7 +178,46 @@ public class ManagerWorkService {
             left join "NGUOIDUNG" n on n."idNguoiDung"=s."idNguoiDan"
             where k."maDot"=? and p."maTram"=? order by k."biGanCo" desc,p."ngayKham",k."maPhieuKham"
             """,id,station);
-        rows.forEach(ReviewNote::describe);
+        // Current package pricing is a reference, never a historical invoice.
+        var costs = db.queryForList("""
+            with reviewed as (
+              select p."maPhieuKham",p."maGoi"
+              from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
+              where k."maDot"=? and p."maTram"=?
+            ), planned as (
+              select r."maPhieuKham",lower(trim(c."tenChiDinh")) name_key,
+                min(c."tenChiDinh") name,
+                case when count(*)=count(c."donGia") and count(distinct c."donGia")=1
+                  then min(c."donGia") end price,
+                bool_or(c."batBuoc") mandatory
+              from reviewed r join "CHIDINHGOIKHAM" c using ("maGoi")
+              group by 1,2
+            ), evidence as (
+              select r."maPhieuKham",lower(trim(l."tenXetNghiem")) name_key,min(l."tenXetNghiem") name,
+                count(*) "resultCount"
+              from reviewed r join "KETQUACANLAMSANG" l using ("maPhieuKham")
+              where nullif(trim(l."tenXetNghiem"),'') is not null
+              group by 1,2
+            )
+            select coalesce(p."maPhieuKham",e."maPhieuKham") "maPhieuKham",
+              coalesce(p.name,e.name) name,p.price,p.mandatory,
+              p.name_key is not null "inPackage",coalesce(e."resultCount",0) "resultCount"
+            from planned p full join evidence e using ("maPhieuKham",name_key)
+            order by 1,2
+            """,id,station);
+        var byRecord = new HashMap<Object,List<Map<String,Object>>>();
+        for (var item : costs)
+            byRecord.computeIfAbsent(item.get("maPhieuKham"),key -> new ArrayList<>()).add(item);
+        for (var row : rows) {
+            ReviewNote.describe(row);
+            var items = byRecord.getOrDefault(row.get("maPhieuKham"),List.of());
+            row.put("costItems",items);
+            // Each evidenced service once; multiple result values do not imply multiple charges.
+            var priced = items.stream().filter(i -> ((Number)i.get("resultCount")).longValue()>0
+                    && i.get("price") instanceof Number).toList();
+            row.put("referenceCost",priced.isEmpty()?null:priced.stream()
+                    .map(i -> new BigDecimal(i.get("price").toString())).reduce(BigDecimal.ZERO,BigDecimal::add));
+        }
         return rows;
     }
 

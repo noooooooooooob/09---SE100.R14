@@ -32,6 +32,9 @@ public class ScreeningPackageService {
     @org.springframework.beans.factory.annotation.Autowired
     private com.nhom09.backend.modules.manager.service.ManagerScope scope;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private IndicationCatalog indicationCatalog;
+
     private static final String ACTIVE = "Đang áp dụng";
     private static final String INACTIVE = "Ngừng áp dụng";
     private static final String ACTIVE_NORMALIZED = "DANG AP DUNG";
@@ -123,7 +126,7 @@ public class ScreeningPackageService {
             select distinct "nhomDoiTuongApDung" from "GOIKHAM" order by 1
             """, String.class).forEach(v -> groups.addAll(ScreeningTargetGroups.parse(v)));
         // Giữ trường indications cho các bản giao diện chỉ đọc tên.
-        var services = IndicationCatalog.SERVICES;
+        var services = indicationCatalog.entries().stream().filter(IndicationCatalog.Entry::active).toList();
         return new Catalog(List.copyOf(groups), services.stream().map(IndicationCatalog.Entry::name).toList(), services);
     }
 
@@ -136,6 +139,7 @@ public class ScreeningPackageService {
         var choices = catalog();
         if (!choices.groups().containsAll(ScreeningTargetGroups.parse(request.targetGroups())))
             throw new IllegalArgumentException("Chọn nhóm đối tượng trong danh mục");
+        var services = indicationCatalog.entries();
         var validated = new java.util.ArrayList<Indication>();
         var unique = new java.util.HashSet<String>();
         var remaining = new java.util.HashMap<String,Indication>();
@@ -143,7 +147,7 @@ public class ScreeningPackageService {
         for (var item : items) {
             String name = item.name().strip();
             String key = normalize(name);
-            var service = IndicationCatalog.find(name);
+            var service = services.stream().filter(e -> normalize(e.name()).equals(key)).findFirst().orElse(null);
             if (item.serviceCode() != null && (service == null || !service.code().equals(item.serviceCode())))
                 throw new IllegalArgumentException("Mã dịch vụ không khớp với tên chỉ định. Hãy tải lại danh mục.");
             if (!unique.add(key)) throw new IllegalArgumentException("Chỉ định bị trùng");
@@ -156,7 +160,7 @@ public class ScreeningPackageService {
                 validated.add(new Indication(old.name(), item.price(), item.mandatory(), old.id(), old.serviceCode()));
             } else {
                 // Dịch vụ ngoài danh mục chỉ được giữ trên gói đã có.
-                if (service == null) throw new IllegalArgumentException("Chọn chỉ định trong danh mục");
+                if (service == null || !service.active()) throw new IllegalArgumentException("Chọn chỉ định đang áp dụng trong danh mục");
                 validated.add(new Indication(service.name(), item.price(), item.mandatory(), null, service.code()));
             }
         }
@@ -249,13 +253,16 @@ public class ScreeningPackageService {
 
     private java.util.Map<String,List<Indication>> indications(List<String> codes) {
         var items = new java.util.HashMap<String,List<Indication>>();
+        var services = indicationCatalog.entries();
         new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
             select "maGoi","tenChiDinh","donGia","batBuoc","maChiDinh" from "CHIDINHGOIKHAM"
             where "maGoi" in (:codes) order by "maGoi","tenChiDinh"
-            """, java.util.Map.of("codes",codes), (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+            """, java.util.Map.of("codes",codes), (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+                String name = rs.getString(2);
                 items.computeIfAbsent(rs.getString(1),k -> new java.util.ArrayList<>())
                     .add(new Indication(rs.getString(2),rs.getBigDecimal(3),rs.getBoolean(4),rs.getString(5),
-                            IndicationCatalog.codeFor(rs.getString(2)))));
+                            services.stream().filter(e -> normalize(e.name()).equals(normalize(name))).map(IndicationCatalog.Entry::code).findFirst().orElse(null)));
+            });
         return items;
     }
 

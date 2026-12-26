@@ -27,6 +27,7 @@ import { isTokenExpiredOrMalformed, isValidRole } from "../utils/authStorage";
 import RoleRoute from "./RoleRoute";
 import ManagerLayout from "../components/layout/ManagerLayout";
 import DoctorAccountsPage from '../modules/manager/pages/DoctorAccountsPage';
+import IndicationCatalogPage from "../modules/manager/pages/IndicationCatalogPage";
 import ScreeningPackagesPage from "../modules/manager/pages/ScreeningPackagesPage";
 import ScreeningTargetsPage from "../modules/manager/pages/ExamQuotasPage";
 import ScheduleCoordinationPage from "../modules/manager/pages/ScheduleCoordinationPage";
@@ -102,6 +103,7 @@ export default function AppRoutes() {
         <Route element={<ManagerLayout />}>
           <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
           <Route path="/manager/doctor-accounts" element={<DoctorAccountsPage />} />
+          <Route path="/manager/indications" element={<IndicationCatalogPage />} />
           <Route path="/manager/screening-packages" element={<ScreeningPackagesPage />} />
           <Route path="/manager/screening-targets" element={<ScreeningTargetsPage />} />
           <Route path="/manager/exam-shifts" element={<ExamShiftsPage />} />

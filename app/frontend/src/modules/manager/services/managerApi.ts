@@ -37,6 +37,8 @@ export interface ReviewRecord {
   canDoiChieu?: string;
   canhBao?: string;
   cap?: number;
+  referenceCost?: number|null;
+  costItems?: {name:string;price:number|null;mandatory:boolean|null;inPackage:boolean;resultCount:number}[];
   chapNhan?: number;
   phanBHYT?: number;
   phanNganSach?: number;
@@ -114,7 +116,7 @@ export interface RiskRecord {
   trangThaiDonThuoc: string | null;
 }
 
-export type ReportType = "coverage" | "disease" | "settlement" | "referrals" | "capacity";
+export type ReportType = "coverage" | "disease" | "settlement" | "referrals" | "capacity" | "errors";
 export interface ReportRow {
   [key: string]: string | number | null | undefined;
   group: string;

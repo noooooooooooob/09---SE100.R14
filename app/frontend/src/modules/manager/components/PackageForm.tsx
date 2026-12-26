@@ -115,7 +115,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
 
   async function handleSubmit(ev: FormEvent) {
     ev.preventDefault();
-    if (!catalog.data?.services?.length) return;
+    if (!catalog.data) return;
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -246,7 +246,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
           {catalog.loading && <p>Đang tải danh mục…</p>}
           {catalog.error && <p role="alert">{catalog.error} <button type="button" className="mg-link" onClick={catalog.refresh}>Thử lại</button></p>}
           {catalog.data && !catalog.data.services?.length &&
-            <p role="alert" className="mg-error">Chưa có danh mục dịch vụ. Hãy kiểm tra phiên bản backend và tải lại trang.</p>}
+            <p role="alert" className="mg-error">Chưa có chỉ định đang áp dụng. Hãy thêm hoặc áp dụng lại ở màn Quản lý chỉ định.</p>}
           <input type="search" placeholder="Tìm theo mã dịch vụ hoặc tên chỉ định" aria-label="Tìm chỉ định" value={search} onChange={e=>find(e.target.value)}/>
           {duplicated && <p role="alert" className="mg-error">Gói có chỉ định trùng. Hãy bỏ chọn và chọn lại chỉ định đó.</p>}
           <div className="mg-catalog">
@@ -269,7 +269,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
                     {service && <strong className="mg-service-code">{service.code}</strong>}{name}
                     <small className="mg-label">{service
                       ? "Kiểu kết quả · " + resultLabels[service.resultType]
-                      : "Chỉ định cũ · Chưa có mã dịch vụ"}</small>
+                      : "Chỉ định cũ hoặc đã ngừng áp dụng"}</small>
                     {item?.id && <small className="mg-label">Mã chỉ định trong gói · {item.id}</small>}
                   </span>
                 </label>
@@ -307,7 +307,7 @@ export default function PackageForm({ pkg, onSaved, onCancel, onToggleActive }: 
             <button type="button" className="mg-btn" onClick={onCancel} disabled={submitting}>
               Hủy
             </button>
-            <button type="submit" className="mg-btn mg-btn-dark" disabled={submitting || !catalog.data?.services?.length || duplicated}>
+            <button type="submit" className="mg-btn mg-btn-dark" disabled={submitting || !catalog.data || duplicated}>
               {submitting ? 'Đang lưu…' : isEdit ? 'Lưu' : 'Tạo'}
             </button>
           </span>
