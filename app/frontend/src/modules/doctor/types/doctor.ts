@@ -1,4 +1,4 @@
-export type DoctorSection = "today" | "reception" | "records" | "referrals" | "account";
+export type DoctorSection = "today" | "reception" | "shared-record" | "records" | "referrals" | "account";
 
 export type AppointmentStatus = "WAITING" | "IN_PROGRESS" | "COMPLETED";
 export type ReceptionMethod = "QR" | "CCCD";

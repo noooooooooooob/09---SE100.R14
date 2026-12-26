@@ -13,5 +13,8 @@ public interface ShareCodeRepository extends JpaRepository<MaChiaSe, UUID> {
             String maSo, String status, OffsetDateTime now);
     Optional<MaChiaSe> findFirstByMaSoAndTrangThaiAndThoiDiemHetHanAfterOrderByThoiDiemTaoDesc(
             String maSo, String status, OffsetDateTime now);
+    Optional<MaChiaSe> findByMaToken(String maToken);
+    List<MaChiaSe> findTop10ByMaSoOrderByThoiDiemTaoDesc(String maSo);
+    boolean existsByMaToken(String token);
     boolean existsByMaTokenAndThoiDiemHetHanAfter(String token, OffsetDateTime now);
 }

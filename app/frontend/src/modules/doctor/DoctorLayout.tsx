@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, MapPin, Send, Stethoscope, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, MapPin, QrCode, Send, Stethoscope, type LucideIcon } from "lucide-react";
 import { Outlet } from "react-router-dom";
 import { useLayoutEffect, useState } from "react";
 import PortalLayout from "../../components/layout/PortalLayout";
@@ -8,6 +8,7 @@ import "./DoctorLayout.css";
 const NAV_ITEMS: Array<{ id: DoctorSection; label: string; icon: LucideIcon }> = [
   { id: "today", label: "Lịch khám hôm nay", icon: CalendarDays },
   { id: "reception", label: "Tiếp nhận", icon: Stethoscope },
+  { id: "shared-record", label: "Tra cứu Sổ sức khỏe", icon: QrCode },
   { id: "records", label: "Phiếu khám đã lập", icon: ClipboardList },
   { id: "referrals", label: "Hồ sơ chuyển tuyến", icon: Send },
 ];

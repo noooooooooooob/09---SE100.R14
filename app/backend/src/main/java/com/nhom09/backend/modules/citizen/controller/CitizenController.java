@@ -11,6 +11,7 @@ import com.nhom09.backend.modules.citizen.uc03_update_personal_info.dto.response
 import com.nhom09.backend.modules.citizen.uc03_update_personal_info.service.CitizenProfileService;
 import com.nhom09.backend.modules.citizen.uc03_update_personal_info.dto.request.UpdateCitizenProfileRequest;
 import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.request.CreateShareCodeRequest;
+import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.response.ShareCodeHistoryItemResponse;
 import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.response.ShareCodeResponse;
 import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.service.ShareCodeService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.CreateAppointmentRequest;
@@ -137,6 +138,11 @@ public class CitizenController {
     @GetMapping("/share-code")
     public ShareCodeResponse getActiveShareCode(@AuthenticationPrincipal AccountPrincipal principal) {
         return shareCodeService.getActive(principal.getNguoiDungId());
+    }
+
+    @GetMapping("/share-code/history")
+    public List<ShareCodeHistoryItemResponse> getShareCodeHistory(@AuthenticationPrincipal AccountPrincipal principal) {
+        return shareCodeService.getHistory(principal.getNguoiDungId());
     }
 
     @PostMapping("/share-code")

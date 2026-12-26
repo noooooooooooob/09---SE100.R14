@@ -7,6 +7,7 @@ import type { AppointmentStatus, DoctorAppointment, DoctorLayoutContext, Recepti
 import DoctorAccountPage from "./DoctorAccountPage";
 import DoctorExamRecordsPage from "./DoctorExamRecordsPage";
 import DoctorReferralsPage from "./DoctorReferralsPage";
+import DoctorSharedRecordPage from "./DoctorSharedRecordPage";
 import "./DoctorReceptionPage.css";
 
 const statuses = {
@@ -83,6 +84,7 @@ export default function DoctorReceptionPage() {
       onReceived={updateSchedule} onBack={returnToSchedule} onCompleteExam={returnToSchedule} />;
   }
   if (section === "account") return <DoctorAccountPage />;
+  if (section === "shared-record") return <DoctorSharedRecordPage />;
   if (section === "records") return <DoctorExamRecordsPage />;
   if (section === "referrals") return <DoctorReferralsPage />;
 
