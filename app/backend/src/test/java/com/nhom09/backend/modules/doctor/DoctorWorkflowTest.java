@@ -191,6 +191,11 @@ class DoctorWorkflowTest {
         db.update("""
             insert into "DANHMUCCHIDINH" values
               ('DV15', 'Xét nghiệm cơ bản', 'TEXT', true),
+              ('DV10', 'Đo sinh hiệu', 'TEXT', true),
+              ('DV11', 'Khám tổng quát', 'TEXT', true),
+              ('DV13', 'Tư vấn sức khỏe', 'TEXT', true),
+              ('DV09', 'Đo huyết áp', 'MULTI_VALUE', true),
+              ('DV17', 'Xét nghiệm mỡ máu', 'MULTI_VALUE', true),
               ('DV01', 'Xét nghiệm đường huyết mao mạch', 'NUMBER', true),
               ('DV05', 'Xét nghiệm tìm máu ẩn trong phân', 'CHOICE', true),
               ('DV02', 'Tổng phân tích nước tiểu 10 thông số', 'MULTI_VALUE', true)
@@ -216,7 +221,7 @@ class DoctorWorkflowTest {
         String path = DOCTOR + "/exams/" + json.readTree(received).get("examCode").asText();
         mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.indications.length()").value(4))
-                .andExpect(jsonPath("$.indications[1].resultType").value("UNSPECIFIED"))
+                .andExpect(jsonPath("$.indications[1].resultType").value("TEXT"))
                 .andExpect(jsonPath("$.indications[2].maChiDinh").value("TQ-03"))
                 .andExpect(jsonPath("$.indications[2].resultType").value("TEXT"));
 
@@ -263,6 +268,23 @@ class DoctorWorkflowTest {
         mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.indications.length()").value(6))
                 .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-03')].value").value("Kết quả kiểm thử tổng quát"));
+
+        saveIndication(packageCode, "TQ-08", "Đo huyết áp");
+        saveIndication(packageCode, "TQ-09", "Xét nghiệm mỡ máu");
+        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.indications[6].fields[0].code").value("systolic"))
+                .andExpect(jsonPath("$.indications[6].fields[1].unit").value("mmHg"))
+                .andExpect(jsonPath("$.indications[7].fields[3].code").value("triglycerides"));
+        send(put(path + "/vitals"), token, """
+                {"indicationResults":{"TQ-08":{"systolic":"văn bản"}}}
+                """).andExpect(status().isBadRequest());
+        send(put(path + "/vitals"), token, """
+                {"indicationResults":{"TQ-08":{"systolic":"120","diastolic":"80"},
+                 "TQ-09":{"total-cholesterol":"4,2","hdl":"1,6","ldl":"2,1","triglycerides":"1,0"}}}
+                """).andExpect(status().isOk());
+        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-08' && @.fieldCode == 'diastolic')].value").value("80"))
+                .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-09' && @.fieldCode == 'hdl')].value").value("1.6"));
     }
 
     private void saveIndication(String packageCode, String id, String name) {
