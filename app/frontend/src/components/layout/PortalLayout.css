@@ -1,4 +1,4 @@
-.portal-shell {
+.portal-theme {
   --portal-primary: #2463eb;
   --portal-primary-hover: #184ab5;
   --portal-primary-soft: #eaf1ff;
@@ -10,6 +10,9 @@
   --portal-surface: #f7f9fc;
   --portal-hover: #edf3fd;
   --portal-focus: #84adff;
+}
+
+.portal-shell {
   display: grid;
   grid-template: 76px 1fr / 230px minmax(0, 1fr);
   min-height: 100vh;
