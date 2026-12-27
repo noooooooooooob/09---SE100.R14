@@ -1,12 +1,4 @@
-import "./ManagerOperations.css";
-import {
-  AlertTriangle,
-  CalendarDays,
-  CalendarPlus,
-  Check,
-  Pencil,
-  RefreshCw,
-} from "lucide-react";
+import { AlertTriangle, CalendarDays, CalendarPlus, Check, Pencil, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { HealthStation } from "../../../types/doctorAccount";
@@ -24,11 +16,7 @@ export default function ExamShiftsPage() {
   const [stationReload, setStationReload] = useState(0);
   const [stations, setStations] = useState<HealthStation[] | null>(null);
   const [stationError, setStationError] = useState("");
-  const [result, setResult] = useState<{
-    key: string;
-    items: ExamShift[];
-    error?: string;
-  } | null>(null);
+  const [result, setResult] = useState<{ key: string; items: ExamShift[]; error?: string } | null>(null);
   const [dialog, setDialog] = useState<{ shift?: ExamShift } | null>(null);
   const [notice, setNotice] = useState("");
   const filterKey = JSON.stringify([date, stationCode, reload]);
@@ -38,14 +26,10 @@ export default function ExamShiftsPage() {
   useEffect(() => {
     const request = new AbortController();
     void listHealthStations(request.signal)
-      .then((data) => {
-        if (!request.signal.aborted) setStations(data);
-      })
+      .then((data) => { if (!request.signal.aborted) setStations(data); })
       .catch((err: unknown) => {
         if (!request.signal.aborted) {
-          setStationError(
-            err instanceof Error ? err.message : "Không tải được trạm y tế.",
-          );
+          setStationError(err instanceof Error ? err.message : "Không tải được trạm y tế.");
         }
       });
     return () => request.abort();
@@ -54,17 +38,10 @@ export default function ExamShiftsPage() {
   useEffect(() => {
     const request = new AbortController();
     void listExamShifts(date, stationCode, request.signal)
-      .then((data) => {
-        if (!request.signal.aborted) setResult({ key: filterKey, items: data });
-      })
+      .then((data) => { if (!request.signal.aborted) setResult({ key: filterKey, items: data }); })
       .catch((err: unknown) => {
         if (!request.signal.aborted) {
-          setResult({
-            key: filterKey,
-            items: [],
-            error:
-              err instanceof Error ? err.message : "Không tải được ca khám.",
-          });
+          setResult({ key: filterKey, items: [], error: err instanceof Error ? err.message : "Không tải được ca khám." });
         }
       });
     return () => request.abort();
@@ -77,107 +54,57 @@ export default function ExamShiftsPage() {
     setParams(query, { replace: true });
   }
 
-  const [partial, setPartial] = useState(false);
-  function saved(
-    shift: ExamShift,
-    _edited: boolean,
-    message: string,
-    hasErrors: boolean,
-  ) {
+  const [partial,setPartial] = useState(false);
+  function saved(shift: ExamShift, _edited: boolean, message: string, hasErrors: boolean) {
     setDialog(null);
     setPartial(hasErrors);
     setNotice(message);
-    changeFilters(shift.date, stationCode ? (shift.stationCode ?? "") : "");
+    changeFilters(shift.date, stationCode ? shift.stationCode ?? "" : "");
     setReload((key) => key + 1);
   }
 
   return (
-    <section className="manager-page ops-page">
+    <section className="manager-page">
       <header className="manager-page-heading">
         <div>
           <h1>Quản lý ca khám</h1>
           <p>Tạo khung giờ khám và phân công bác sĩ theo trạm y tế.</p>
         </div>
-        <button
-          type="button"
-          className="manager-button primary"
-          disabled={!stations?.length}
-          onClick={() => {
-            setNotice("");
-            setDialog({});
-          }}
-        >
+        <button type="button" className="manager-button primary" disabled={!stations?.length}
+          onClick={() => { setNotice(""); setDialog({}); }}>
           <CalendarPlus size={17} aria-hidden="true" /> Tạo ca khám
         </button>
       </header>
 
-      {notice && (
-        <div
-          className={partial ? "manager-alert error" : "manager-alert success"}
-          role={partial ? "alert" : "status"}
-        >
-          <Check size={17} aria-hidden="true" />
-          {notice}
-        </div>
-      )}
+      {notice && <div className={partial?"manager-alert error":"manager-alert success"} role={partial?"alert":"status"}>{!partial && <Check size={17} aria-hidden="true" />}{notice}</div>}
       {stationError && (
         <div className="manager-alert error" role="alert">
           <AlertTriangle size={17} aria-hidden="true" />
           <span>{stationError}</span>
-          <button
-            type="button"
-            className="mg-link"
-            onClick={() => {
-              setStationError("");
-              setStationReload((key) => key + 1);
-            }}
-          >
-            Thử lại
-          </button>
+          <button type="button" className="mg-link" onClick={() => { setStationError(""); setStationReload((key) => key + 1); }}>Thử lại</button>
         </div>
       )}
-      {stations?.length === 0 && (
-        <p className="manager-callout warning">
-          Chưa có trạm y tế để phân công ca khám.
-        </p>
-      )}
+      {stations?.length === 0 && <p className="manager-callout warning">Chưa có trạm y tế để phân công ca khám.</p>}
 
       <div className="manager-toolbar-card exam-shift-filters">
-        <label className="manager-field">
-          Ngày khám
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => {
-              if (event.target.value && event.target.value !== date) {
-                setNotice("");
-                changeFilters(event.target.value, stationCode);
-              }
-            }}
-          />
-        </label>
-        <label className="manager-field">
-          Trạm y tế
-          <select
-            value={stationCode}
-            disabled={!stations}
-            onChange={(event) => {
+        <label className="manager-field">Ngày khám
+          <input type="date" value={date} onChange={(event) => {
+            if (event.target.value && event.target.value !== date) {
               setNotice("");
-              changeFilters(date, event.target.value);
-            }}
-          >
+              changeFilters(event.target.value, stationCode);
+            }
+          }} />
+        </label>
+        <label className="manager-field">Trạm y tế
+          <select value={stationCode} disabled={!stations} onChange={(event) => {
+            setNotice("");
+            changeFilters(date, event.target.value);
+          }}>
             <option value="">Tất cả trạm</option>
-            {stations?.map((station) => (
-              <option key={station.id} value={station.id}>
-                {station.name}
-              </option>
-            ))}
+            {stations?.map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
           </select>
         </label>
-        <Link
-          to={`/manager/appointments?date=${date}&stationCode=${encodeURIComponent(stationCode)}`}
-          className="manager-button secondary"
-        >
+        <Link to={`/manager/appointments?date=${date}&stationCode=${encodeURIComponent(stationCode)}`} className="manager-button secondary">
           <CalendarDays size={16} aria-hidden="true" /> Điều phối lịch khám
         </Link>
       </div>
@@ -188,25 +115,15 @@ export default function ExamShiftsPage() {
             <h2>Danh sách ca khám</h2>
             <p>Ca đã bắt đầu hoặc đã có phiếu đăng ký chỉ được xem.</p>
           </div>
-          <button
-            type="button"
-            className="manager-button secondary"
-            disabled={!current}
-            onClick={() => setReload((key) => key + 1)}
-          >
+          <button type="button" className="manager-button secondary" disabled={!current} onClick={() => setReload((key) => key + 1)}>
             <RefreshCw size={16} aria-hidden="true" /> Làm mới
           </button>
         </header>
 
         {!current ? (
-          <p className="exam-shift-help" role="status">
-            Đang tải ca khám…
-          </p>
+          <p className="exam-shift-help" role="status">Đang tải ca khám…</p>
         ) : current.error ? (
-          <div className="manager-alert error" role="alert">
-            <AlertTriangle size={17} aria-hidden="true" />
-            {current.error}
-          </div>
+          <div className="manager-alert error" role="alert"><AlertTriangle size={17} aria-hidden="true" />{current.error}</div>
         ) : items.length === 0 ? (
           <div className="manager-empty compact">
             <CalendarDays size={24} aria-hidden="true" />
@@ -215,91 +132,27 @@ export default function ExamShiftsPage() {
           </div>
         ) : (
           <div className="manager-table-wrap">
-            <table
-              className="manager-table exam-shift-table"
-              role="table"
-              aria-label="Ca khám"
-            >
+            <table className="manager-table exam-shift-table" role="table" aria-label="Ca khám">
               <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" role="columnheader">
-                    Khung giờ
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Trạm y tế
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Bác sĩ
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Lượt đã đặt
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Trạng thái
-                  </th>
-                  <th scope="col" role="columnheader">
-                    Thao tác
-                  </th>
-                </tr>
+                <tr role="row"><th scope="col" role="columnheader">Khung giờ</th><th scope="col" role="columnheader">Trạm y tế</th><th scope="col" role="columnheader">Bác sĩ</th>
+                  <th scope="col" role="columnheader">Lượt đã đặt</th><th scope="col" role="columnheader">Thao tác</th></tr>
               </thead>
               <tbody role="rowgroup">
                 {items.map((shift) => (
                   <tr role="row" key={shift.id}>
-                    <td role="cell" className="exam-shift-slot">
-                      <strong>
-                        {shift.startTime?.slice(0, 5) ?? "—"} –{" "}
-                        {shift.endTime?.slice(0, 5) ?? "—"}
-                      </strong>
-                    </td>
-                    <td role="cell">
-                      {shift.stationName ||
-                        shift.stationCode ||
-                        "Chưa gán trạm"}
-                    </td>
+                    <td role="cell" className="exam-shift-slot"><strong>{shift.startTime?.slice(0, 5) ?? "—"} – {shift.endTime?.slice(0, 5) ?? "—"}</strong></td>
+                    <td role="cell">{shift.stationName || shift.stationCode || "Chưa gán trạm"}</td>
                     <td role="cell">{shift.doctorName || "Chưa gán bác sĩ"}</td>
-                    <td role="cell">
-                      {shift.booked}
-                      <span
-                        className="exam-shift-mobile-caption"
-                        aria-hidden="true"
-                      >
-                        {" "}
-                        lượt đã đặt
-                      </span>
-                    </td>
-                    <td role="cell">
-                      <span
-                        className={`manager-status ${shift.editBlockedReason ? "warning" : "positive"}`}
-                      >
-                        {shift.editBlockedReason
-                          ? "Đã khóa · Chỉ xem"
-                          : "Có thể sửa"}
-                      </span>
-                      {shift.editBlockedReason && (
-                        <details className="ops-lock-reason">
-                          <summary>Lý do khóa</summary>
-                          <p>{shift.editBlockedReason}</p>
-                        </details>
-                      )}
-                    </td>
-                    <td role="cell" className="exam-shift-table-action">
-                      {shift.editBlockedReason ? (
-                        <span>—</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="manager-button secondary exam-shift-edit"
-                          disabled={!stations?.length}
-                          aria-label={`Sửa ca ${shift.startTime?.slice(0, 5) ?? ""} của ${shift.doctorName ?? "bác sĩ chưa được gán"}`}
-                          onClick={() => {
-                            setNotice("");
-                            setDialog({ shift });
-                          }}
-                        >
-                          <Pencil size={14} aria-hidden="true" /> Sửa
-                        </button>
-                      )}
-                    </td>
+                    <td role="cell">{shift.booked}<span className="exam-shift-mobile-caption" aria-hidden="true"> lượt đã đặt</span></td>
+                    <td role="cell" className="exam-shift-table-action">{shift.editBlockedReason ? (
+                      <><span className="manager-status warning">Chỉ xem</span><small>{shift.editBlockedReason}</small></>
+                    ) : (
+                      <button type="button" className="manager-button secondary exam-shift-edit" disabled={!stations?.length}
+                        aria-label={`Sửa ca ${shift.startTime?.slice(0, 5) ?? ""} của ${shift.doctorName ?? "bác sĩ chưa được gán"}`}
+                        onClick={() => { setNotice(""); setDialog({ shift }); }}>
+                        <Pencil size={14} aria-hidden="true" /> Sửa
+                      </button>
+                    )}</td>
                   </tr>
                 ))}
               </tbody>
@@ -309,14 +162,8 @@ export default function ExamShiftsPage() {
       </section>
 
       {dialog && stations && (
-        <ExamShiftDialog
-          shift={dialog.shift}
-          initialDate={date}
-          initialStation={stationCode}
-          stations={stations}
-          onClose={() => setDialog(null)}
-          onSaved={saved}
-        />
+        <ExamShiftDialog shift={dialog.shift} initialDate={date} initialStation={stationCode} stations={stations}
+          onClose={() => setDialog(null)} onSaved={saved} />
       )}
     </section>
   );
