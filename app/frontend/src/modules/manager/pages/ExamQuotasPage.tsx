@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ExamQuota } from '../../../types/examQuota';
 import QuotaForm from '../components/QuotaForm';
 import QuotaTable from '../components/QuotaTable';
@@ -12,9 +12,11 @@ export default function ExamQuotasPage() {
   const ready = !list.loading && !list.error;
   const supportsArea = ready && list.data.every(q => q.area !== undefined || q.actual !== undefined);
   const { stations, loaded: stationsLoaded, error: stationError, reload: reloadStations } = useHealthStations();
-  const [editing, setEditing] = useState<ExamQuota | null>(null);
+  const [editing, setEditing] = useState<ExamQuota | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (editing !== undefined) panelRef.current?.scrollIntoView({behavior:"smooth",block:"start"}); }, [editing !== undefined]);
   return (
     <div className="mg-page mg-page-wide">
       <header className="manager-page-heading">
@@ -22,6 +24,7 @@ export default function ExamQuotasPage() {
           <h1>Thiết lập chỉ tiêu khám</h1>
           <p>Phân bổ hạn ngạch khám miễn phí cho từng trạm y tế.</p>
         </div>
+        <button type="button" className="mg-btn mg-btn-dark" disabled={!ready || !stationsLoaded} onClick={()=>{setNotice(null);setEditing(null);}}>Tạo chỉ tiêu mới</button>
       </header>
 
       {notice && (
@@ -39,7 +42,7 @@ export default function ExamQuotasPage() {
         </div>
       )}
 
-      <div className="mg-split">
+      <div className="manager-inline-stack">
         <section className="mg-card mg-list">
           <label className="mg-field">
             {supportsArea ? 'Tìm theo kỳ, trạm hoặc thôn, tổ' : 'Tìm theo kỳ hoặc trạm'}
@@ -56,25 +59,25 @@ export default function ExamQuotasPage() {
           />}
         </section>
 
-        {ready && (
+        <div ref={panelRef} className="manager-inline-panel">{ready && editing !== undefined && (
           <QuotaForm
             key={editing?.id ?? 'new'}
             quota={editing}
             stations={stations}
             stationsLoaded={stationsLoaded}
             supportsArea={supportsArea}
-            onCancel={() => setEditing(null)}
+            onCancel={() => setEditing(undefined)}
             onSaved={(saved, wasEdit) => {
               setNotice(
                 wasEdit
                   ? `Đã cập nhật chỉ tiêu của ${saved.stationName ?? saved.stationCode}.`
                   : `Đã lưu chỉ tiêu cho ${saved.stationName ?? saved.stationCode}.`,
               );
-              setEditing(null);
+              setEditing(undefined);
               list.reload();
             }}
           />
-        )}
+        )}</div>
       </div>
     </div>
   );

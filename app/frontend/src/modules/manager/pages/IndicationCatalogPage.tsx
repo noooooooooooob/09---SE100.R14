@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {http} from "../../../services/http";
 import {useAction,useManagerQuery} from "../hooks/useManagerQuery";
 import {Feedback} from "../components/ManagerTools";
@@ -22,6 +22,8 @@ export default function IndicationCatalogPage(){
     (r.code+" "+r.name).toLocaleLowerCase("vi-VN").includes(search.trim().toLocaleLowerCase("vi-VN")))??[];
   const canEdit=catalog.data?.canEdit===true;
   const route=(code:string)=>ROOT+"/"+encodeURIComponent(code);
+  const panelRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(editor!==undefined)panelRef.current?.scrollIntoView({behavior:"smooth",block:"start"});},[editor]);
   return <section className="manager-page ql-work">
     <header className="manager-page-heading"><div><h1>Quản lý chỉ định</h1>
       <p>Danh mục dùng chung cho gói khám. Đơn giá được thiết lập theo từng gói.</p></div>
@@ -29,22 +31,6 @@ export default function IndicationCatalogPage(){
     </header>
     <Feedback {...catalog}/><Feedback {...action}/>
     {catalog.data && !canEdit && <p>Chỉ quản lý toàn hệ thống được sửa danh mục dùng chung.</p>}
-    {editor!==undefined && canEdit && <form key={editor?.code??"new"} className="manager-card ql-box ql-controls" onSubmit={e=>{
-      e.preventDefault();
-      const data=new FormData(e.currentTarget);
-      const body={code:String(data.get("code")),name:String(data.get("name")).trim(),resultType:data.get("resultType")};
-      void action.run(async()=>{
-        await http<Entry>(editor?route(editor.code):ROOT,{method:editor?"PUT":"POST",body:JSON.stringify(body)});
-        edit(undefined);catalog.refresh();
-      },"Đã lưu chỉ định");
-    }}>
-      <label className="manager-field">Mã dịch vụ<input name="code" defaultValue={editor?.code??""} pattern="[A-Za-z0-9_\-]{1,16}" maxLength={16} required readOnly={!!editor}/></label>
-      <label className="manager-field">Tên chỉ định<input name="name" required maxLength={150} defaultValue={editor?.name??""}/></label>
-      <label className="manager-field">Kiểu kết quả<select name="resultType" defaultValue={editor?.resultType??"UNSPECIFIED"}>
-        {Object.entries(labels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-      <button className="manager-button primary" disabled={action.busy}>Lưu</button>
-      <button type="button" className="manager-button secondary" disabled={action.busy} onClick={()=>{edit(undefined);action.reset();}}>Hủy</button>
-    </form>}
     <div className="manager-card ql-box ql-controls">
       <label className="manager-field">Tìm chỉ định<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Mã hoặc tên"/></label>
       <label className="manager-field">Trạng thái<select value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -68,5 +54,24 @@ export default function IndicationCatalogPage(){
         </td>}</tr>)}
       {!rows.length && <tr><td colSpan={canEdit?5:4}>Không có chỉ định phù hợp.</td></tr>}</tbody>
     </table></div>}
+    <div ref={panelRef} className="manager-inline-panel">
+    {editor!==undefined && canEdit && <form key={editor?.code??"new"} className="mg-card manager-inline-form" onSubmit={e=>{
+      e.preventDefault();
+      const data=new FormData(e.currentTarget);
+      const body={code:String(data.get("code")),name:String(data.get("name")).trim(),resultType:data.get("resultType")};
+      void action.run(async()=>{
+        await http<Entry>(editor?route(editor.code):ROOT,{method:editor?"PUT":"POST",body:JSON.stringify(body)});
+        edit(undefined);catalog.refresh();
+      },"Đã lưu chỉ định");
+    }}>
+      <h2>{editor?"Sửa chỉ định":"Tạo chỉ định mới"}</h2>
+      <label className="manager-field">Mã dịch vụ<input name="code" defaultValue={editor?.code??""} pattern="[A-Za-z0-9_\-]{1,16}" maxLength={16} required readOnly={!!editor}/></label>
+      <label className="manager-field">Tên chỉ định<input name="name" required maxLength={150} defaultValue={editor?.name??""}/></label>
+      <label className="manager-field">Kiểu kết quả<select name="resultType" defaultValue={editor?.resultType??"UNSPECIFIED"}>
+        {Object.entries(labels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+      <div className="manager-inline-actions"><button className="manager-button primary" disabled={action.busy}>Lưu</button>
+      <button type="button" className="manager-button secondary" disabled={action.busy} onClick={()=>{edit(undefined);action.reset();}}>Hủy</button></div>
+    </form>}
+    </div>
   </section>;
 }

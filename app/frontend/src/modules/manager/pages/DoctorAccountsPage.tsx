@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DoctorAccount } from '../../../types/doctorAccount';
 import ConfirmStatusDialog from '../components/ConfirmStatusDialog';
 import CreateDoctorForm from '../components/CreateDoctorForm';
@@ -16,7 +16,7 @@ interface Pending {
 export default function DoctorAccountsPage() {
   const list = useDoctorAccounts();
   const { stations, loaded: stationsLoaded, error: stationError, reload: reloadStations } = useHealthStations();
-  const [editing, edit] = useState<DoctorAccount | null>(null);
+  const [editing, edit] = useState<DoctorAccount | null | undefined>(undefined);
   const [pending, setPending] = useState<Pending | null>(null);
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -42,6 +42,8 @@ export default function DoctorAccountsPage() {
   const rows = list.data?.content ?? [];
   const totalPages = list.data?.totalPages ?? 0;
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (editing !== undefined) panelRef.current?.scrollIntoView({behavior:"smooth",block:"start"}); }, [editing !== undefined]);
   return (
     <div className="mg-page">
       <header className="manager-page-heading">
@@ -49,6 +51,7 @@ export default function DoctorAccountsPage() {
           <h1>Quản lý tài khoản bác sĩ</h1>
           <p>Tạo, chỉnh sửa và quản lý quyền đăng nhập của bác sĩ.</p>
         </div>
+        <button type="button" className="mg-btn mg-btn-dark" disabled={!stationsLoaded} onClick={()=>{setNotice(null);edit(null);}}>Tạo tài khoản bác sĩ</button>
       </header>
 
       <div className="mg-toolbar mg-filter-row">
@@ -114,22 +117,23 @@ export default function DoctorAccountsPage() {
         )}
       </section>
 
-      <CreateDoctorForm key={editing?.id ?? "new"} doctor={editing} onCancel={()=>edit(null)}
+      <div ref={panelRef} className="manager-inline-panel">{editing !== undefined && <CreateDoctorForm key={editing?.id ?? "new"} doctor={editing} onCancel={()=>edit(undefined)}
         stations={stations}
         stationsLoaded={stationsLoaded}
         onCreated={(account) => {
           if(editing) {
-            edit(null);
+            edit(undefined);
             setNotice("Đã cập nhật hồ sơ " + account.fullName);
             list.reload();
             return;
           }
+          edit(undefined);
           list.setKeyword("");
           list.setStatus("");
           setNotice(`Đã tạo tài khoản ${account.maBacSi ?? ''} cho ${account.fullName}. Bác sĩ đăng nhập bằng tên đăng nhập "${account.identifier}" (hoặc số điện thoại) và mật khẩu vừa đặt.`);
           list.reloadFirstPage();
         }}
-      />
+      />}</div>
 
       {pending && (
         <ConfirmStatusDialog stations={stations}

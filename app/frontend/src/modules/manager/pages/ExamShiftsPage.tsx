@@ -162,7 +162,7 @@ export default function ExamShiftsPage() {
       </section>
 
       {dialog && stations && (
-        <ExamShiftDialog shift={dialog.shift} initialDate={date} initialStation={stationCode} stations={stations}
+        <ExamShiftDialog key={dialog.shift?.id ?? "new"} shift={dialog.shift} initialDate={date} initialStation={stationCode} stations={stations}
           onClose={() => setDialog(null)} onSaved={saved} />
       )}
     </section>
