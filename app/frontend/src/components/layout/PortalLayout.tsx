@@ -38,7 +38,7 @@ export default function PortalLayout({
   );
 
   return (
-    <div className={`portal-shell ${shell}`}>
+    <div className={`portal-theme portal-shell ${shell}`}>
       <a className="portal-skip" href={`#${mainId}`}>Đến nội dung chính</a>
       <header className="portal-header">
         <Link to={home} onClick={onHomeClick} className="portal-brand">
