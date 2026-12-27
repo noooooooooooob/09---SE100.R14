@@ -9,8 +9,10 @@ import com.nhom09.backend.common.identity.auth.dto.response.RegisterResponse;
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.common.identity.security.userdetails.AccountUserDetailsService;
 import com.nhom09.backend.common.identity.user.model.Account;
+import com.nhom09.backend.common.identity.user.model.AccountSession;
 import com.nhom09.backend.common.identity.user.model.enums.Role;
 import com.nhom09.backend.common.identity.user.repository.AccountRepository;
+import com.nhom09.backend.common.identity.user.repository.AccountSessionRepository;
 import com.nhom09.backend.common.identity.user.repository.NguoiDanRepository;
 import com.nhom09.backend.common.identity.user.repository.NguoiDungRepository;
 import com.nhom09.backend.common.identity.user.repository.SoSucKhoeRepository;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.UUID;
@@ -31,6 +34,7 @@ import java.util.UUID;
 @Service
 public class AuthService {
     private final AccountRepository accountRepository;
+    private final AccountSessionRepository sessions;
     private final NguoiDungRepository nguoiDungRepository;
     private final NguoiDanRepository nguoiDanRepository;
     private final SoSucKhoeRepository soSucKhoeRepository;
@@ -39,6 +43,7 @@ public class AuthService {
 
     public AuthService(
             AccountRepository accountRepository,
+            AccountSessionRepository sessions,
             NguoiDungRepository nguoiDungRepository,
             NguoiDanRepository nguoiDanRepository,
             SoSucKhoeRepository soSucKhoeRepository,
@@ -46,6 +51,7 @@ public class AuthService {
             JwtService jwtService
     ) {
         this.accountRepository = accountRepository;
+        this.sessions = sessions;
         this.nguoiDungRepository = nguoiDungRepository;
         this.nguoiDanRepository = nguoiDanRepository;
         this.soSucKhoeRepository = soSucKhoeRepository;
@@ -110,7 +116,7 @@ public class AuthService {
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest request) {
         String identifier = request.identifier().strip().toLowerCase(Locale.ROOT);
         String compact = identifier.replaceAll("\\s+", "");
@@ -119,7 +125,8 @@ public class AuthService {
         String phone = numericIdentifier ? AccountUserDetailsService.toLocalPhone(normalized) : normalized;
         String altPhone = AccountUserDetailsService.toIntlPhone(phone);
 
-        Account account = accountRepository.findByLoginIdentifier(normalized, phone, altPhone)
+        Account account = accountRepository.findLoginAccountId(normalized, phone, altPhone)
+                .flatMap(accountRepository::findByIdForAuthUpdate)
                 .filter(a -> passwordEncoder.matches(request.password(), a.getPasswordHash()))
                 .orElseThrow(() -> new BadCredentialsException("Sai tài khoản hoặc mật khẩu"));
 
@@ -127,9 +134,7 @@ public class AuthService {
             throw new LockedException("Tài khoản đã bị khóa. Vui lòng liên hệ quản lý.");
         }
 
-        String token = account.getRole() == Role.QUAN_LY
-                ? jwtService.generateManagerToken(account.getIdentifier(), account.getId())
-                : jwtService.generateToken(account.getIdentifier());
+        String token = issueToken(account);
         CitizenMeta meta = resolveCitizenMeta(account);
 
         return new LoginResponse(
@@ -163,13 +168,18 @@ public class AuthService {
         );
     }
 
+    @Transactional
     public void logout(AccountPrincipal user) {
-        if (user != null && user.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(user.getAccountId());
+        if (user.getRole() == Role.QUAN_LY) {
+            jwtService.endManagerSessions(user.getAccountId());
+        } else if (user.getSessionId() != null) {
+            sessions.revoke(user.getSessionId(), user.getAccountId());
+        }
     }
 
     @Transactional
     public void changePassword(AccountPrincipal principal, ChangePasswordRequest request) {
-        Account account = accountRepository.findById(principal.getAccountId())
+        Account account = accountRepository.findByIdForAuthUpdate(principal.getAccountId())
                 .orElseThrow(() -> new BadCredentialsException("Không tìm thấy tài khoản"));
 
         if (!passwordEncoder.matches(request.currentPassword(), account.getPasswordHash())) {
@@ -183,9 +193,7 @@ public class AuthService {
             throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
         }
 
-        account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        accountRepository.save(account);
-        if (account.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(account.getId());
+        replacePassword(account, request.newPassword());
     }
 
     @Transactional
@@ -195,12 +203,31 @@ public class AuthService {
         String altPhone = AccountUserDetailsService.toIntlPhone(phone);
 
         validateBcryptPassword(newPassword);
-        Account account = accountRepository.findByLoginIdentifier(normalized, phone, altPhone)
+        Account account = accountRepository.findLoginAccountId(normalized, phone, altPhone)
+                .flatMap(accountRepository::findByIdForAuthUpdate)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản tương ứng"));
 
+        replacePassword(account, newPassword);
+    }
+
+    private void replacePassword(Account account, String newPassword) {
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
-        if (account.getRole() == Role.QUAN_LY) jwtService.endManagerSessions(account.getId());
+        if (account.getRole() == Role.QUAN_LY) {
+            jwtService.endManagerSessions(account.getId());
+        } else {
+            sessions.revokeAll(account.getId());
+        }
+    }
+
+    private String issueToken(Account account) {
+        if (account.getRole() == Role.QUAN_LY) {
+            return jwtService.generateManagerToken(account.getIdentifier(), account.getId());
+        }
+        var issued = jwtService.generateSessionToken(account.getIdentifier());
+        sessions.deleteExpired(account.getId(), Instant.now());
+        sessions.save(new AccountSession(issued.sessionId(), account.getId(), issued.expiresAt()));
+        return issued.token();
     }
 
     private CitizenMeta resolveCitizenMeta(Account account) {

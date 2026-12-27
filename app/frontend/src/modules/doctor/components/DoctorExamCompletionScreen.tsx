@@ -13,7 +13,8 @@ import {
 import { useEffect, useState } from "react";
 import { scrollToFirstError } from "../utils/scrollToError";
 import { formatReferralDate, REFERRAL_STATUS_LABELS } from "../data/doctorReferralsData";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
+import { labResultValue } from "../data/doctorVitalsConfig";
+import type { DoctorLabResult } from "../types/doctor";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -30,6 +31,7 @@ import "./DoctorExamCompletionScreen.css";
 interface DoctorExamCompletionScreenProps {
   appointment: DoctorAppointment;
   vitals: DoctorVitalsDraft;
+  labResults: DoctorLabResult[];
   conclusion: DoctorConclusionDraft;
   prescription: DoctorPrescriptionDraft;
   prescriptionConfirmed: boolean;
@@ -41,7 +43,7 @@ interface DoctorExamCompletionScreenProps {
   onFinish: () => void;
 }
 
-function getRecordedVitals(vitals: DoctorVitalsDraft) {
+function getRecordedVitals(vitals: DoctorVitalsDraft, labResults: DoctorLabResult[]) {
   const bmi = calculateBmi(vitals);
   const measurements = [
     { label: "Huyết áp", value: vitals.systolic && vitals.diastolic ? `${vitals.systolic}/${vitals.diastolic} mmHg` : "Chưa nhập" },
@@ -52,20 +54,9 @@ function getRecordedVitals(vitals: DoctorVitalsDraft) {
     { label: "Mạch", value: vitals.pulse ? `${vitals.pulse} lần/phút` : "Chưa nhập" },
     { label: "Nhiệt độ", value: vitals.temperatureC ? `${vitals.temperatureC}°C` : "Chưa nhập" },
   ];
-  const labs = DOCTOR_VITALS_LAB_ITEMS.flatMap(({ id, label, unit }) => {
-    const value = vitals.labResults[id]?.trim();
-    return value ? [{ label, value: `${value}${unit === "Kết quả" ? "" : ` ${unit}`}` }] : [];
-  });
-  const hasValues = [
-    vitals.heightCm,
-    vitals.weightKg,
-    vitals.waistCm,
-    vitals.systolic,
-    vitals.diastolic,
-    vitals.pulse,
-    vitals.temperatureC,
-    ...Object.values(vitals.labResults),
-  ].some((value) => value.trim());
+  const labs = labResults.map((item) => ({ label: item.name ?? "Kết quả", value: labResultValue(item) }));
+  const { indicationResults: _indicationResults, ...measurementsDraft } = vitals;
+  const hasValues = labs.length > 0 || Object.values(measurementsDraft).some((value) => value.trim());
 
   return { measurements, labs, hasValues };
 }
@@ -110,6 +101,7 @@ function formatTimeInput(nextRaw: string, previous: string): string {
 export default function DoctorExamCompletionScreen({
   appointment,
   vitals,
+  labResults,
   conclusion,
   prescription,
   prescriptionConfirmed,
@@ -124,7 +116,7 @@ export default function DoctorExamCompletionScreen({
   useEffect(() => {
     if (errors.length) scrollToFirstError(".doctor-completion-errors");
   }, [errors]);
-  const { measurements, labs, hasValues } = getRecordedVitals(vitals);
+  const { measurements, labs, hasValues } = getRecordedVitals(vitals, labResults);
   const hasConclusion = conclusion.riskLevel !== null && Boolean(conclusion.conclusion.trim());
   const normalizedFollowUpTime = normalizeTime24h(draft.followUpTime);
   const adviceComplete = Boolean(draft.advice.trim())

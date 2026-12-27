@@ -1,6 +1,7 @@
 package com.nhom09.backend.common.identity.auth.service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -38,12 +39,19 @@ public class JwtService {
     private final ConcurrentHashMap<UUID, String> managerSessions = new ConcurrentHashMap<>();
     private final Set<String> revokedManagerSessions = ConcurrentHashMap.newKeySet();
 
-    public String generateToken(String subject) {
-        return sign(subject, null);
+    public SessionToken generateSessionToken(String subject) {
+        UUID sessionId = UUID.randomUUID();
+        Instant now = Instant.now();
+        Instant expiresAt = now.plusMillis(expirationMs);
+        String token = tokenBuilder(subject, now, expiresAt).id(sessionId.toString()).signWith(signingKey).compact();
+        return new SessionToken(token, sessionId, expiresAt);
     }
 
     public String generateManagerToken(String subject, UUID accountId) {
-        return sign(subject, managerSessions.computeIfAbsent(accountId, ignored -> UUID.randomUUID().toString()));
+        String session = managerSessions.computeIfAbsent(accountId, ignored -> UUID.randomUUID().toString());
+        Instant now = Instant.now();
+        return tokenBuilder(subject, now, now.plusMillis(expirationMs))
+                .id(UUID.randomUUID().toString()).claim("managerSession", session).signWith(signingKey).compact();
     }
 
     public void endManagerSessions(UUID accountId) {
@@ -65,14 +73,11 @@ public class JwtService {
         return expected == null || expected.equals(sessionId);
     }
 
-    private String sign(String subject, String session) {
-        Instant now = Instant.now();
-        var builder = Jwts.builder()
+    private JwtBuilder tokenBuilder(String subject, Instant now, Instant expiresAt) {
+        return Jwts.builder()
                 .subject(subject)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusMillis(expirationMs)));
-        if (session != null) builder.id(UUID.randomUUID().toString()).claim("managerSession", session);
-        return builder.signWith(signingKey).compact();
+                .expiration(Date.from(expiresAt));
     }
 
     public Claims parse(String token) {
@@ -90,4 +95,6 @@ public class JwtService {
     public long getExpirationSeconds() {
         return expirationMs / 1000;
     }
+
+    public record SessionToken(String token, UUID sessionId, Instant expiresAt) {}
 }

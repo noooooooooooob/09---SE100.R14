@@ -3,6 +3,9 @@ package com.nhom09.backend.common.identity.security.filter;
 import com.nhom09.backend.common.identity.auth.service.JwtService;
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.common.identity.security.userdetails.AccountUserDetailsService;
+import com.nhom09.backend.common.identity.user.model.enums.Role;
+import com.nhom09.backend.common.identity.user.repository.AccountSessionRepository;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,18 +20,23 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.util.UUID;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final AccountUserDetailsService userDetailsService;
+    private final AccountSessionRepository sessions;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
-            AccountUserDetailsService userDetailsService
+            AccountUserDetailsService userDetailsService,
+            AccountSessionRepository sessions
     ) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.sessions = sessions;
     }
 
     @Override
@@ -50,9 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (identifier != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 AccountPrincipal principal = (AccountPrincipal)
                         userDetailsService.loadUserByUsername(identifier);
-                if ((principal.getRole() != com.nhom09.backend.common.identity.user.model.enums.Role.QUAN_LY
-                        || jwtService.validManagerSession(principal.getAccountId(), claims))
-                        && principal.isEnabled() && principal.isAccountNonLocked()) {
+                if (principal.isEnabled() && principal.isAccountNonLocked() && authenticateSession(principal, claims)) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     principal, null, principal.getAuthorities());
@@ -65,5 +71,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean authenticateSession(AccountPrincipal principal, Claims claims) {
+        if (principal.getRole() == Role.QUAN_LY) {
+            return jwtService.validManagerSession(principal.getAccountId(), claims);
+        }
+        String rawId = claims.getId();
+        if (rawId == null) return false;
+        UUID sessionId = UUID.fromString(rawId);
+        if (!sessions.existsByIdAndAccountIdAndExpiresAtAfter(sessionId, principal.getAccountId(), Instant.now())) {
+            return false;
+        }
+        principal.setSessionId(sessionId);
+        return true;
     }
 }

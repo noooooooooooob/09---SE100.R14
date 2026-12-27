@@ -1,5 +1,7 @@
 package com.nhom09.backend.modules.doctor;
 
+import com.nhom09.backend.common.model.IndicationResultTemplate.ResultField;
+import com.nhom09.backend.common.model.IndicationResultTemplate.ResultType;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.dto.response.HealthRecordResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
@@ -28,7 +30,9 @@ public final class DoctorClinicalDtos {
             @Positive @Digits(integer = 4, fraction = 2) BigDecimal waistCm,
             @Positive Integer systolic, @Positive Integer diastolic, @Positive Integer pulse,
             @Positive @Digits(integer = 3, fraction = 1) BigDecimal temperatureC,
-            @Size(max = 3) Map<String, @Size(max = 2000) String> labResults) {}
+            @Size(max = 3) Map<String, @Size(max = 2000) String> labResults,
+            @Size(max = 100) Map<@Size(max = 64) String,
+                    @Size(max = 10) Map<@Size(max = 40) String, @Size(max = 2000) String>> indicationResults) {}
 
     public record Conclusion(
             @NotNull @Min(1) @Max(4) Integer riskLevel,
@@ -66,9 +70,12 @@ public final class DoctorClinicalDtos {
     public record ExamSummary(String code, String appointmentCode, OffsetDateTime examinedAt,
                               String packageCode, String status, Integer riskLevel, UUID patientId, String patientName) {}
     public record RiskRuleStatus(List<String> configuredMetrics) {}
+    public record Indication(String maChiDinh, String name, ResultType resultType, List<ResultField> fields) {}
+    public record LabResult(String name, String value, String unit, OffsetDateTime recordedAt,
+                            String maChiDinh, String fieldCode) {}
     public record ExamDetail(ExamSummary exam, Integer suggestedRiskLevel, String adjustmentReason,
                              String conclusion, String advice, HealthRecordResponse.VitalSigns vitals,
-                             List<HealthRecordResponse.LabResult> labResults, List<HealthRecordResponse.HealthAlert> alerts,
+                             List<LabResult> labResults, List<Indication> indications, List<HealthRecordResponse.HealthAlert> alerts,
                              HealthRecordResponse.Prescription prescription, Referral referral,
                              List<HealthRecordResponse.FollowUp> followUps) {}
 }

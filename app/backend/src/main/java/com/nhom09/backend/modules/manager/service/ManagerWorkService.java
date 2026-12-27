@@ -87,15 +87,18 @@ public class ManagerWorkService {
         scope.check(station);
         ManagerReports.period(from,to);
         check(name != null && !name.isBlank() && name.length() <= 100,"Tên đợt cần từ 1 đến 100 ký tự");
+        check(name != null && !name.isBlank() && name.length() <= 100,"Tên đợt cần từ 1 đến 100 ký tự");
         db.queryForList("select 1 from \"TRAMYTE\" where \"maTram\"=? for update", station);
         check(db.queryForList("with " + REVIEW_STATIONS + """
             select 1 from review_stations where "maTram"=? and "ngayBatDau"<=? and "ngayKetThuc">=?
+            """,station,to,from).isEmpty(),"Trạm đã có đợt giao với khoảng ngày này");
             """,station,to,from).isEmpty(),"Trạm đã có đợt giao với khoảng ngày này");
         String id = "GD-" + UUID.randomUUID();
         db.update("""
             insert into "DOTGIAMDINH" ("maDot","kyGiamDinh","ngayBatDau","ngayKetThuc","idQuanLy","trangThai")
             values (?,?,?,?,?,'DANG_GIAM_DINH')
             """,id,name.trim(),from,to,scope.actor());
+        check(load(id,station)>0,"Không có phiếu hoàn tất chưa giám định trong kỳ của trạm này");
         check(load(id,station)>0,"Không có phiếu hoàn tất chưa giám định trong kỳ của trạm này");
         return id;
     }
@@ -107,9 +110,11 @@ public class ManagerWorkService {
                 select "trangThai" from "DOTGIAMDINH" where "maDot"=? for update
                 """,String.class,id);
             check(statuses.equals(List.of("DANG_GIAM_DINH")), "Đợt đã khóa hoặc không tồn tại");
+            check(statuses.equals(List.of("DANG_GIAM_DINH")), "Đợt đã khóa hoặc không tồn tại");
         }
         var stations = db.queryForList("with " + REVIEW_STATIONS +
                 "select \"maTram\" from review_stations where \"maDot\"=?",String.class,id);
+        check(!stations.isEmpty(),"Đợt không tồn tại hoặc chưa xác định được một trạm duy nhất");
         check(!stations.isEmpty(),"Đợt không tồn tại hoặc chưa xác định được một trạm duy nhất");
         scope.check(stations.getFirst());
         return stations.getFirst();
@@ -131,6 +136,7 @@ public class ManagerWorkService {
         return db.update("""
             insert into "KETQUAGIAMDINH" ("maKetQua","maDot","maPhieuKham","ketQua","biGanCo","lyDoGanCo")
             select gen_random_uuid(),d."maDot",p."maPhieuKham",'CHO_XU_LY',true,
+              'Cần đối chiếu gói tại ngày khám, chi phí thực tế và tỷ lệ BHYT với chứng từ'
               'Cần đối chiếu gói tại ngày khám, chi phí thực tế và tỷ lệ BHYT với chứng từ'
             """ + ELIGIBLE + """
             and not exists(select 1 from "KETQUAGIAMDINH" k where k."maPhieuKham"=p."maPhieuKham")
@@ -173,7 +179,11 @@ public class ManagerWorkService {
                 then 'Nghi trùng lượt miễn phí trong năm' end) warnings,
               concat('Gói đăng ký ',coalesce(r."maGoi",'chưa ghi'),' · Định mức danh mục hiện tại ',
                 coalesce(g."dinhMucChiTra"::text,'chưa ghi'),' · Dịch vụ ',
+                then 'Nghi trùng lượt miễn phí trong năm' end) warnings,
+              concat('Gói đăng ký ',coalesce(r."maGoi",'chưa ghi'),' · Định mức danh mục hiện tại ',
+                coalesce(g."dinhMucChiTra"::text,'chưa ghi'),' · Dịch vụ ',
                 coalesce((select string_agg(distinct l."tenXetNghiem",', ') from "KETQUACANLAMSANG" l
+                  where l."maPhieuKham"=p."maPhieuKham"),'chưa ghi')) "bangChung"
                   where l."maPhieuKham"=p."maPhieuKham"),'chưa ghi')) "bangChung"
             from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
             join "TRAMYTE" t on t."maTram"=p."maTram"
