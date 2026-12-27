@@ -1,0 +1,30 @@
+.schedule-kpi-help {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: help;
+  font: inherit;
+  padding: 2px;
+}
+.schedule-preview {
+  margin: 16px 0;
+  padding: 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  color: #1e3a5f;
+}
+.schedule-preview h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.schedule-preview p {
+  margin: 6px 0;
+}
+.schedule-preview small {
+  display: block;
+  margin-top: 10px;
+}
+.schedule-toolbar {
+  flex-wrap: wrap;
+}

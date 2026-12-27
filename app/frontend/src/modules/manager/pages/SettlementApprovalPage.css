@@ -1,0 +1,74 @@
+.settlement-ui .settlement-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.settlement-ui .settlement-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.settlement-ui .settlement-dialog {
+  border: 1px solid #dbe2ea;
+  border-radius: 14px;
+  padding: 24px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  color: #17324d;
+  background: #fff;
+  box-sizing: border-box;
+}
+.settlement-ui .settlement-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+.settlement-ui .settlement-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(600px, 100vw);
+  border-radius: 14px 0 0 14px;
+}
+.settlement-ui .settlement-detail {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.settlement-ui .settlement-detail div {
+  background: #f4f7fa;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.settlement-ui .settlement-detail dt {
+  font-size: 13px;
+  color: #526579;
+}
+.settlement-ui .settlement-detail dd {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+.settlement-ui .settlement-danger {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}
+.settlement-ui .settlement-dialog textarea {
+  min-height: 110px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.settlement-ui .ql-evidence {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .settlement-ui .settlement-kpis,
+  .settlement-ui .settlement-detail {
+    grid-template-columns: 1fr;
+  }
+}

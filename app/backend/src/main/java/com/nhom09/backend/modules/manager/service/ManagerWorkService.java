@@ -96,7 +96,7 @@ public class ManagerWorkService {
             insert into "DOTGIAMDINH" ("maDot","kyGiamDinh","ngayBatDau","ngayKetThuc","idQuanLy","trangThai")
             values (?,?,?,?,?,'DANG_GIAM_DINH')
             """,id,name.trim(),from,to,scope.actor());
-        check(load(id,station)>0,"Kh├┤ng c├│ phiß║┐u ho├án tß║Ñt ch╞░a gi├ím ─æß╗ïnh trong kß╗│ cß╗ºa trß║ím n├áy");
+        check(load(id,station)>0,"Không có phiếu hoàn tất chưa giám định trong kỳ của trạm này");
         return id;
     }
 
