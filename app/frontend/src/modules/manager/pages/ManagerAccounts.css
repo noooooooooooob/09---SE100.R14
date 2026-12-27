@@ -1,0 +1,136 @@
+.manager-accounts .ma-card {
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.manager-accounts h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.manager-accounts .ma-muted {
+  color: #64748b;
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+.manager-accounts .ma-grid,
+.manager-accounts .mg-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.manager-accounts .ma-readonly {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.manager-accounts .ma-readonly dt {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.manager-accounts .ma-readonly dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.manager-accounts .ma-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.manager-accounts .ma-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.manager-accounts .manager-field,
+.manager-accounts .mg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+}
+.manager-accounts .manager-field input,
+.manager-accounts .manager-field select,
+.manager-accounts .mg-field input,
+.manager-accounts .mg-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font: inherit;
+  background: white;
+  color: #18334e;
+}
+.manager-accounts .mg-field input[readonly] {
+  background: #f1f5f9;
+}
+.manager-accounts .ma-secret,
+.manager-accounts .mg-secret {
+  display: flex;
+  gap: 8px;
+}
+.manager-accounts .ma-secret input,
+.manager-accounts .mg-secret input {
+  flex: 1;
+}
+.manager-accounts .ma-actions,
+.manager-accounts .mg-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.manager-accounts .ma-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.manager-accounts .ma-panel {
+  scroll-margin-top: 100px;
+}
+.manager-accounts .ma-table {
+  overflow-x: auto;
+}
+.manager-accounts .ma-table table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+}
+.manager-accounts .ma-table th,
+.manager-accounts .ma-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+.manager-accounts .ma-table th {
+  background: #f1f5f9;
+}
+.manager-accounts .mg-create {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+}
+@media (max-width: 760px) {
+  .manager-accounts .ma-grid,
+  .manager-accounts .mg-form-grid,
+  .manager-accounts .ma-filters {
+    grid-template-columns: 1fr;
+  }
+  .manager-accounts .ma-card {
+    padding: 14px;
+  }
+}

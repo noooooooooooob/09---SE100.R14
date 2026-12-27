@@ -1,60 +1,177 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { FormEvent } from "react";
-import { AlertTriangle, Check, Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { authApi } from "../../../services/auth/authApi";
 import "../manager.css";
+import "./ManagerAccounts.css";
 
 export default function ManagerPasswordPage() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(""); setSuccess("");
-    if (!currentPassword || !newPassword || !confirmPassword) { setError("Vui lòng nhập đủ ba trường mật khẩu."); return; }
-    if (Array.from(newPassword).length < 8 || newPassword.length > 64 || new TextEncoder().encode(newPassword).length > 72) { setError("Mật khẩu mới cần 8–64 ký tự và tối đa 72 byte UTF-8."); return; }
-    if (newPassword !== confirmPassword) { setError("Mật khẩu xác nhận chưa khớp."); return; }
-    if (newPassword === currentPassword) { setError("Mật khẩu mới phải khác mật khẩu hiện tại."); return; }
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open)
+      panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [open]);
+  function cancel() {
+    setOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setShow(false);
+    setError("");
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    if (!currentPassword || !newPassword || !confirmPassword)
+      return setError("Vui lòng nhập đủ ba trường mật khẩu.");
+    if (
+      Array.from(newPassword).length < 8 ||
+      newPassword.length > 64 ||
+      new TextEncoder().encode(newPassword).length > 72
+    )
+      return setError("Mật khẩu mới cần 8–64 ký tự và tối đa 72 byte UTF-8.");
+    if (newPassword !== confirmPassword)
+      return setError("Mật khẩu xác nhận chưa khớp.");
+    if (newPassword === currentPassword)
+      return setError("Mật khẩu mới phải khác mật khẩu hiện tại.");
     setBusy(true);
     try {
       await authApi.changePassword({ currentPassword, newPassword });
-      setSuccess("Đổi mật khẩu thành công. Đang đăng xuất để bảo vệ tài khoản…");
-      window.setTimeout(() => {
-        logout();
-        navigate("/login", { replace: true, state: { passwordChanged: true } });
-      }, 700);
+      logout();
+      navigate("/login", { replace: true, state: { passwordChanged: true } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đổi mật khẩu thất bại.");
       setBusy(false);
     }
-  };
-
-  return <section className="manager-page">
-    <div className="manager-page-heading"><div><h1>Đổi mật khẩu</h1><p>Sau khi cập nhật, hệ thống sẽ đăng xuất để bạn đăng nhập lại bằng mật khẩu mới.</p></div></div>
-    {error && <div className="manager-alert error" role="alert"><AlertTriangle size={18} />{error}</div>}
-    {success && <div className="manager-alert success" role="status"><Check size={18} />{success}</div>}
-    <section className="manager-card manager-password-card">
-      <div className="manager-password-intro"><span><LockKeyhole size={23} /></span><div><h2>Bảo mật tài khoản quản lý</h2><p>Dùng mật khẩu 8–64 ký tự, tối đa 72 byte UTF-8 và tránh dùng lại mật khẩu cũ.</p></div></div>
-      <form className="manager-password-form" onSubmit={(event) => void submit(event)}>
-        <label className="manager-field">Mật khẩu hiện tại
-          <div className="manager-password-input"><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Nhập mật khẩu hiện tại" /></div>
-        </label>
-        <label className="manager-field">Mật khẩu mới
-          <div className="manager-password-input"><input type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Tối thiểu 8 ký tự" /><button type="button" aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-        </label>
-        <label className="manager-field">Xác nhận mật khẩu mới
-          <div className="manager-password-input"><input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Nhập lại mật khẩu mới" /></div>
-        </label>
-        <div className="manager-password-footer"><span><KeyRound size={15} /> Bạn sẽ được đăng xuất sau khi đổi thành công.</span><button type="button" className="manager-button secondary" disabled={busy} onClick={() => navigate("/manager")}>Hủy</button><button className="manager-button primary" type="submit" disabled={busy}>{busy ? "Đang cập nhật…" : "Cập nhật mật khẩu"}</button></div>
-      </form>
+  }
+  return (
+    <section className="manager-page manager-accounts">
+      <header className="manager-page-heading">
+        <div>
+          <h1>Tài khoản của tôi</h1>
+          <p>Xem thông tin hồ sơ và quản lý bảo mật tài khoản.</p>
+        </div>
+      </header>
+      <section className="manager-card ma-card">
+        <h2>Thông tin tài khoản</h2>
+        <p className="ma-muted">
+          Thông tin chỉ xem, không thể chỉnh sửa tại đây.
+        </p>
+        <dl className="ma-grid">
+          {[
+            ["Họ và tên", user?.fullName],
+            ["Tên đăng nhập", user?.identifier],
+            ["Số điện thoại", user?.phoneNumber],
+            ["Vai trò", "Quản lý"],
+          ].map(([label, value]) => (
+            <div className="ma-readonly" key={label}>
+              <dt>{label}</dt>
+              <dd>{value || "Chưa cập nhật"}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="manager-card ma-card">
+        <div className="ma-heading">
+          <div>
+            <h2>Bảo mật tài khoản</h2>
+            <p className="ma-muted">
+              Đổi mật khẩu và đăng nhập lại để bảo vệ tài khoản.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`manager-button ${open ? "secondary" : "primary"}`}
+            disabled={busy}
+            onClick={() => (open ? cancel() : setOpen(true))}
+          >
+            {open ? "Hủy đổi mật khẩu" : "Đổi mật khẩu"}
+          </button>
+        </div>
+      </section>
+      {open && (
+        <section ref={panel} className="manager-card ma-card ma-panel">
+          <h2>Đổi mật khẩu</h2>
+          <p className="ma-muted">
+            Mật khẩu mới cần 8–64 ký tự, tối đa 72 byte UTF-8.
+          </p>
+          <form onSubmit={submit}>
+            <fieldset disabled={busy} className="ma-fieldset">
+              <div className="ma-grid">
+                <label className="manager-field">
+                  Mật khẩu hiện tại *
+                  <input
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </label>
+                <label className="manager-field">
+                  Mật khẩu mới *
+                  <div className="ma-secret">
+                    <input
+                      required
+                      type={show ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="manager-button secondary"
+                      aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      onClick={() => setShow((v) => !v)}
+                    >
+                      {show ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </label>
+                <label className="manager-field">
+                  Xác nhận mật khẩu mới *
+                  <input
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </label>
+              </div>
+              {error && (
+                <div className="manager-alert error" role="alert">
+                  {error}
+                </div>
+              )}
+              <div className="ma-actions">
+                <button
+                  type="button"
+                  className="manager-button secondary"
+                  onClick={cancel}
+                >
+                  Hủy bỏ
+                </button>
+                <button type="submit" className="manager-button primary">
+                  {busy ? "Đang cập nhật…" : "Cập nhật mật khẩu"}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        </section>
+      )}
     </section>
-  </section>;
+  );
 }
