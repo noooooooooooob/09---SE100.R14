@@ -21,7 +21,7 @@ const periods = [
 ];
 
 export default function ExamShiftDialog({ shift, initialDate, initialStation, stations, onClose, onSaved }: Props) {
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<ExamShiftInput>(() => ({
     stationCode: shift?.stationCode ?? initialStation,
     doctorId: shift?.doctorId ?? "",
@@ -41,7 +41,9 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
   const eligibleDoctor = currentDoctors?.items.some((doctor) => doctor.id === form.doctorId);
 
   useEffect(() => {
-    dialogRef.current?.scrollIntoView({behavior:"smooth",block:"start"});
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, []);
 
   useEffect(() => {
@@ -92,7 +94,8 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
   }
 
   return (
-    <section ref={dialogRef} className="mg-card manager-inline-panel manager-inline-shift" aria-labelledby="exam-shift-dialog-title">
+    <dialog ref={dialogRef} className="manager-card exam-shift-dialog" aria-labelledby="exam-shift-dialog-title"
+      onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}>
       <header className="manager-card-heading">
         <div>
           <h2 id="exam-shift-dialog-title">{shift ? "Sửa ca khám" : "Tạo ca khám"}</h2>
@@ -102,7 +105,7 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
           <X size={17} aria-hidden="true" />
         </button>
       </header>
-      <form className="exam-shift-form manager-inline-form" onSubmit={(event) => void submit(event)}>
+      <form className="exam-shift-form" onSubmit={(event) => void submit(event)}>
         <label className="manager-field">Trạm y tế
           <select value={stationCode} required disabled={saving} onChange={(event) => change("stationCode", event.target.value)}>
             <option value="">Chọn trạm y tế</option>
@@ -156,6 +159,6 @@ export default function ExamShiftDialog({ shift, initialDate, initialStation, st
           </button>
         </footer>
       </form>
-    </section>
+    </dialog>
   );
 }
