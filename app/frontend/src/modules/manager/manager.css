@@ -749,94 +749,6 @@
   color: #8296b0;
 }
 
-.manager-password-card {
-  width: min(680px, 100%);
-  padding: 24px;
-}
-
-.manager-password-intro {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  padding-bottom: 17px;
-  border-bottom: 1px solid var(--mgr-line);
-}
-
-.manager-password-intro>span {
-  display: grid;
-  place-items: center;
-  width: 45px;
-  height: 45px;
-  flex: 0 0 auto;
-  border-radius: 12px;
-  color: var(--mgr-blue);
-  background: #edf3ff;
-}
-
-.manager-password-intro h2 {
-  margin: 0;
-  color: var(--mgr-ink);
-  font-size: 14px;
-}
-
-.manager-password-intro p {
-  margin: 5px 0 0;
-  color: var(--mgr-muted);
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-
-.manager-password-form {
-  display: grid;
-  gap: 15px;
-  padding-top: 18px;
-}
-
-.manager-password-input {
-  display: flex;
-  align-items: center;
-}
-
-.manager-password-input input {
-  width: 100%;
-  height: 40px;
-  padding: 10px 11px;
-  border: 1px solid #d9e3f0;
-  border-radius: 8px;
-  color: var(--mgr-ink);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.manager-password-input button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin-left: -40px;
-  border: 0;
-  color: #7d91ad;
-  background: transparent;
-  cursor: pointer;
-}
-
-.manager-password-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 2px;
-}
-
-.manager-password-footer>span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--mgr-muted);
-  font-size: 10px;
-}
-
 @media (max-width: 1100px) {
   .manager-toolbar-actions {
     width: 100%;
@@ -949,14 +861,6 @@
 
   .manager-card {
     padding: 14px;
-  }
-
-  .manager-password-footer {
-    align-items: stretch;
-  }
-
-  .manager-password-footer .manager-button {
-    width: 100%;
   }
 }
 
@@ -1601,3 +1505,212 @@
 .ql-work .ql-chart span { overflow-wrap:anywhere; }
 .ql-table table.ql-billing-table td:last-child { min-width:235px; }
 .ql-billing-table summary { cursor:pointer; color:var(--mgr-primary,#245bc9); margin-top:6px; }
+
+
+.manager-account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(400px, 1.05fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.manager-account-card {
+  min-width: 0;
+  padding: 26px 28px 28px;
+  border: 1px solid var(--mgr-line);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.manager-account-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--mgr-line);
+}
+
+.manager-account-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 15px;
+  color: var(--portal-primary);
+  background: var(--portal-primary-soft);
+}
+
+.manager-account-icon--security {
+  color: #477dbc;
+  background: #edf4fd;
+}
+
+.manager-account-card-heading h2 {
+  margin: 0;
+  color: var(--mgr-ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.manager-account-profile-list {
+  margin: 0;
+}
+
+.manager-account-profile-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+  gap: 18px;
+  padding: 17px 2px;
+  border-bottom: 1px solid var(--mgr-line);
+}
+
+.manager-account-profile-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.manager-account-profile-row dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mgr-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.manager-account-profile-row dt svg {
+  flex: 0 0 auto;
+  color: var(--mgr-muted);
+}
+
+.manager-account-profile-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--mgr-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.manager-account-form {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.manager-account-field {
+  display: grid;
+  gap: 8px;
+}
+
+.manager-account-field > label {
+  color: var(--portal-text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.manager-account-input-wrap {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  border: 1px solid var(--mgr-line);
+  border-radius: 11px;
+  background: #fff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.manager-account-input-wrap:focus-within {
+  border-color: var(--portal-focus);
+  box-shadow: 0 0 0 3px var(--portal-primary-soft);
+}
+
+.manager-account-input-wrap.has-error {
+  border-color: #cf625d;
+}
+
+.manager-account-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  color: var(--mgr-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+
+.manager-account-input-wrap input::placeholder {
+  color: var(--mgr-muted);
+}
+
+.manager-account-visibility {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: var(--mgr-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.manager-account-visibility:hover {
+  color: var(--portal-primary);
+  background: var(--portal-primary-soft);
+}
+
+.manager-account-password-hint {
+  margin: -8px 0 -2px;
+  color: var(--mgr-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.manager-account-field-error,
+.manager-account-request-error {
+  margin: -2px 0 0;
+  color: #b3413e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.manager-account-request-error {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid #f1d2d0;
+  border-radius: 10px;
+  background: #fff7f6;
+}
+
+.manager-account-submit {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 18px;
+  font-size: 13.5px !important;
+}
+
+@media (max-width: 980px) {
+  .manager-account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .manager-account-card {
+    padding: 20px 18px;
+    border-radius: 15px;
+  }
+
+  .manager-account-profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 13px 2px;
+  }
+}

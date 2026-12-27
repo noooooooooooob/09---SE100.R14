@@ -13,8 +13,7 @@ import ReviewManagementPage from "../modules/manager/pages/ReviewManagementPage"
 import SettlementApprovalPage from "../modules/manager/pages/SettlementApprovalPage";
 import RiskListPage from "../modules/manager/pages/RiskListPage";
 import StatisticsReportsPage from "../modules/manager/pages/StatisticsReportsPage";
-import ManagerPasswordPage from "../modules/manager/pages/ManagerPasswordPage";
-import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
+import ManagerAccountPage from "../modules/manager/pages/ManagerAccountPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import UnauthorizedPage from "../pages/system/UnauthorizedPage";
@@ -68,15 +67,6 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      {/* AUTHENTICATED SHARED */}
-      <Route
-        element={
-          <RoleRoute allowedRoles={["NGUOI_DAN", "BAC_SI", "QUAN_LY"]} />
-        }
-      >
-        <Route path="/change-password" element={<ChangePasswordPage />} />
-      </Route>
-
       {/* CITIZEN AREA (A1) */}
       <Route element={<RoleRoute allowedRoles={["NGUOI_DAN"]} />}>
         <Route element={<CitizenLayout />}>
@@ -112,7 +102,8 @@ export default function AppRoutes() {
           <Route path="/manager/billing" element={<SettlementApprovalPage />} />
           <Route path="/manager/risk-list" element={<RiskListPage />} />
           <Route path="/manager/reports" element={<StatisticsReportsPage />} />
-          <Route path="/manager/change-password" element={<ManagerPasswordPage />} />
+          <Route path="/manager/account" element={<ManagerAccountPage />} />
+          <Route path="/manager/change-password" element={<Navigate to="/manager/account" replace />} />
         </Route>
       </Route>
 
