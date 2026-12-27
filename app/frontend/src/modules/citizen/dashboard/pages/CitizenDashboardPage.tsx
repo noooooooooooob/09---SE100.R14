@@ -220,11 +220,6 @@ export default function CitizenDashboardPage() {
             <span>Hiện chưa có gói khám đang áp dụng phù hợp với hồ sơ của bạn.</span>
           </div>
         )}
-        {catalog.data?.profile.missingFields.length ? (
-          <p className="citizen-dashboard-profile-note">
-            Hồ sơ còn thiếu {catalog.data.profile.missingFields.join(", ")}; danh mục chỉ hiển thị các gói xác định được là phù hợp.
-          </p>
-        ) : null}
       </article>
 
     </section>

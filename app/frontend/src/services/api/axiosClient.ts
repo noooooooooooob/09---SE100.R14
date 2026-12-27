@@ -32,8 +32,8 @@ axiosClient.interceptors.response.use(
       url.includes("/auth/login") || url.includes("/auth/register");
 
     if (status === 401 && !isAuthEndpoint) {
-      if (url.includes("/manager/") &&
-          error.config?.headers?.Authorization !== "Bearer " + localStorage.getItem(TOKEN_STORAGE_KEY)) {
+      const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (token && error.config?.headers?.Authorization !== "Bearer " + token) {
         return Promise.reject(error);
       }
       window.dispatchEvent(new Event("auth:unauthorized"));

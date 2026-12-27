@@ -1,5 +1,6 @@
 package com.nhom09.backend.modules.manager.uc18_manage_screening_packages.service;
 
+import com.nhom09.backend.common.model.IndicationResultTemplate.ResultType;
 import com.nhom09.backend.modules.manager.service.ManagerScope;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +17,6 @@ import static com.nhom09.backend.common.model.ScreeningTargetGroups.normalize;
 /** Danh mục dịch vụ dùng chung; đơn giá vẫn thuộc từng gói khám. */
 @Service
 public class IndicationCatalog {
-    public enum ResultType { NUMBER, MULTI_VALUE, TEXT, CHOICE, UNSPECIFIED }
     public record Entry(String code, String name, ResultType resultType, boolean active) {}
     public record Save(@NotBlank @Pattern(regexp="[A-Za-z0-9_-]{1,16}") String code,
                        @NotBlank @Size(max=150) String name, @NotNull ResultType resultType) {}
@@ -36,7 +36,7 @@ public class IndicationCatalog {
         return new Listing(entries(), scope.isGlobal());
     }
 
-    List<Entry> entries() {
+    public List<Entry> entries() {
         return db.query("""
             select "maDichVu","tenChiDinh","kieuKetQua","dangApDung"
             from "DANHMUCCHIDINH" order by "maDichVu"

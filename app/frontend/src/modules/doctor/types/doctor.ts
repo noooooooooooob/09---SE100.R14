@@ -40,6 +40,30 @@ export interface DoctorHealthVisit {
   prescriptions: Array<{ name: string; directions: string; duration: string }>;
 }
 
+export interface DoctorIndicationField {
+  code: string;
+  label: string;
+  type: "NUMBER" | "TEXT" | "CHOICE";
+  unit: string | null;
+  options: string[];
+}
+
+export interface DoctorIndication {
+  maChiDinh: string;
+  name: string;
+  resultType: DoctorIndicationField["type"] | "MULTI_VALUE" | "UNSPECIFIED";
+  fields: DoctorIndicationField[];
+}
+
+export interface DoctorLabResult {
+  name: string | null;
+  value: string | null;
+  unit: string | null;
+  recordedAt: string | null;
+  maChiDinh: string | null;
+  fieldCode: string | null;
+}
+
 export interface DoctorVitalsDraft {
   heightCm: string;
   weightKg: string;
@@ -48,7 +72,7 @@ export interface DoctorVitalsDraft {
   diastolic: string;
   pulse: string;
   temperatureC: string;
-  labResults: Record<string, string>;
+  indicationResults: Record<string, Record<string, string> | null>;
 }
 
 export type DoctorRiskLevel = 1 | 2 | 3 | 4;

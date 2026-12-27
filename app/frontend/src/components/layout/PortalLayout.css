@@ -1,4 +1,4 @@
-.portal-shell {
+.portal-theme {
   --portal-primary: #2463eb;
   --portal-primary-hover: #184ab5;
   --portal-primary-soft: #eaf1ff;
@@ -10,6 +10,9 @@
   --portal-surface: #f7f9fc;
   --portal-hover: #edf3fd;
   --portal-focus: #84adff;
+}
+
+.portal-shell {
   display: grid;
   grid-template: 76px 1fr / 230px minmax(0, 1fr);
   min-height: 100vh;
@@ -113,6 +116,7 @@
 .portal-support details p { padding: 0 12px; color: var(--portal-muted); font-size: 12px; line-height: 1.8; }
 .portal-sidebar-footer { margin: auto 14px 8px; padding-top: 60px; color: var(--portal-muted); font-size: 10px; }
 .portal-main { min-width: 0; padding: 28px 24px 32px; outline: none; }
+.portal-logout-error { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fff1f0; color: #8d2824; }
 .portal-skip { position: fixed; top: -80px; left: 16px; z-index: 10; padding: 12px; border: 1px solid var(--portal-primary); background: #fff; }
 .portal-skip:focus { top: 10px; }
 

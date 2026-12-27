@@ -174,14 +174,24 @@ public class ScreeningPackageService {
                     where "maGoi"=? and "maChiDinh"=?
                     """, item.price(), item.mandatory(),code,item.id());
             } else {
-                jdbc.update("""
-                    insert into "CHIDINHGOIKHAM" ("maChiDinh","maGoi","tenChiDinh","donGia","batBuoc")
-                    values (?,?,?,?,?)
-                    """,java.util.UUID.randomUUID().toString(),code,item.name(),item.price(),item.mandatory());
+                int restored = jdbc.update("""
+                    update "CHIDINHGOIKHAM" set "donGia"=?, "batBuoc"=?, "dangApDung"=true
+                    where "maChiDinh"=(select "maChiDinh" from "CHIDINHGOIKHAM"
+                        where "maGoi"=? and lower(trim("tenChiDinh"))=lower(trim(?)) and not "dangApDung"
+                        order by "maChiDinh" limit 1)
+                    """, item.price(), item.mandatory(), code, item.name());
+                if (restored == 0) {
+                    jdbc.update("""
+                        insert into "CHIDINHGOIKHAM" ("maChiDinh","maGoi","tenChiDinh","donGia","batBuoc")
+                        values (?,?,?,?,?)
+                        """,java.util.UUID.randomUUID().toString(),code,item.name(),item.price(),item.mandatory());
+                }
             }
         }
         for (var id : remaining.keySet())
-            jdbc.update("delete from \"CHIDINHGOIKHAM\" where \"maGoi\"=? and \"maChiDinh\"=?",code,id);
+            jdbc.update("""
+                    update "CHIDINHGOIKHAM" set "dangApDung"=false where "maGoi"=? and "maChiDinh"=?
+                    """, code, id);
         return toResponse(saved);
     }
 
@@ -256,7 +266,7 @@ public class ScreeningPackageService {
         var services = indicationCatalog.entries();
         new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
             select "maGoi","tenChiDinh","donGia","batBuoc","maChiDinh" from "CHIDINHGOIKHAM"
-            where "maGoi" in (:codes) order by "maGoi","tenChiDinh"
+            where "maGoi" in (:codes) and "dangApDung" order by "maGoi","tenChiDinh"
             """, java.util.Map.of("codes",codes), (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
                 String name = rs.getString(2);
                 items.computeIfAbsent(rs.getString(1),k -> new java.util.ArrayList<>())

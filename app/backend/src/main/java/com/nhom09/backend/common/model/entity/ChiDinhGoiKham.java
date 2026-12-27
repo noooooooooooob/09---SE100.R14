@@ -28,4 +28,7 @@ public class ChiDinhGoiKham {
     @Column(name = "\"maGoi\"", nullable = true)
     private String maGoi;
 
+    @Column(name = "\"dangApDung\"", nullable = false)
+    private boolean dangApDung = true;
+
 }

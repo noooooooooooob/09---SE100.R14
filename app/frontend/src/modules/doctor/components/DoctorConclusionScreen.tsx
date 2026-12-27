@@ -8,7 +8,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
+import { labResultValue } from "../data/doctorVitalsConfig";
+import type { DoctorLabResult } from "../types/doctor";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -24,6 +25,7 @@ import "./DoctorConclusionScreen.css";
 interface DoctorConclusionScreenProps {
   appointment: DoctorAppointment;
   vitals: DoctorVitalsDraft;
+  labResults: DoctorLabResult[];
   draft: DoctorConclusionDraft;
   suggestedRiskLevel: DoctorRiskLevel | null;
   onDraftChange: (draft: DoctorConclusionDraft) => void;
@@ -50,6 +52,7 @@ function formatMeasurement(value: string, unit: string) {
 export default function DoctorConclusionScreen({
   appointment,
   vitals,
+  labResults,
   draft,
   suggestedRiskLevel,
   onDraftChange,
@@ -237,9 +240,9 @@ export default function DoctorConclusionScreen({
 
           <div className="doctor-conclusion-lab-results">
             <strong>Kết quả cận lâm sàng</strong>
-            {DOCTOR_VITALS_LAB_ITEMS.some((item) => vitals.labResults[item.id]?.trim()) ? (
-              DOCTOR_VITALS_LAB_ITEMS.filter((item) => vitals.labResults[item.id]?.trim()).map((item) => (
-                <div key={item.id}><span>{item.label}</span><b>{vitals.labResults[item.id]} {item.unit}</b></div>
+            {labResults.length ? (
+              labResults.map((item, index) => (
+                <div key={index}><span>{item.name ?? "Kết quả"}</span><b>{labResultValue(item)}</b></div>
               ))
             ) : (
               <p>Chưa có kết quả được nhập.</p>

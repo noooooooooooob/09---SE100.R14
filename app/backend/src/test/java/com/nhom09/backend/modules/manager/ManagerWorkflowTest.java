@@ -391,6 +391,25 @@ class ManagerWorkflowTest {
             """),200).get("maDot").asString();
     }
 
+    @Test void reviewCountsOneServiceForMultipleResultsOfAnArchivedIndication() throws Exception {
+        db.update("update \"CHIDINHGOIKHAM\" set \"dangApDung\"=false where \"maChiDinh\"='UTCD'");
+        db.execute("""
+            insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem","maChiDinh","maThanhPhan") values
+              ('Mẫu · Thông số 1','UTPK1',now(),'UTCD','component-1'),
+              ('Mẫu · Thông số 2','UTPK1',now(),'UTCD','component-2');
+            """);
+        var rows=call(get(ROOT+"review/batches/"+batch()+"/records"),200);
+        var exam=java.util.stream.StreamSupport.stream(rows.spliterator(),false)
+                .filter(row -> "UTPK1".equals(row.get("maPhieuKham").asString())).findFirst().orElseThrow();
+        assertFalse(exam.hasNonNull("canDoiChieu"));
+        assertEquals(10000,exam.get("referenceCost").asInt());
+        assertEquals(1,exam.get("costItems").size());
+        assertEquals(2,exam.get("costItems").get(0).get("resultCount").asInt());
+        var report=call(get(ROOT+"reports?type=errors&station=UT1&from=2026-12-01&to=2026-12-01"),200).get("rows");
+        assertFalse(java.util.stream.StreamSupport.stream(report.spliterator(),false)
+                .anyMatch(row -> "Xét nghiệm chưa khớp danh mục hiện tại".equals(row.get("group").asString())));
+    }
+
     @Test void cannotCompleteWhileMissingResults() throws Exception {
         var path=ROOT+"review/batches/"+batch();
         call(post(path+"/complete"),400);

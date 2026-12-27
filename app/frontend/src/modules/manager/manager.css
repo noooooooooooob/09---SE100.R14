@@ -956,14 +956,6 @@
   .manager-card {
     padding: 14px;
   }
-
-  .manager-password-footer {
-    align-items: stretch;
-  }
-
-  .manager-password-footer .manager-button {
-    width: 100%;
-  }
 }
 
 .mg-search {
