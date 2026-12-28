@@ -132,12 +132,48 @@ class DoctorWorkflowTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.vitals.bmi").value(25))
                 .andExpect(jsonPath("$.suggestedRiskLevel").value(2))
                 .andExpect(jsonPath("$.labResults.length()").value(2));
-        send(put(exam + "/conclusion"), token, """
-                {"riskLevel":3,"conclusion":"Kết luận kiểm thử"}
-                """).andExpect(status().isBadRequest());
-        send(put(exam + "/conclusion"), token, """
+        String unconfirmed = """
+                {"riskLevel":3,"conclusion":"Kết luận nháp"}
+                """;
+        send(put(exam + "/conclusion/draft"), token, unconfirmed)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exam.riskLevel").doesNotExist())
+                .andExpect(jsonPath("$.conclusion").doesNotExist())
+                .andExpect(jsonPath("$.conclusionDraft.riskLevel").value(3));
+        mvc.perform(get(exam).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conclusionDraft.conclusion").value("Kết luận nháp"));
+        mvc.perform(get(DOCTOR + "/exams").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].riskLevel").doesNotExist());
+
+        send(put(exam + "/prescription"), token, """
+                {"items":[{"medicineCode":"THUOC-MAU","quantity":2,"dosage":"Mẫu","usage":"Mẫu","days":2}]}
+                """).andExpect(status().isConflict());
+        send(put(exam + "/referral"), token, """
+                {"receivingFacility":"Nơi nhận mẫu","referralReason":"Lý do kiểm thử"}
+                """).andExpect(status().isConflict());
+        send(post(exam + "/complete"), token, """
+                {"advice":"Tư vấn mẫu","confirmed":true,"noPrescription":true,"noReferral":true}
+                """).andExpect(status().isConflict());
+        send(put(exam + "/conclusion"), token, unconfirmed).andExpect(status().isBadRequest());
+
+        String confirmed = """
                 {"riskLevel":3,"adjustmentReason":"Đánh giá kiểm thử","conclusion":"Kết luận kiểm thử"}
-                """).andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3));
+                """;
+        send(put(exam + "/conclusion"), token, confirmed)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3))
+                .andExpect(jsonPath("$.conclusionDraft").doesNotExist());
+        send(put(exam + "/conclusion/draft"), token, """
+                {"riskLevel":4,"conclusion":"Bản nháp sửa lại"}
+                """).andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3))
+                .andExpect(jsonPath("$.conclusion").value("Kết luận kiểm thử"))
+                .andExpect(jsonPath("$.conclusionDraft.riskLevel").value(4));
+        send(post(exam + "/complete"), token, """
+                {"advice":"Tư vấn mẫu","confirmed":true,"noPrescription":true,"noReferral":true}
+                """).andExpect(status().isConflict());
+        send(put(exam + "/conclusion"), token, confirmed)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.conclusionDraft").doesNotExist());
 
         ThuocBHYT medicine = new ThuocBHYT();
         medicine.setMaThuoc("THUOC-MAU");

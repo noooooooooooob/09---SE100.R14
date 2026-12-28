@@ -74,7 +74,7 @@ public final class DoctorClinicalDtos {
     public record LabResult(String name, String value, String unit, OffsetDateTime recordedAt,
                             String maChiDinh, String fieldCode) {}
     public record ExamDetail(ExamSummary exam, Integer suggestedRiskLevel, String adjustmentReason,
-                             String conclusion, String advice, HealthRecordResponse.VitalSigns vitals,
+                             String conclusion, ConclusionDraft conclusionDraft, String advice, HealthRecordResponse.VitalSigns vitals,
                              List<LabResult> labResults, List<Indication> indications, List<HealthRecordResponse.HealthAlert> alerts,
                              HealthRecordResponse.Prescription prescription, Referral referral,
                              List<HealthRecordResponse.FollowUp> followUps) {}

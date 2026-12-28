@@ -65,6 +65,11 @@ export interface DoctorExamDetail {
   suggestedRiskLevel: DoctorRiskLevel | null;
   adjustmentReason: string | null;
   conclusion: string | null;
+  conclusionDraft: {
+    riskLevel: DoctorRiskLevel | null;
+    adjustmentReason: string | null;
+    conclusion: string;
+  } | null;
   advice: string | null;
   vitals: HealthExam["vitals"];
   labResults: DoctorLabResult[];

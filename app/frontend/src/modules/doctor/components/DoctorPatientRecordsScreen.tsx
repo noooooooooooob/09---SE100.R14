@@ -346,6 +346,19 @@ function initialVitals(exam: DoctorExamDetail): DoctorVitalsDraft {
   } : { ...createEmptyDoctorVitalsDraft(), indicationResults };
 }
 
+function confirmedConclusion(exam: DoctorExamDetail): DoctorConclusionDraft {
+  return {
+    riskLevel: exam.exam.riskLevel,
+    adjustmentReason: exam.adjustmentReason ?? "",
+    conclusion: exam.conclusion ?? "",
+  };
+}
+
+function editableConclusion(exam: DoctorExamDetail): DoctorConclusionDraft {
+  const draft = exam.conclusionDraft;
+  return draft ? { ...draft, adjustmentReason: draft.adjustmentReason ?? "" } : confirmedConclusion(exam);
+}
+
 function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, code, initial }:
   DoctorPatientRecordsScreenProps & { code: string; initial: DoctorExamDetail }) {
   const saving = useRef(false);
@@ -357,11 +370,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
   const [activeTab, setActiveTab] = useState<RecordTab>("chronic");
   const [selectedVisit, setSelectedVisit] = useState<DoctorHealthVisit | null>(null);
   const [vitalsDraft, setVitalsDraft] = useState<DoctorVitalsDraft>(() => initialVitals(initial));
-  const [conclusionDraft, setConclusionDraft] = useState<DoctorConclusionDraft>({
-    riskLevel: initial.exam.riskLevel,
-    adjustmentReason: initial.adjustmentReason ?? "",
-    conclusion: initial.conclusion ?? "",
-  });
+  const [conclusionDraft, setConclusionDraft] = useState(() => editableConclusion(initial));
   const [referralDraft, setReferralDraft] = useState<DoctorReferralDraft>(() => initial.referral ? {
     receivingFacility: initial.referral.receivingFacility ?? "", referralReason: initial.referral.referralReason,
     medicalHistory: initial.referral.medicalHistory ?? "", clinicalProgress: initial.referral.clinicalProgress ?? "",
@@ -416,16 +425,12 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
     setExam(result);
     setVitalsDraft(initialVitals(result));
     setSuggestedRisk(result.suggestedRiskLevel);
-    setConclusionDraft({ riskLevel: result.exam.riskLevel, conclusion: result.conclusion ?? "", adjustmentReason: result.adjustmentReason ?? "" });
+    setConclusionDraft(editableConclusion(result));
   });
 
   const applyConclusionResult = (result: DoctorExamDetail) => {
     setExam(result);
-    setConclusionDraft({
-      riskLevel: result.exam.riskLevel,
-      conclusion: result.conclusion ?? "",
-      adjustmentReason: result.adjustmentReason ?? "",
-    });
+    setConclusionDraft(editableConclusion(result));
   };
   const saveConclusion = () => save(async () => applyConclusionResult(await doctorApi.saveConclusion(code, conclusionDraft)));
   const saveConclusionDraft = () => save(async () => applyConclusionResult(await doctorApi.saveConclusionDraft(code, conclusionDraft)));
@@ -462,6 +467,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
         vitals={vitalsDraft}
         labResults={exam.labResults}
         draft={conclusionDraft}
+        hasSavedDraft={Boolean(exam.conclusionDraft)}
         suggestedRiskLevel={suggestedRisk}
         onDraftChange={setConclusionDraft}
         onBack={() => setView("vitals")}
@@ -498,7 +504,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
         appointment={appointment}
         vitals={vitalsDraft}
         labResults={exam.labResults}
-        conclusion={conclusionDraft}
+        conclusion={confirmedConclusion(exam)}
         draft={referralDraft}
         sent={view === "referral-result"}
         onDraftChange={setReferralDraft}
@@ -520,7 +526,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
           appointment={appointment}
           vitals={vitalsDraft}
           labResults={exam.labResults}
-          conclusion={conclusionDraft}
+          conclusion={confirmedConclusion(exam)}
           prescription={prescriptionDraft}
           prescriptionConfirmed={prescriptionConfirmed}
           referral={exam.referral}

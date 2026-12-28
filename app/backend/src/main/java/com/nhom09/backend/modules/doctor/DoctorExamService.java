@@ -152,15 +152,18 @@ public class DoctorExamService {
         exam.setMucNguyCoXacNhan(input.riskLevel());
         exam.setLyDoDieuChinh(reason);
         exam.setKetLuan(input.conclusion().strip());
+        exam.setMucNguyCoNhap(null);
+        exam.setLyDoDieuChinhNhap(null);
+        exam.setKetLuanNhap(null);
         return detail(exam);
     }
 
     @Transactional
     public ExamDetail saveConclusionDraft(AccountPrincipal principal, String code, ConclusionDraft input) {
         PhieuKham exam = editable(principal, code);
-        exam.setMucNguyCoXacNhan(input.riskLevel());
-        exam.setLyDoDieuChinh(clean(input.adjustmentReason()));
-        exam.setKetLuan(clean(input.conclusion()));
+        exam.setMucNguyCoNhap(input.riskLevel());
+        exam.setLyDoDieuChinhNhap(clean(input.adjustmentReason()));
+        exam.setKetLuanNhap(Objects.requireNonNullElse(clean(input.conclusion()), ""));
         return detail(exam);
     }
 
@@ -300,8 +303,10 @@ public class DoctorExamService {
         var followUpDtos = followUps.findByMaPhieuKhamIn(List.of(code)).stream()
                 .map(row -> new HealthRecordResponse.FollowUp(row.getNgayTaiKham(), row.getLoiDan(),
                         row.getTrangThai(), row.getGioTaiKham())).toList();
+        var conclusionDraft = exam.getKetLuanNhap() == null ? null
+                : new ConclusionDraft(exam.getMucNguyCoNhap(), exam.getLyDoDieuChinhNhap(), exam.getKetLuanNhap());
         return new ExamDetail(summary(exam), exam.getMucNguyCoDeXuat(), exam.getLyDoDieuChinh(), exam.getKetLuan(),
-                exam.getLoiDanSauKham(), vitalDto, labs.list(code), labs.indications(exam), alertDtos,
+                conclusionDraft, exam.getLoiDanSauKham(), vitalDto, labs.list(code), labs.indications(exam), alertDtos,
                 prescriptions.findByMaPhieuKham(code).map(this::prescription).orElse(null),
                 referrals.findByMaPhieuKham(code).map(this::referral).orElse(null), followUpDtos);
     }
@@ -386,6 +391,9 @@ public class DoctorExamService {
     }
 
     private static void requireConclusion(PhieuKham exam) {
+        if (exam.getKetLuanNhap() != null) {
+            throw new IllegalStateException("Cần xác nhận bản nháp kết luận trước khi tiếp tục.");
+        }
         if (exam.getMucNguyCoXacNhan() == null || clean(exam.getKetLuan()) == null) {
             throw new IllegalStateException("Cần xác nhận mức nguy cơ và kết luận khám.");
         }
