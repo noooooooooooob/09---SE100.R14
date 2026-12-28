@@ -6,10 +6,7 @@ export interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   login: (credentials: LoginPayload) => Promise<AuthUser>;
-  logout: () => Promise<boolean>;
-  clearSession: () => void;
-  loggingOut: boolean;
-  logoutError: string;
+  logout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

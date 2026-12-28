@@ -9,14 +9,11 @@ const WORKFLOW_STEPS = [
   "Hoàn tất",
 ];
 
-export interface DoctorWorkflowNavigation {
+interface DoctorWorkflowStepperProps {
+  currentStep: number;
   completedThrough?: number;
   maxAccessibleStep?: number;
   onStepSelect?: (step: number) => void;
-}
-
-interface DoctorWorkflowStepperProps extends DoctorWorkflowNavigation {
-  currentStep: number;
 }
 
 export default function DoctorWorkflowStepper({

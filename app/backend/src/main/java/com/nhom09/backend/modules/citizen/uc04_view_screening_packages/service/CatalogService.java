@@ -76,10 +76,12 @@ public class CatalogService {
     }
 
     public void requireCycleAvailable(UUID userId, String packageCode, String excludeBookingCode) {
-        CatalogResponse.Summary summary = detail(userId, packageCode).packageInfo();
-        boolean bookingPending = excludeBookingCode == null ? summary.bookingPending()
-                : packages.countActiveBookings(userId, packageCode, excludeBookingCode) > 0;
-        if (bookingPending) {
+        CatalogResponse.Summary summary = summary(userId, packages.findById(packageCode)
+                .filter(item -> CatalogEligibility.matches(item, profile(userId)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Gói khám không tồn tại, đã ngừng áp dụng hoặc không phù hợp với hồ sơ của bạn")),
+                services.findByMaGoiInOrderByMaChiDinhAsc(List.of(packageCode)));
+        if (packages.countActiveBookings(userId, packageCode, excludeBookingCode) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Bạn đã có phiếu đặt lịch gói này đang chờ khám. Hãy hoàn tất hoặc hủy lịch hiện tại trước khi đặt lại.");
         }

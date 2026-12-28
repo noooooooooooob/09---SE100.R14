@@ -385,7 +385,26 @@
   box-shadow: none;
 }
 
-/* ACCOUNT LINKS */
+/* DIVIDER & LINK */
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.login-divider-line {
+  height: 1px;
+  flex: 1;
+  background: #e1e8e7;
+}
+
+.login-divider-text {
+  color: #8997a4;
+  font-size: 12px;
+  font-weight: 400;
+}
 
 .login-register-text {
   margin: 18px 0 0;

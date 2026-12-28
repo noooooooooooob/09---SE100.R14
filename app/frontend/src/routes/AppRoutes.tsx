@@ -39,7 +39,7 @@ const DEFAULT_ROUTES: Record<Role, string> = {
 };
 
 function HomeRedirect() {
-  const { token, isAuthenticated, user, clearSession } = useAuth();
+  const { token, isAuthenticated, user, logout } = useAuth();
   const invalidSession =
     !isAuthenticated ||
     !token ||
@@ -49,9 +49,9 @@ function HomeRedirect() {
 
   useEffect(() => {
     if (invalidSession && (token || user)) {
-      clearSession();
+      logout();
     }
-  }, [invalidSession, token, user, clearSession]);
+  }, [invalidSession, token, user, logout]);
 
   if (invalidSession) {
     return <Navigate to="/login" replace />;

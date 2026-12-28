@@ -352,13 +352,12 @@ class ManagerWorkflowTest {
 
     @Test void doctorDataIsVisibleInReviewRiskAndReport() throws Exception {
         db.execute("""
-          insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem","giaTri") values
-           ('Mẫu','UTPK1',now(),'Bình thường'),('Mẫu','UTPK1',now(),'Âm tính'),
-           ('Điện tim (ECG)','UTPK1',now(),'Nhịp xoang'),('Mẫu','UTPK2',now(),' ');
+          insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem") values
+           ('Mẫu','UTPK1',now()),('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
           insert into "HOSOCHUYENTUYEN" ("maChuyenTuyen","maPhieuKham","lyDo","ngayLap","trangThaiGui","noiTiepNhan")
            values ('CT_TEST','UTPK1','Kiểm tra mẫu','2026-12-01','CHO_GUI','Bệnh viện thử');
-          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","gioTaiKham","trangThai","loiDan")
-           values ('UTPK1','2027-01-02','09:15','DA_LEN_LICH','Lời dặn thử');
+          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","trangThai","loiDan")
+           values ('UTPK1','2027-01-02','DA_LEN_LICH','Lời dặn thử');
           insert into "DONTHUOC" ("maDonThuoc","maPhieuKham","ngayKe","trangThai")
            values ('DT_TEST','UTPK1','2026-12-01','DA_KE');
           update "PHIEUKHAM" set "trangThai"='DANG_KHAM',"mucNguyCoXacNhan"=1,"maSo"='UTSO1'
@@ -368,25 +367,19 @@ class ManagerWorkflowTest {
         assertEquals(1,list.size());
         var patient=list.get(0);
         assertEquals("Bệnh viện thử",patient.get("noiTiepNhan").asString());
-        assertEquals("09:15",patient.get("gioTaiKham").asString());
+        assertEquals("2027-01-02",patient.get("ngayTaiKham").asString());
         assertEquals("DA_KE",patient.get("trangThaiDonThuoc").asString());
         assertFalse(patient.has("diaChiThuongTru"));
         assertTrue(call(get(ROOT+"risks").param("locality","Thôn khác"),200).isEmpty());
         var refs=call(get(ROOT+"reports?type=referrals&from=2026-12-01&to=2026-12-01"),200).get("rows");
         assertEquals("CHO_GUI",refs.get(0).get("sendStatus").asString());
         assertEquals("Bệnh viện thử",refs.get(0).get("group").asString());
-        var records=call(get(ROOT+"review/batches/"+batch()+"/records"),200);
-        var record=records.get(0);
+        var record=call(get(ROOT+"review/batches/"+batch()+"/records"),200).get(0);
         assertEquals("Điện tim (ECG)",record.get("canDoiChieu").asString());
         assertEquals("Bác sĩ thử",record.get("bacSi").asString());
         assertTrue(record.get("danhMuc").asString().contains("Mẫu"));
         assertEquals(10000,record.get("referenceCost").asInt());
         assertEquals(2,record.get("costItems").size());
-        var blankResult=records.get(1);
-        assertEquals("UTPK2",blankResult.get("maPhieuKham").asString());
-        assertFalse(blankResult.hasNonNull("referenceCost"));
-        assertFalse(blankResult.hasNonNull("canDoiChieu"));
-        assertEquals(10000,blankResult.get("costItems").get(0).get("price").asInt());
         var errors=call(get(ROOT+"reports?type=errors&station=UT1&from=2026-12-01&to=2026-12-01"),200).get("rows");
         assertEquals("Xét nghiệm chưa khớp danh mục hiện tại",errors.get(0).get("group").asString());
         assertEquals(1,errors.get(0).get("primaryValue").asInt());
@@ -401,9 +394,9 @@ class ManagerWorkflowTest {
     @Test void reviewCountsOneServiceForMultipleResultsOfAnArchivedIndication() throws Exception {
         db.update("update \"CHIDINHGOIKHAM\" set \"dangApDung\"=false where \"maChiDinh\"='UTCD'");
         db.execute("""
-            insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem","maChiDinh","maThanhPhan","giaTri") values
-              ('Mẫu · Thông số 1','UTPK1',now(),'UTCD','component-1','Âm tính'),
-              ('Mẫu · Thông số 2','UTPK1',now(),'UTCD','component-2','Bình thường');
+            insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem","maChiDinh","maThanhPhan") values
+              ('Mẫu · Thông số 1','UTPK1',now(),'UTCD','component-1'),
+              ('Mẫu · Thông số 2','UTPK1',now(),'UTCD','component-2');
             """);
         var rows=call(get(ROOT+"review/batches/"+batch()+"/records"),200);
         var exam=java.util.stream.StreamSupport.stream(rows.spliterator(),false)
@@ -412,25 +405,9 @@ class ManagerWorkflowTest {
         assertEquals(10000,exam.get("referenceCost").asInt());
         assertEquals(1,exam.get("costItems").size());
         assertEquals(2,exam.get("costItems").get(0).get("resultCount").asInt());
-        assertEquals("MATCHED",exam.get("costItems").get(0).get("evidenceStatus").asString());
         var report=call(get(ROOT+"reports?type=errors&station=UT1&from=2026-12-01&to=2026-12-01"),200).get("rows");
         assertFalse(java.util.stream.StreamSupport.stream(report.spliterator(),false)
                 .anyMatch(row -> "Xét nghiệm chưa khớp danh mục hiện tại".equals(row.get("group").asString())));
-    }
-
-    @Test void reviewDoesNotMatchByNameWhenIndicationCodeBelongsToAnotherPackage() throws Exception {
-        db.execute("""
-            insert into "GOIKHAM" ("maGoi","tenGoi","trangThai") values ('UTOTHER','Gói khác','Đang áp dụng');
-            insert into "CHIDINHGOIKHAM" ("maChiDinh","maGoi","tenChiDinh","donGia","batBuoc")
-              values ('UTOTHER-CD','UTOTHER','Mẫu',50000,true);
-            insert into "KETQUACANLAMSANG" ("tenXetNghiem","maPhieuKham","thoiDiem","maChiDinh","maThanhPhan","giaTri")
-              values ('Mẫu','UTPK1',now(),'UTOTHER-CD','result','Âm tính');
-            """);
-        var exam=call(get(ROOT+"review/batches/"+batch()+"/records"),200).get(0);
-        assertEquals("UTPK1",exam.get("maPhieuKham").asString());
-        assertEquals("Mẫu",exam.get("canDoiChieu").asString());
-        assertFalse(exam.hasNonNull("referenceCost"));
-        assertEquals(2,exam.get("costItems").size());
     }
 
     @Test void cannotCompleteWhileMissingResults() throws Exception {

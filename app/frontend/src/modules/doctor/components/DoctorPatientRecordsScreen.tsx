@@ -22,7 +22,7 @@ import { displayDate, type HealthRecord as PatientHistory } from "../../citizen/
 import { doctorApi, doctorRequestError, type DoctorExamDetail } from "../services/doctorApi";
 import { createEmptyDoctorReferralDraft } from "../data/doctorReferralConfig";
 import { createEmptyDoctorPrescriptionDraft } from "../data/doctorPrescriptionConfig";
-import { createEmptyDoctorVitalsDraft } from "../data/doctorVitalsConfig";
+import { createEmptyDoctorVitalsDraft, DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -43,8 +43,13 @@ import "./DoctorPatientRecordsScreen.css";
 const DoctorExamCompletionScreen = lazy(() => import("./DoctorExamCompletionScreen"));
 
 type RecordTab = "chronic" | "allergies" | "vaccinations" | "history";
-export type DoctorRecordEntry = "profile" | "vitals";
-type RecordView = DoctorRecordEntry | "health-record" | "visit-detail" | "conclusion" | "prescription" | "prescription-result" | "referral" | "referral-result" | "completion";
+type RecordView = "profile" | "health-record" | "visit-detail" | "vitals" | "conclusion" | "prescription" | "prescription-result" | "referral" | "referral-result" | "completion";
+
+function defaultFollowUpDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 const RECORD_TABS: Array<{ id: RecordTab; label: string }> = [
   { id: "chronic", label: "Bệnh mạn tính" },
@@ -89,7 +94,6 @@ function useHistoryPresentation() {
 
 interface DoctorPatientRecordsScreenProps {
   appointment: DoctorAppointment;
-  initialView: DoctorRecordEntry;
   onBack: () => void;
   onCompleteExam: () => void;
 }
@@ -310,7 +314,7 @@ function VisitDetail({ appointment, visit, onBack }: { appointment: DoctorAppoin
   );
 }
 
-export default function DoctorPatientRecordsScreen({ appointment, initialView, onBack, onCompleteExam }: DoctorPatientRecordsScreenProps) {
+export default function DoctorPatientRecordsScreen({ appointment, onBack, onCompleteExam }: DoctorPatientRecordsScreenProps) {
   const [loaded, setLoaded] = useState<{ exam: DoctorExamDetail; history: PatientHistory }>();
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -331,24 +335,20 @@ export default function DoctorPatientRecordsScreen({ appointment, initialView, o
   </section>;
 
   return <HistoryContext.Provider value={loaded.history}>
-    <DoctorEncounter key={code} code={code} initial={loaded.exam} initialView={initialView} appointment={appointment} onBack={onBack} onCompleteExam={onCompleteExam} />
+    <DoctorEncounter key={code} code={code} initial={loaded.exam} appointment={appointment} onBack={onBack} onCompleteExam={onCompleteExam} />
   </HistoryContext.Provider>;
 }
 
 function initialVitals(exam: DoctorExamDetail): DoctorVitalsDraft {
   const saved = exam.vitals;
-  const indicationResults: NonNullable<DoctorVitalsDraft["indicationResults"]> = {};
-  for (const { maChiDinh, fieldCode, value } of exam.labResults) {
-    if (maChiDinh && fieldCode && exam.indications.some((item) => item.maChiDinh === maChiDinh
-      && item.fields.some(({ code }) => code === fieldCode))) {
-      (indicationResults[maChiDinh] ??= {})[fieldCode] = value ?? "";
-    }
-  }
+  const labResults = Object.fromEntries(DOCTOR_VITALS_LAB_ITEMS.map(({ id, label }) => [
+    id, exam.labResults.find((result) => result.name === label)?.value ?? "",
+  ]));
   return saved ? {
     heightCm: String(saved.heightCm ?? ""), weightKg: String(saved.weightKg ?? ""), waistCm: String(saved.waistCm ?? ""),
     systolic: String(saved.systolic ?? ""), diastolic: String(saved.diastolic ?? ""), pulse: String(saved.heartRate ?? ""),
-    temperatureC: String(saved.temperatureC ?? ""), indicationResults,
-  } : { ...createEmptyDoctorVitalsDraft(), indicationResults };
+    temperatureC: String(saved.temperatureC ?? ""), labResults,
+  } : { ...createEmptyDoctorVitalsDraft(), labResults };
 }
 
 function hasSavedMeasurements(exam: DoctorExamDetail): boolean {
@@ -363,40 +363,32 @@ function hasSavedMeasurements(exam: DoctorExamDetail): boolean {
 }
 
 function hasSavedConclusion(exam: DoctorExamDetail): boolean {
-  return !exam.conclusionDraft && exam.exam.riskLevel != null && Boolean(exam.conclusion?.trim());
+  return exam.exam.riskLevel != null && Boolean(exam.conclusion?.trim());
 }
 
-function resolveResumeView(exam: DoctorExamDetail, initialView: DoctorRecordEntry): RecordView {
-  if (initialView === "vitals") return "vitals";
-  if (hasSavedConclusion(exam) && (exam.prescription || exam.referral)) return "completion";
-  if (exam.conclusionDraft || hasSavedConclusion(exam) || hasSavedMeasurements(exam)) return "conclusion";
+function resolveResumeView(exam: DoctorExamDetail): RecordView {
+  if (exam.prescription || exam.referral) return "completion";
+  if (hasSavedConclusion(exam)) return "conclusion";
+  if (hasSavedMeasurements(exam)) return "conclusion";
   return "profile";
 }
 
-function confirmedConclusion(exam: DoctorExamDetail): DoctorConclusionDraft {
-  return {
-    riskLevel: exam.exam.riskLevel,
-    adjustmentReason: exam.adjustmentReason ?? "",
-    conclusion: exam.conclusion ?? "",
-  };
-}
-
-function editableConclusion(exam: DoctorExamDetail): DoctorConclusionDraft {
-  const draft = exam.conclusionDraft;
-  return draft ? { ...draft, adjustmentReason: draft.adjustmentReason ?? "" } : confirmedConclusion(exam);
-}
-
-function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, code, initial }:
+function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   DoctorPatientRecordsScreenProps & { code: string; initial: DoctorExamDetail }) {
   const saving = useRef(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<{ message: string; view: RecordView } | null>(null);
   const [exam, setExam] = useState(initial);
-  const [view, setView] = useState<RecordView>(() => resolveResumeView(initial, initialView));
+  const [suggestedRisk, setSuggestedRisk] = useState(initial.suggestedRiskLevel);
+  const [view, setView] = useState<RecordView>(() => resolveResumeView(initial));
   const [activeTab, setActiveTab] = useState<RecordTab>("chronic");
   const [selectedVisit, setSelectedVisit] = useState<DoctorHealthVisit | null>(null);
   const [vitalsDraft, setVitalsDraft] = useState<DoctorVitalsDraft>(() => initialVitals(initial));
-  const [conclusionDraft, setConclusionDraft] = useState(() => editableConclusion(initial));
+  const [conclusionDraft, setConclusionDraft] = useState<DoctorConclusionDraft>({
+    riskLevel: initial.exam.riskLevel,
+    adjustmentReason: initial.adjustmentReason ?? "",
+    conclusion: initial.conclusion ?? "",
+  });
   const [referralDraft, setReferralDraft] = useState<DoctorReferralDraft>(() => initial.referral ? {
     receivingFacility: initial.referral.receivingFacility ?? "", referralReason: initial.referral.referralReason,
     medicalHistory: initial.referral.medicalHistory ?? "", clinicalProgress: initial.referral.clinicalProgress ?? "",
@@ -412,8 +404,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
   const [completionDraft, setCompletionDraft] = useState<DoctorExamCompletionDraft>({
     advice: "",
     followUpScheduled: false,
-    followUpDate: "",
-    followUpTime: "",
+    followUpDate: defaultFollowUpDate(),
     noPrescription: false,
     noReferral: false,
     confirmed: false,
@@ -425,16 +416,20 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
   const currentVisit = selectedVisit;
   const measurementsSaved = hasSavedMeasurements(exam);
   const conclusionSaved = hasSavedConclusion(exam);
-  const completedThrough = conclusionSaved ? (exam.prescription || exam.referral ? 4 : 3) : measurementsSaved ? 2 : 1;
-  const canReviewConclusion = measurementsSaved || Boolean(exam.conclusionDraft);
-  const maxAccessibleStep = conclusionSaved ? 5 : canReviewConclusion ? 3 : 2;
+  const completedThrough = (exam.prescription || exam.referral)
+    ? 4
+    : conclusionSaved
+      ? 3
+      : measurementsSaved
+        ? 2
+        : 1;
+  const maxAccessibleStep = conclusionSaved ? 5 : measurementsSaved ? 3 : 2;
   const navigateToStep = (step: number) => {
-    if (pending) return;
     if (step === 1) {
       setView("profile");
     } else if (step === 2) {
       setView("vitals");
-    } else if (step === 3 && canReviewConclusion) {
+    } else if (step === 3 && measurementsSaved) {
       setView("conclusion");
     } else if (step === 4 && conclusionSaved) {
       if (exam.prescription) setView("prescription-result");
@@ -475,13 +470,17 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
   const saveVitals = () => save(async () => {
     const result = await doctorApi.saveVitals(code, vitalsDraft);
     setExam(result);
-    setVitalsDraft(initialVitals(result));
-    setConclusionDraft(editableConclusion(result));
+    setSuggestedRisk(result.suggestedRiskLevel);
+    setConclusionDraft({ riskLevel: result.exam.riskLevel, conclusion: result.conclusion ?? "", adjustmentReason: result.adjustmentReason ?? "" });
   });
 
   const applyConclusionResult = (result: DoctorExamDetail) => {
     setExam(result);
-    setConclusionDraft(editableConclusion(result));
+    setConclusionDraft({
+      riskLevel: result.exam.riskLevel,
+      conclusion: result.conclusion ?? "",
+      adjustmentReason: result.adjustmentReason ?? "",
+    });
   };
   const saveConclusion = () => save(async () => applyConclusionResult(await doctorApi.saveConclusion(code, conclusionDraft)));
   const saveConclusionDraft = () => save(async () => applyConclusionResult(await doctorApi.saveConclusionDraft(code, conclusionDraft)));
@@ -511,9 +510,9 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
     return (
       <DoctorVitalsScreen
         appointment={appointment}
-        indications={exam.indications}
-        labResults={exam.labResults}
         draft={vitalsDraft}
+        hasSavedMeasurements={measurementsSaved}
+        suggestedRiskLevel={suggestedRisk}
         completedThrough={completedThrough}
         maxAccessibleStep={maxAccessibleStep}
         onStepSelect={navigateToStep}
@@ -530,10 +529,8 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
       <DoctorConclusionScreen
         appointment={appointment}
         vitals={vitalsDraft}
-        labResults={exam.labResults}
         draft={conclusionDraft}
-        hasSavedDraft={Boolean(exam.conclusionDraft)}
-        suggestedRiskLevel={exam.suggestedRiskLevel}
+        suggestedRiskLevel={suggestedRisk}
         completedThrough={completedThrough}
         maxAccessibleStep={maxAccessibleStep}
         onStepSelect={navigateToStep}
@@ -574,8 +571,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
       <DoctorReferralScreen
         appointment={appointment}
         vitals={vitalsDraft}
-        labResults={exam.labResults}
-        conclusion={confirmedConclusion(exam)}
+        conclusion={conclusionDraft}
         draft={referralDraft}
         sent={view === "referral-result"}
         completedThrough={completedThrough}
@@ -599,8 +595,7 @@ function DoctorEncounter({ appointment, initialView, onBack, onCompleteExam, cod
         <DoctorExamCompletionScreen
           appointment={appointment}
           vitals={vitalsDraft}
-          labResults={exam.labResults}
-          conclusion={confirmedConclusion(exam)}
+          conclusion={conclusionDraft}
           prescription={prescriptionDraft}
           prescriptionConfirmed={prescriptionConfirmed}
           referral={exam.referral}

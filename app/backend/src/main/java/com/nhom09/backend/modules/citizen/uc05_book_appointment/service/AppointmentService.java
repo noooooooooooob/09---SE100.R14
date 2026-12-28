@@ -1,6 +1,5 @@
 package com.nhom09.backend.modules.citizen.uc05_book_appointment.service;
 
-import com.nhom09.backend.common.identity.user.repository.NguoiDanRepository;
 import com.nhom09.backend.common.identity.user.repository.NguoiDungRepository;
 import com.nhom09.backend.common.model.entity.CaKham;
 import com.nhom09.backend.common.model.entity.ChiTieuKham;
@@ -50,7 +49,6 @@ public class AppointmentService {
     private final TramYTeRepository tramYTeRepository;
     private final CatalogService catalogService;
     private final CatalogRepository catalogRepository;
-    private final NguoiDanRepository nguoiDanRepository;
     private final NguoiDungRepository nguoiDungRepository;
     private final BHYTReconciliationService bhytReconciliationService;
     private final AnnualScreeningEntitlementService annualScreeningEntitlement;
@@ -67,7 +65,6 @@ public class AppointmentService {
             TramYTeRepository tramYTeRepository,
             CatalogService catalogService,
             CatalogRepository catalogRepository,
-            NguoiDanRepository nguoiDanRepository,
             NguoiDungRepository nguoiDungRepository,
             BHYTReconciliationService bhytReconciliationService,
             AnnualScreeningEntitlementService annualScreeningEntitlement,
@@ -78,7 +75,6 @@ public class AppointmentService {
         this.tramYTeRepository = tramYTeRepository;
         this.catalogService = catalogService;
         this.catalogRepository = catalogRepository;
-        this.nguoiDanRepository = nguoiDanRepository;
         this.nguoiDungRepository = nguoiDungRepository;
         this.bhytReconciliationService = bhytReconciliationService;
         this.annualScreeningEntitlement = annualScreeningEntitlement;
@@ -154,11 +150,9 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse createAppointment(UUID idNguoiDan, CreateAppointmentRequest req) {
+        catalogService.requireCycleAvailable(idNguoiDan, req.packageCode());
         CaKham caKham = caKhamRepository.lockById(req.shiftId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy ca khám."));
-        nguoiDanRepository.lockById(idNguoiDan)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Chưa có hồ sơ người dân"));
-        catalogService.requireCycleAvailable(idNguoiDan, req.packageCode());
 
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         if (caKham.getNgayKham() == null || caKham.getNgayKham().isBefore(today)
@@ -257,7 +251,7 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ có thể dời lịch ở trạng thái Đã đặt.");
         }
 
-        catalogService.requireCycleAvailable(idNguoiDan, phieu.getMaGoi(), phieu.getMaPhieuDK());
+        catalogService.requireCycleAvailable(idNguoiDan, phieu.getMaGoi());
 
         List<CaKham> lockedShifts = caKhamRepository.lockByIds(List.of(phieu.getIdCaKham(), req.newShiftId()));
         CaKham oldShift = lockedShifts.stream().filter(shift -> shift.getIdCaKham().equals(phieu.getIdCaKham())).findFirst()

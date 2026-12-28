@@ -9,7 +9,6 @@ import com.nhom09.backend.common.identity.user.repository.NguoiDanRepository;
 import com.nhom09.backend.common.identity.user.repository.SoSucKhoeRepository;
 import com.nhom09.backend.common.model.entity.BacSi;
 import com.nhom09.backend.common.model.entity.CaKham;
-import com.nhom09.backend.common.model.entity.ChiDinhGoiKham;
 import com.nhom09.backend.common.model.entity.GoiKham;
 import com.nhom09.backend.common.model.entity.NguoiDan;
 import com.nhom09.backend.common.model.entity.PhieuDangKy;
@@ -19,7 +18,6 @@ import com.nhom09.backend.common.model.entity.TheBHYT;
 import com.nhom09.backend.common.model.entity.ThuocBHYT;
 import com.nhom09.backend.common.model.entity.TramYTe;
 import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.repository.CatalogRepository;
-import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.repository.PackageServiceRepository;
 import com.nhom09.backend.modules.citizen.dashboard.CitizenInsuranceRepository;
 import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.repository.CitizenMedicineRepository;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.repository.CaKhamRepository;
@@ -31,7 +29,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -59,7 +56,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
-        "app.bhyt.gateway-mode=S1",
         "app.bootstrap.manager.identifier=",
         "app.jwt.secret=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
 })
@@ -78,7 +74,6 @@ class DoctorWorkflowTest {
     @Autowired NguoiDanRepository citizens;
     @Autowired SoSucKhoeRepository records;
     @Autowired CatalogRepository catalog;
-    @Autowired PackageServiceRepository indications;
     @Autowired CaKhamRepository shifts;
     @Autowired TramYTeRepository stations;
     @Autowired PhieuDangKyRepository bookings;
@@ -86,7 +81,6 @@ class DoctorWorkflowTest {
     @Autowired CitizenInsuranceRepository insurance;
     @Autowired CitizenMedicineRepository medicines;
     @Autowired DoctorParameterRepository parameters;
-    @Autowired JdbcTemplate db;
 
     @Test
     void usernameLoginAndEncounterFromCheckInToPublishedRecord() throws Exception {
@@ -132,48 +126,12 @@ class DoctorWorkflowTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.vitals.bmi").value(25))
                 .andExpect(jsonPath("$.suggestedRiskLevel").value(2))
                 .andExpect(jsonPath("$.labResults.length()").value(2));
-        String unconfirmed = """
-                {"riskLevel":3,"conclusion":"Kết luận nháp"}
-                """;
-        send(put(exam + "/conclusion/draft"), token, unconfirmed)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.exam.riskLevel").doesNotExist())
-                .andExpect(jsonPath("$.conclusion").doesNotExist())
-                .andExpect(jsonPath("$.conclusionDraft.riskLevel").value(3));
-        mvc.perform(get(exam).header("Authorization", bearer(token)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.conclusionDraft.conclusion").value("Kết luận nháp"));
-        mvc.perform(get(DOCTOR + "/exams").header("Authorization", bearer(token)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].riskLevel").doesNotExist());
-
-        send(put(exam + "/prescription"), token, """
-                {"items":[{"medicineCode":"THUOC-MAU","quantity":2,"dosage":"Mẫu","usage":"Mẫu","days":2}]}
-                """).andExpect(status().isConflict());
-        send(put(exam + "/referral"), token, """
-                {"receivingFacility":"Nơi nhận mẫu","referralReason":"Lý do kiểm thử"}
-                """).andExpect(status().isConflict());
-        send(post(exam + "/complete"), token, """
-                {"advice":"Tư vấn mẫu","confirmed":true,"noPrescription":true,"noReferral":true}
-                """).andExpect(status().isConflict());
-        send(put(exam + "/conclusion"), token, unconfirmed).andExpect(status().isBadRequest());
-
-        String confirmed = """
+        send(put(exam + "/conclusion"), token, """
+                {"riskLevel":3,"conclusion":"Kết luận kiểm thử"}
+                """).andExpect(status().isBadRequest());
+        send(put(exam + "/conclusion"), token, """
                 {"riskLevel":3,"adjustmentReason":"Đánh giá kiểm thử","conclusion":"Kết luận kiểm thử"}
-                """;
-        send(put(exam + "/conclusion"), token, confirmed)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3))
-                .andExpect(jsonPath("$.conclusionDraft").doesNotExist());
-        send(put(exam + "/conclusion/draft"), token, """
-                {"riskLevel":4,"conclusion":"Bản nháp sửa lại"}
-                """).andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3))
-                .andExpect(jsonPath("$.conclusion").value("Kết luận kiểm thử"))
-                .andExpect(jsonPath("$.conclusionDraft.riskLevel").value(4));
-        send(post(exam + "/complete"), token, """
-                {"advice":"Tư vấn mẫu","confirmed":true,"noPrescription":true,"noReferral":true}
-                """).andExpect(status().isConflict());
-        send(put(exam + "/conclusion"), token, confirmed)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.conclusionDraft").doesNotExist());
+                """).andExpect(status().isOk()).andExpect(jsonPath("$.exam.riskLevel").value(3));
 
         ThuocBHYT medicine = new ThuocBHYT();
         medicine.setMaThuoc("THUOC-MAU");
@@ -207,11 +165,6 @@ class DoctorWorkflowTest {
         mvc.perform(get("/api/v1/citizen/health-record").header("Authorization", bearer(citizenToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.exams[0].code").value(code))
                 .andExpect(jsonPath("$.exams[0].advice").value("Lời dặn kiểm thử"));
-        mvc.perform(get("/api/v1/citizen/follow-ups").header("Authorization", bearer(citizenToken)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].examCode").value(code))
-                .andExpect(jsonPath("$[0].date").value(context.today().plusDays(1).toString()))
-                .andExpect(jsonPath("$[0].time").value("09:15:00"));
         send(put(exam + "/vitals"), token, "{\"heightCm\":161}")
                 .andExpect(status().isConflict());
 
@@ -220,120 +173,6 @@ class DoctorWorkflowTest {
         exams.save(legacyExam);
         mvc.perform(get("/api/v1/citizen/health-record").header("Authorization", bearer(citizenToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.exams[0].code").value(code));
-    }
-
-    @Test
-    void generalScreeningSavesTypedResultsWithThePackageIndicationId() throws Exception {
-        db.execute("""
-            create table "DANHMUCCHIDINH" (
-              "maDichVu" varchar(16) primary key, "tenChiDinh" varchar(150) not null,
-              "kieuKetQua" varchar(20) not null, "dangApDung" boolean not null)
-            """);
-        db.update("""
-            insert into "DANHMUCCHIDINH" values
-              ('DV15', 'Xét nghiệm cơ bản', 'TEXT', true),
-              ('DV10', 'Đo sinh hiệu', 'TEXT', true),
-              ('DV11', 'Khám tổng quát', 'TEXT', true),
-              ('DV13', 'Tư vấn sức khỏe', 'TEXT', true),
-              ('DV09', 'Đo huyết áp', 'MULTI_VALUE', true),
-              ('DV17', 'Xét nghiệm mỡ máu', 'MULTI_VALUE', true),
-              ('DV01', 'Xét nghiệm đường huyết mao mạch', 'NUMBER', true),
-              ('DV05', 'Xét nghiệm tìm máu ẩn trong phân', 'CHOICE', true),
-              ('DV02', 'Tổng phân tích nước tiểu 10 thông số', 'MULTI_VALUE', true)
-            """);
-        Fixture fixture = fixture("100000000006", true);
-        String packageCode = bookings.findById(fixture.bookingCode()).orElseThrow().getMaGoi();
-        var general = catalog.findById(packageCode).orElseThrow();
-        general.setTenGoi("Gói khám sức khỏe tổng quát");
-        catalog.save(general);
-        saveIndication(packageCode, "TQ-01", "Khám tổng quát");
-        saveIndication(packageCode, "TQ-02", "Đo sinh hiệu");
-        saveIndication(packageCode, "TQ-03", "Xét nghiệm cơ bản");
-        saveIndication(packageCode, "TQ-04", "Tư vấn sức khỏe");
-        var otherPackage = new GoiKham();
-        otherPackage.setMaGoi("TQ-OUTSIDE");
-        otherPackage.setTenGoi("Gói khác");
-        catalog.save(otherPackage);
-        saveIndication(otherPackage.getMaGoi(), "TQ-OUT", "Xét nghiệm cơ bản");
-
-        String token = loginThroughHttp(fixture.doctorName());
-        String received = send(post(DOCTOR + "/reception/check-in"), token, lookup("CCCD", fixture.cccd()))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String path = DOCTOR + "/exams/" + json.readTree(received).get("examCode").asText();
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.indications.length()").value(4))
-                .andExpect(jsonPath("$.indications[1].resultType").value("TEXT"))
-                .andExpect(jsonPath("$.indications[2].maChiDinh").value("TQ-03"))
-                .andExpect(jsonPath("$.indications[2].resultType").value("TEXT"));
-
-        String basicResult = """
-                {"heightCm":165,"weightKg":60,"indicationResults":{"TQ-03":{"result":"Kết quả kiểm thử tổng quát"}}}
-                """;
-        send(put(path + "/vitals"), token, basicResult).andExpect(status().isOk())
-                .andExpect(jsonPath("$.labResults[0].maChiDinh").value("TQ-03"))
-                .andExpect(jsonPath("$.labResults[0].fieldCode").value("result"));
-        send(put(path + "/vitals"), token, basicResult).andExpect(status().isOk())
-                .andExpect(jsonPath("$.labResults.length()").value(1));
-        send(put(path + "/vitals"), token, """
-                {"heightCm":170,"indicationResults":{"TQ-03":{"result":"Không được ghi"},"TQ-OUT":{"result":"Sai gói"}}}
-                """).andExpect(status().isBadRequest());
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.vitals.heightCm").value(165))
-                .andExpect(jsonPath("$.labResults[0].value").value("Kết quả kiểm thử tổng quát"));
-
-        saveIndication(packageCode, "TQ-05", "Xét nghiệm đường huyết mao mạch");
-        saveIndication(packageCode, "TQ-06", "Xét nghiệm tìm máu ẩn trong phân");
-        saveIndication(packageCode, "TQ-07", "Tổng phân tích nước tiểu 10 thông số");
-        send(put(path + "/vitals"), token, """
-                {"indicationResults":{"TQ-05":{"result":"văn bản"},"TQ-06":{"result":"Âm tính"}}}
-                """).andExpect(status().isBadRequest());
-        send(put(path + "/vitals"), token, """
-                {"indicationResults":{"TQ-06":{"result":"Không có trong danh sách"}}}
-                """).andExpect(status().isBadRequest());
-        send(put(path + "/vitals"), token, """
-                {"heightCm":165,"weightKg":60,"indicationResults":{
-                "TQ-05":{"result":"5,2"},"TQ-06":{"result":"Âm tính"},"TQ-07":{"ph":"6","leukocytes":"Âm tính"}}}
-                """).andExpect(status().isOk()).andExpect(jsonPath("$.labResults.length()").value(5));
-        send(put(path + "/vitals"), token, """
-                {"heightCm":165,"weightKg":60,"indicationResults":{"TQ-07":{"ph":"6,5"},"TQ-06":null}}
-                """).andExpect(status().isOk()).andExpect(jsonPath("$.labResults.length()").value(3));
-
-        db.update("update \"DANHMUCCHIDINH\" set \"kieuKetQua\"='NUMBER' where \"maDichVu\"='DV15'");
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.indications[2].resultType").value("NUMBER"));
-        send(put(path + "/vitals"), token, basicResult).andExpect(status().isBadRequest());
-
-        var archived = indications.findById("TQ-03").orElseThrow();
-        archived.setDangApDung(false);
-        indications.save(archived);
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.indications.length()").value(6))
-                .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-03')].value").value("Kết quả kiểm thử tổng quát"));
-
-        saveIndication(packageCode, "TQ-08", "Đo huyết áp");
-        saveIndication(packageCode, "TQ-09", "Xét nghiệm mỡ máu");
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.indications[6].fields[0].code").value("systolic"))
-                .andExpect(jsonPath("$.indications[6].fields[1].unit").value("mmHg"))
-                .andExpect(jsonPath("$.indications[7].fields[3].code").value("triglycerides"));
-        send(put(path + "/vitals"), token, """
-                {"indicationResults":{"TQ-08":{"systolic":"văn bản"}}}
-                """).andExpect(status().isBadRequest());
-        send(put(path + "/vitals"), token, """
-                {"indicationResults":{"TQ-08":{"systolic":"120","diastolic":"80"},
-                 "TQ-09":{"total-cholesterol":"4,2","hdl":"1,6","ldl":"2,1","triglycerides":"1,0"}}}
-                """).andExpect(status().isOk());
-        mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-08' && @.fieldCode == 'diastolic')].value").value("80"))
-                .andExpect(jsonPath("$.labResults[?(@.maChiDinh == 'TQ-09' && @.fieldCode == 'hdl')].value").value("1.6"));
-    }
-
-    private void saveIndication(String packageCode, String id, String name) {
-        var item = new ChiDinhGoiKham();
-        item.setMaGoi(packageCode);
-        item.setMaChiDinh(id);
-        item.setTenChiDinh(name);
-        indications.save(item);
     }
 
     @Test

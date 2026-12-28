@@ -17,8 +17,7 @@ import {
   DOCTOR_REFERRAL_HOSPITALS,
   DOCTOR_REFERRAL_VALIDITY_WORKING_DAYS,
 } from "../data/doctorReferralConfig";
-import { labResultValue } from "../data/doctorVitalsConfig";
-import type { DoctorLabResult } from "../types/doctor";
+import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -27,16 +26,18 @@ import type {
 } from "../types/doctor";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
-import DoctorWorkflowStepper, { type DoctorWorkflowNavigation } from "./DoctorWorkflowStepper";
+import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
 import "./DoctorReferralScreen.css";
 
-interface DoctorReferralScreenProps extends DoctorWorkflowNavigation {
+interface DoctorReferralScreenProps {
   appointment: DoctorAppointment;
   vitals: DoctorVitalsDraft;
-  labResults: DoctorLabResult[];
   conclusion: DoctorConclusionDraft;
   draft: DoctorReferralDraft;
   sent: boolean;
+  completedThrough?: number;
+  maxAccessibleStep?: number;
+  onStepSelect?: (step: number) => void;
   onDraftChange: (draft: DoctorReferralDraft) => void;
   onBack: () => void;
   onViewHealthRecord: () => void;
@@ -44,7 +45,7 @@ interface DoctorReferralScreenProps extends DoctorWorkflowNavigation {
   onCompleteExam: () => void;
 }
 
-function buildClinicalMeasurements(vitals: DoctorVitalsDraft, labResults: DoctorLabResult[]) {
+function buildClinicalMeasurements(vitals: DoctorVitalsDraft) {
   const measurements = [
     vitals.systolic && vitals.diastolic ? `Huyết áp ${vitals.systolic}/${vitals.diastolic} mmHg` : "",
     vitals.pulse ? `Mạch ${vitals.pulse} lần/phút` : "",
@@ -53,7 +54,12 @@ function buildClinicalMeasurements(vitals: DoctorVitalsDraft, labResults: Doctor
     vitals.waistCm ? `Vòng bụng ${vitals.waistCm} cm` : "",
   ].filter(Boolean);
 
-  return [...measurements, ...labResults.map((item) => (item.name ?? "Kết quả") + ": " + labResultValue(item))];
+  const labResults = DOCTOR_VITALS_LAB_ITEMS.flatMap(({ id, label, unit }) => {
+    const value = vitals.labResults[id]?.trim();
+    return value ? [`${label}: ${value}${unit === "Kết quả" ? "" : ` ${unit}`}`] : [];
+  });
+
+  return [...measurements, ...labResults];
 }
 
 function normalizeSearch(value: string) {
@@ -70,7 +76,6 @@ function DraftForm({
   appointment,
   draft,
   vitals,
-  labResults,
   conclusion,
   onDraftChange,
   onBack,
@@ -85,7 +90,7 @@ function DraftForm({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const hospitalBoxRef = useRef<HTMLDivElement>(null);
   const hospitalListId = useId();
-  const measurements = buildClinicalMeasurements(vitals, labResults);
+  const measurements = buildClinicalMeasurements(vitals);
 
   const normalizedQuery = normalizeSearch(draft.receivingFacility);
   const exactHospitalMatch = DOCTOR_REFERRAL_HOSPITALS.some(
@@ -359,10 +364,7 @@ function ReferralSent({
 }
 
 export default function DoctorReferralScreen(props: DoctorReferralScreenProps) {
-  const {
-    appointment, draft, sent, completedThrough = 3, maxAccessibleStep, onStepSelect,
-    onDraftChange, onBack, onViewHealthRecord, onSend, onCompleteExam,
-  } = props;
+  const { appointment, draft, sent, completedThrough = 3, maxAccessibleStep, onStepSelect, onDraftChange, onBack, onViewHealthRecord, onSend, onCompleteExam } = props;
 
   return (
     <section className="doctor-referral-screen">
@@ -384,7 +386,6 @@ export default function DoctorReferralScreen(props: DoctorReferralScreenProps) {
           appointment={appointment}
           draft={draft}
           vitals={props.vitals}
-          labResults={props.labResults}
           conclusion={props.conclusion}
           onDraftChange={onDraftChange}
           onBack={onBack}

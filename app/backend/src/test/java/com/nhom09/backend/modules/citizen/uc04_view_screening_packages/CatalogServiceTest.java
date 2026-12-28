@@ -57,16 +57,6 @@ class CatalogServiceTest {
         assertEquals(1, detail.services().size()); assertTrue(detail.services().getFirst().mandatory());
         assertEquals(new BigDecimal("80000"), detail.services().getFirst().price());
     }
-    @Test void blocksAnotherBookingButAllowsReschedulingTheCurrentOne() {
-        when(packages.findById("GENERAL")).thenReturn(Optional.of(item("GENERAL")));
-        when(packages.countActiveBookings(userId, "GENERAL", null)).thenReturn(1L);
-        when(packages.countActiveBookings(userId, "GENERAL", "DK-CURRENT")).thenReturn(0L);
-
-        assertTrue(service.detail(userId, "GENERAL").packageInfo().bookingPending());
-        var blocked = assertThrows(ResponseStatusException.class, () -> service.requireCycleAvailable(userId, "GENERAL"));
-        assertEquals(400, blocked.getStatusCode().value());
-        assertDoesNotThrow(() -> service.requireCycleAvailable(userId, "GENERAL", "DK-CURRENT"));
-    }
     @Test void directDetailOfAnIneligibleOrInactivePackageReturns404() {
         var wrongAge = item("YOUNG"); wrongAge.setDoTuoiApDung("0-17");
         when(packages.findById("YOUNG")).thenReturn(Optional.of(wrongAge));

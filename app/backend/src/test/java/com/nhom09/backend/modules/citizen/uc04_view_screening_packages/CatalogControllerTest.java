@@ -2,7 +2,6 @@ package com.nhom09.backend.modules.citizen.uc04_view_screening_packages;
 
 import com.nhom09.backend.common.config.SecurityConfig;
 import com.nhom09.backend.common.identity.auth.service.JwtService;
-import com.nhom09.backend.common.identity.user.repository.AccountSessionRepository;
 import com.nhom09.backend.common.identity.security.filter.JwtAuthenticationFilter;
 import com.nhom09.backend.common.identity.security.userdetails.AccountPrincipal;
 import com.nhom09.backend.common.identity.security.userdetails.AccountUserDetailsService;
@@ -14,7 +13,6 @@ import com.nhom09.backend.modules.citizen.uc07_view_electronic_health_record.ser
 import com.nhom09.backend.modules.citizen.uc03_update_personal_info.service.CitizenProfileService;
 import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.service.ShareCodeService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.service.AppointmentService;
-import com.nhom09.backend.modules.citizen.uc06_cancel_reschedule_appointment.service.CitizenFollowUpService;
 import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.service.CatalogService;
 import com.nhom09.backend.modules.citizen.uc04_view_screening_packages.dto.response.CatalogResponse;
 import org.junit.jupiter.api.Test;
@@ -36,13 +34,11 @@ class CatalogControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean CatalogService catalog;
     @MockitoBean AppointmentService appointments;
-    @MockitoBean CitizenFollowUpService followUps;
     @MockitoBean CitizenDashboardService dashboard;
     @MockitoBean HealthRecordService healthRecord;
     @MockitoBean CitizenProfileService profile;
     @MockitoBean ShareCodeService shareCodes;
     @MockitoBean JwtService jwt;
-    @MockitoBean AccountSessionRepository sessions;
     @MockitoBean AccountUserDetailsService userDetails;
 
     @Test void unauthenticatedRequestsAreRejected() throws Exception {
