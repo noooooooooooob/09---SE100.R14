@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, FileText, IdCard, MapPin, QrCod
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { doctorApi, doctorRequestError, type ReceptionProof } from "../services/doctorApi";
 import type { DoctorAppointment, ReceptionMethod } from "../types/doctor";
-import DoctorPatientRecordsScreen from "./DoctorPatientRecordsScreen";
+import DoctorPatientRecordsScreen, { type DoctorRecordEntry } from "./DoctorPatientRecordsScreen";
 import DoctorQrReader from "./DoctorQrReader";
 import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
 import "./DoctorIntakeScreen.css";
@@ -35,12 +35,14 @@ export default function DoctorIntakeScreen({
   const [proof, setProof] = useState<ReceptionProof | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showRecord, setShowRecord] = useState(Boolean(initialAppointment?.examCode && initialAppointment.status === "IN_PROGRESS"));
+  const [recordEntry, setRecordEntry] = useState<DoctorRecordEntry | null>(
+    initialAppointment?.examCode && initialAppointment.status === "IN_PROGRESS" ? "profile" : null,
+  );
   const requestPending = useRef(false);
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, [showRecord]);
+  }, [recordEntry]);
 
   const perform = async (operation: () => Promise<void>) => {
     if (requestPending.current) return;
@@ -92,6 +94,9 @@ export default function DoctorIntakeScreen({
       setAppointment(result);
       setProof(null);
       onReceived(result);
+      if (result.status === "IN_PROGRESS" && result.examCode) {
+        setRecordEntry("vitals");
+      }
     });
   };
 
@@ -100,8 +105,15 @@ export default function DoctorIntakeScreen({
     lookup(value);
   };
 
-  if (showRecord && appointment?.examCode) {
-    return <DoctorPatientRecordsScreen appointment={appointment} onBack={() => setShowRecord(false)} onCompleteExam={onCompleteExam} />;
+  if (recordEntry && appointment?.examCode) {
+    return (
+      <DoctorPatientRecordsScreen
+        appointment={appointment}
+        initialView={recordEntry}
+        onBack={() => setRecordEntry(null)}
+        onCompleteExam={onCompleteExam}
+      />
+    );
   }
 
   const received = appointment?.status === "IN_PROGRESS";
@@ -170,7 +182,7 @@ export default function DoctorIntakeScreen({
             {proof && appointment.status === "WAITING" && <button type="button"
               className="doctor-button doctor-button--primary" disabled={busy} onClick={confirm}>Xác nhận tiếp nhận</button>}
             {received && appointment.examCode && <button type="button" className="doctor-button doctor-button--primary"
-              disabled={busy} onClick={() => setShowRecord(true)}><FileText size={17} /> Mở phiếu khám</button>}
+              disabled={busy} onClick={() => setRecordEntry("profile")}><FileText size={17} /> Mở phiếu khám</button>}
           </div>}
         </section>
       </div>

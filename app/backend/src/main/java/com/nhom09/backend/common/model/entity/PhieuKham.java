@@ -35,6 +35,15 @@ public class PhieuKham {
     @Column(name = "\"lyDoDieuChinh\"")
     private String lyDoDieuChinh;
 
+    @Column(name = "\"mucNguyCoNhap\"")
+    private Integer mucNguyCoNhap;
+
+    @Column(name = "\"lyDoDieuChinhNhap\"")
+    private String lyDoDieuChinhNhap;
+
+    @Column(name = "\"ketLuanNhap\"")
+    private String ketLuanNhap;
+
     @Column(name = "\"loiDanSauKham\"")
     private String loiDanSauKham;
 

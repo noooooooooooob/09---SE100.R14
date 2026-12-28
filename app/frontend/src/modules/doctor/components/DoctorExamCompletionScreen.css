@@ -183,8 +183,7 @@
 }
 
 .doctor-completion-field textarea,
-.doctor-completion-followup-fields input,
-.doctor-completion-followup-fields select {
+.doctor-completion-followup-fields input {
   width: 100%;
   min-height: 45px;
   padding: 11px 12px;
@@ -204,8 +203,7 @@
 }
 
 .doctor-completion-field textarea:focus,
-.doctor-completion-followup-fields input:focus,
-.doctor-completion-followup-fields select:focus {
+.doctor-completion-followup-fields input:focus {
   border-color: var(--portal-focus);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--doctor-primary) 12%, transparent);
 }

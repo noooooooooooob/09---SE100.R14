@@ -104,7 +104,8 @@ public class HealthRecordService {
                 return new HealthRecordResponse.Prescription(rx.getMaDonThuoc(), rx.getNgayKe(), rx.getLoiDan(), rx.getTrangThai(), medicineDtos);
             }).toList();
             List<HealthRecordResponse.FollowUp> followUpDtos = followUpsByExam.getOrDefault(exam.getMaPhieuKham(), List.of()).stream()
-                    .map(item -> new HealthRecordResponse.FollowUp(item.getNgayTaiKham(), item.getLoiDan(), item.getTrangThai())).toList();
+                    .map(item -> new HealthRecordResponse.FollowUp(item.getNgayTaiKham(), item.getLoiDan(), item.getTrangThai(),
+                            item.getGioTaiKham())).toList();
             return new HealthRecordResponse.Exam(exam.getMaPhieuKham(), exam.getNgayKham(), exam.getChanDoanSoBo(),
                     exam.getMucNguyCoXacNhan(), exam.getKetLuan(), exam.getTrangThai(), vitalDto, labDtos, alertDtos, rxDtos,
                     followUpDtos, exam.getLoiDanSauKham());

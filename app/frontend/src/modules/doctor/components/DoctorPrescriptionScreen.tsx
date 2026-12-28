@@ -17,16 +17,13 @@ import type {
   DoctorPrescriptionLineDraft,
 } from "../types/doctor";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
-import DoctorWorkflowStepper from "./DoctorWorkflowStepper";
+import DoctorWorkflowStepper, { type DoctorWorkflowNavigation } from "./DoctorWorkflowStepper";
 import "./DoctorPrescriptionScreen.css";
 
-interface DoctorPrescriptionScreenProps {
+interface DoctorPrescriptionScreenProps extends DoctorWorkflowNavigation {
   appointment: DoctorAppointment;
   draft: DoctorPrescriptionDraft;
   confirmed: boolean;
-  completedThrough?: number;
-  maxAccessibleStep?: number;
-  onStepSelect?: (step: number) => void;
   onDraftChange: (draft: DoctorPrescriptionDraft) => void;
   onBack: () => void;
   onViewHealthRecord: () => void;

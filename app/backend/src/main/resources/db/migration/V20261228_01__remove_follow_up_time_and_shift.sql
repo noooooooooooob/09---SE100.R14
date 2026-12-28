@@ -1,3 +1,0 @@
-ALTER TABLE public."LICHTAIKHAM"
-    DROP COLUMN IF EXISTS "gioTaiKham",
-    DROP COLUMN IF EXISTS "idCaKham";

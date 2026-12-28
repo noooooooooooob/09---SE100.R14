@@ -12,7 +12,8 @@ public interface CitizenFollowUpRepository extends JpaRepository<LichTaiKham, UU
     @Query("""
         select f from LichTaiKham f, PhieuKham e, SoSucKhoe r
         where f.maPhieuKham = e.maPhieuKham and e.maSo = r.maSo and r.idNguoiDan = :citizenId
-        order by f.ngayTaiKham asc
+          and e.trangThai = 'HOAN_TAT'
+        order by f.ngayTaiKham asc, f.gioTaiKham asc
         """)
     List<LichTaiKham> findForCitizen(@Param("citizenId") UUID citizenId);
 }

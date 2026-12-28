@@ -44,6 +44,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.getCurrentAccount(principal));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@AuthenticationPrincipal AccountPrincipal principal) {
+        authService.logout(principal);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/change-password")
     public ResponseEntity<Map<String, String>> changePassword(
             @AuthenticationPrincipal AccountPrincipal principal,

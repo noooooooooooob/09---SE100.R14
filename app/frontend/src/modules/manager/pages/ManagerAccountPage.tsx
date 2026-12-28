@@ -97,7 +97,7 @@ function ProfileRow({
 }
 
 export default function ManagerAccountPage() {
-  const { user, logout } = useAuth();
+  const { user, clearSession } = useAuth();
   const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -152,7 +152,7 @@ export default function ManagerAccountPage() {
         "Đổi mật khẩu thành công. Đang đăng xuất để bảo vệ tài khoản…"
       );
       window.setTimeout(() => {
-        logout();
+        clearSession();
         navigate("/login", { replace: true, state: { passwordChanged: true } });
       }, 700);
     } catch (error) {

@@ -85,7 +85,7 @@ public class ManagerReports {
                 p."chanDoanSoBo" "chanDoan",p."ketLuan",p."mucNguyCoXacNhan" "mucNguyCo",
                 t."tenTram" tram, t."khuVuc",to_jsonb(p)->>'ngayXacNhan' "ngayXacNhan",
                 l."ngayTaiKham"::text,l."loiDan" "loiDanTaiKham",m."ngayKe"::text,m."trangThai" "trangThaiDonThuoc",
-                l."trangThai" "trangThaiTaiKham",
+                left(to_jsonb(l)->>'gioTaiKham',5) "gioTaiKham", l."trangThai" "trangThaiTaiKham",
                 to_jsonb(p)->>'loiDanSauKham' "loiDanSauKham", doctor."hoTen" "bacSi", g."tenGoi",
                 h."trangThaiGui",to_jsonb(h)->>'noiTiepNhan' "noiTiepNhan",h."ngayLap"::text "ngayChuyenTuyen",
                 h."ngayHetHieuLuc"::text "hanChuyenTuyen", h."lyDo" "lyDoChuyenTuyen"

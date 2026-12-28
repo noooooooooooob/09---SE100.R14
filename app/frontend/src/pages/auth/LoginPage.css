@@ -1,0 +1,192 @@
+.portal-login {
+  --color-primary: var(--portal-primary);
+  --color-primary-hover: var(--portal-primary-hover);
+  --color-primary-light: var(--portal-primary-soft);
+  --color-heading: var(--portal-ink);
+  --color-border: var(--portal-line);
+  --shadow-input: none;
+  --shadow-input-focus: 0 0 0 3px var(--portal-primary-soft);
+  --shadow-button: none;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  background: var(--portal-surface);
+  color: var(--portal-ink);
+}
+
+.portal-login-header {
+  min-height: 76px;
+  background: #fff;
+}
+
+.portal-login-main {
+  display: grid;
+  flex: 1;
+  grid-template:
+    "overview login" auto /
+    minmax(0, 1fr) minmax(0, 432px);
+  align-items: center;
+  align-content: center;
+  gap: clamp(32px, 6vw, 88px);
+  width: min(100%, 1032px);
+  margin-inline: auto;
+  padding: 48px 24px;
+}
+
+.portal-login-overview {
+  grid-area: overview;
+}
+
+.portal-login-overview h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.portal-login-overview > p {
+  margin: 12px 0 24px;
+  color: var(--portal-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.portal-login-roles {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-login-roles li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--portal-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.portal-login-role-icon {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--portal-primary-soft);
+  color: var(--portal-primary);
+}
+
+.portal-login-roles strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+}
+
+.portal-login-roles li div > span {
+  color: var(--portal-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.portal-login-card {
+  grid-area: login;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--portal-line);
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(25 49 88 / 7%);
+}
+
+.portal-login .login-description {
+  margin: 8px 0 24px;
+  color: var(--portal-text);
+}
+
+.portal-login .login-label {
+  color: var(--portal-ink);
+}
+
+.portal-login .login-input {
+  height: 48px;
+  padding-left: 42px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.portal-login .login-input:hover:not([aria-invalid="true"]) {
+  border-color: var(--portal-primary-line);
+}
+
+.portal-login .login-input:focus:not([aria-invalid="true"]) {
+  border-color: var(--portal-primary);
+}
+
+.portal-login-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--portal-text);
+  pointer-events: none;
+}
+
+.portal-login .login-input-password {
+  padding-right: 52px;
+}
+
+.portal-login .login-password-toggle {
+  right: 3px;
+  width: 44px;
+  height: 44px;
+  color: var(--portal-text);
+}
+
+.portal-login .login-submit-button {
+  min-height: 48px;
+  gap: 8px;
+}
+
+.portal-login .login-submit-button:is(:hover, :active):not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.portal-login :is(.login-password-toggle, .login-submit-button, .login-register-link):focus-visible {
+  outline: 3px solid var(--portal-focus);
+  outline-offset: 2px;
+}
+
+.portal-login .login-register-text {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--portal-line);
+  color: var(--portal-text);
+}
+
+@media (max-width: 820px) {
+  .portal-login-main {
+    grid-template:
+      "login" auto
+      "overview" auto /
+      minmax(0, 1fr);
+    align-content: start;
+    gap: 24px;
+    width: min(100%, 492px);
+    padding: 32px 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .portal-login-header { min-height: 68px; }
+  .portal-login .login-input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-login :is(.login-input, .login-password-toggle, .login-submit-button, .login-register-link) {
+    transition: none;
+  }
+}

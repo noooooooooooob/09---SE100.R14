@@ -46,7 +46,7 @@ export default function CitizenBookingPage() {
     if (catalog.loading) return;
     if (!packageCode || selectedPackage?.cycleAvailable === false || selectedPackage?.bookingPending) {
       setOptions(null); setLoadingOptions(false); setShiftId("");
-      setError(selectedPackage?.bookingPending ? "Bạn đã có phiếu đặt gói này đang chờ khám. Hãy hoàn tất hoặc hủy lịch hiện tại trước khi đặt lại." : "");
+      setError("");
       return;
     }
     const controller = new AbortController(); setLoadingOptions(true); setError(""); setShiftId("");

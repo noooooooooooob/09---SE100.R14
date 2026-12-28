@@ -19,6 +19,7 @@ public class AccountPrincipal implements UserDetails {
     private final String passwordHash;
     private final Role role;
     private final boolean active;
+    private UUID sessionId;
 
     public AccountPrincipal(Account account) {
         this.accountId = account.getId();
@@ -48,4 +49,6 @@ public class AccountPrincipal implements UserDetails {
     public String getFullName() { return fullName; }
     public String getPhoneNumber() { return phoneNumber; }
     public Role getRole() { return role; }
+    public UUID getSessionId() { return sessionId; }
+    public void setSessionId(UUID sessionId) { this.sessionId = sessionId; }
 }

@@ -1,9 +1,17 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Eye, EyeOff, HeartPulse } from "lucide-react";
+import { ClipboardCheck, Eye, EyeOff, HeartPulse, LockKeyhole, LogIn, Stethoscope, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import "../../components/layout/PortalLayout.css";
 import "./AuthPages.css";
+import "./LoginPage.css";
+
+const portalRoles = [
+  { label: "Người dân", description: "Đặt lịch khám và xem sổ sức khỏe", icon: UserRound },
+  { label: "Bác sĩ", description: "Tiếp nhận và lập phiếu khám", icon: Stethoscope },
+  { label: "Quản lý", description: "Điều phối lịch khám và giám định", icon: ClipboardCheck },
+];
 
 interface LoginLocationState {
   justRegistered?: boolean;
@@ -95,43 +103,21 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="auth-page">
-      <div className="login-card">
-        {/* PANEL THƯƠNG HIỆU */}
-        <section className="login-brand-panel">
-          <div className="login-brand-overlay" />
+    <div className="portal-theme portal-login">
+      <header className="portal-header portal-login-header">
+        <div className="portal-brand">
+          <HeartPulse size={24} aria-hidden="true" />
+          <span>SỔ SỨC KHỎE</span>
+        </div>
+      </header>
 
-          <div className="login-brand-content">
-            <div className="login-brand-badge" aria-hidden="true">
-              <HeartPulse size={36} strokeWidth={2.2} />
-            </div>
-
-            <h1 className="login-brand-title">
-              Sổ Sức Khỏe <span>Điện Tử</span>
-            </h1>
-
-            <p className="login-brand-tagline">
-              Khám sàng lọc định kỳ toàn dân — Theo dõi hồ sơ sức khỏe tập trung
-              tại Trạm Y Tế cơ sở.
-            </p>
-
-            <div className="login-brand-highlights">
-              <span className="login-brand-chip">Đặt lịch QR</span>
-              <span className="login-brand-chip">Sổ sức khỏe</span>
-              <span className="login-brand-chip">BHYT &amp; Tuyến trên</span>
-            </div>
-          </div>
-
-          <p className="login-brand-slogan">TIẾP NHẬN · SÀNG LỌC · THEO DÕI</p>
-        </section>
-
-        {/* FORM ĐĂNG NHẬP */}
-        <section className="login-form-panel">
+      <main className="portal-login-main">
+        <section className="portal-login-card" aria-labelledby="login-title">
           <form onSubmit={handleSubmit} noValidate className="login-form">
             <header>
-              <h2 className="login-heading">Đăng nhập</h2>
+              <h1 id="login-title" className="login-heading">Đăng nhập</h1>
               <p className="login-description">
-                Dùng tên tài khoản được cấp, CCCD hoặc số điện thoại đã liên kết.
+                Hệ thống tự mở phân hệ theo vai trò của tài khoản.
               </p>
             </header>
 
@@ -160,22 +146,28 @@ export default function LoginPage() {
                 Tên tài khoản, CCCD hoặc số điện thoại
               </label>
 
-              <input
-                ref={identifierRef}
-                id="identifier"
-                name="identifier"
-                type="text"
-                autoComplete="username"
-                placeholder="Nhập thông tin đăng nhập"
-                value={identifier}
-                onChange={(e) => handleIdentifierChange(e.target.value)}
-                aria-invalid={Boolean(errors.identifier)}
-                aria-describedby={
-                  errors.identifier ? "identifier-error" : undefined
-                }
-                maxLength={64}
-                className="login-input"
-              />
+              <div className="login-input-wrapper">
+                <UserRound className="portal-login-input-icon" size={19} aria-hidden="true" />
+                <input
+                  ref={identifierRef}
+                  id="identifier"
+                  name="identifier"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Nhập thông tin đăng nhập"
+                  value={identifier}
+                  onChange={(e) => handleIdentifierChange(e.target.value)}
+                  required
+                  aria-invalid={Boolean(errors.identifier)}
+                  aria-describedby={
+                    errors.identifier ? "identifier-error" : undefined
+                  }
+                  maxLength={64}
+                  className="login-input"
+                />
+              </div>
 
               {errors.identifier && (
                 <p id="identifier-error" className="login-field-error">
@@ -190,6 +182,7 @@ export default function LoginPage() {
               </label>
 
               <div className="login-input-wrapper">
+                <LockKeyhole className="portal-login-input-icon" size={19} aria-hidden="true" />
                 <input
                   ref={passwordRef}
                   id="password"
@@ -199,6 +192,7 @@ export default function LoginPage() {
                   placeholder="Nhập mật khẩu"
                   value={password}
                   onChange={(e) => handlePasswordChange(e.target.value)}
+                  required
                   aria-invalid={Boolean(errors.password)}
                   aria-describedby={
                     errors.password ? "password-error" : undefined
@@ -213,7 +207,7 @@ export default function LoginPage() {
                   aria-pressed={showPassword}
                   className="login-password-toggle"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
 
@@ -229,14 +223,9 @@ export default function LoginPage() {
               disabled={loading}
               className="login-submit-button"
             >
+              <LogIn size={18} aria-hidden="true" />
               {loading ? "Đang đăng nhập..." : "Đăng nhập"}
             </button>
-
-            <div className="login-divider">
-              <div className="login-divider-line" />
-              <span className="login-divider-text">hoặc</span>
-              <div className="login-divider-line" />
-            </div>
 
             <p className="login-register-text">
               Người dân chưa có tài khoản?{" "}
@@ -246,7 +235,25 @@ export default function LoginPage() {
             </p>
           </form>
         </section>
-      </div>
-    </main>
+
+        <section className="portal-login-overview" aria-labelledby="login-overview-title">
+          <h2 id="login-overview-title">Sổ sức khỏe điện tử</h2>
+          <p>Hệ thống khám sàng lọc định kỳ tại trạm y tế.</p>
+          <ul className="portal-login-roles">
+            {portalRoles.map(({ label, description, icon: Icon }) => (
+              <li key={label}>
+                <span className="portal-login-role-icon">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <strong>{label}</strong>
+                  <span>{description}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
   );
 }

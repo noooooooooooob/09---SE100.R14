@@ -18,7 +18,7 @@ public class CitizenFollowUpService {
     public List<FollowUpAppointmentResponse> list(UUID citizenId) {
         return followUps.findForCitizen(citizenId).stream()
                 .map(followUp -> new FollowUpAppointmentResponse(
-                        followUp.getIdTaiKham(), followUp.getMaPhieuKham(), followUp.getNgayTaiKham(),
+                        followUp.getIdTaiKham(), followUp.getMaPhieuKham(), followUp.getNgayTaiKham(), followUp.getGioTaiKham(),
                         followUp.getLoiDan(), followUp.getTrangThai()))
                 .toList();
     }

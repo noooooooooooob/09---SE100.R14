@@ -9,6 +9,9 @@ import {
   Pill,
   Printer,
   Search,
+  ShieldAlert,
+  Syringe,
+  X,
 } from "lucide-react";
 import { displayDate } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import DoctorRecordPagination from "../components/DoctorRecordPagination";
@@ -129,7 +132,28 @@ function RecordsList({ onOpen }: { onOpen: (record: DoctorExamSummary) => void }
   );
 }
 
+function PatientHealthDialog({ record, onClose }: { record: DoctorExamRecord; onClose: () => void }) {
+  return (
+    <div className="doctor-health-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="doctor-health-dialog" role="dialog" aria-modal="true" aria-labelledby="doctor-health-dialog-title">
+        <header>
+          <div><span className="doctor-section-eyebrow">SỔ SỨC KHỎE</span><h2 id="doctor-health-dialog-title">{record.patient.fullName}</h2></div>
+          <button type="button" className="doctor-health-dialog-close" onClick={onClose} aria-label="Đóng sổ sức khỏe"><X size={20} /></button>
+        </header>
+        <div className="doctor-health-dialog-grid">
+          <section><h3><HeartPulse size={17} />Nhóm máu</h3><p>{record.bloodType}</p></section>
+          <section><h3><ShieldAlert size={17} />Dị ứng</h3>{record.allergies.length ? <ul>{record.allergies.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Chưa ghi nhận</p>}</section>
+          <section><h3><Activity size={17} />Bệnh mạn tính</h3>{record.chronicConditions.length ? <ul>{record.chronicConditions.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Chưa ghi nhận</p>}</section>
+          <section><h3><Syringe size={17} />Tiêm chủng</h3>{record.vaccinations.length ? <ul>{record.vaccinations.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Chưa ghi nhận</p>}</section>
+        </div>
+        <footer><button type="button" className="doctor-record-secondary-button" onClick={onClose}>Đóng</button></footer>
+      </section>
+    </div>
+  );
+}
+
 function RecordDetail({ record, onBack }: { record: DoctorExamRecord; onBack: () => void }) {
+  const [showHealth, setShowHealth] = useState(false);
   const { prescription, referral } = record;
 
   return (
@@ -238,7 +262,10 @@ function RecordDetail({ record, onBack }: { record: DoctorExamRecord; onBack: ()
 
       <div className="doctor-record-detail-actions">
         <button className="doctor-record-secondary-button" type="button" onClick={onBack}><ArrowLeft size={17} />Về danh sách phiếu</button>
+        <button className="doctor-record-primary-button" type="button" onClick={() => setShowHealth(true)}><HeartPulse size={17} />Xem sổ sức khỏe</button>
       </div>
+
+      {showHealth && <PatientHealthDialog record={record} onClose={() => setShowHealth(false)} />}
     </section>
   );
 }

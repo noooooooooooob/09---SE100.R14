@@ -13,7 +13,8 @@ type TabType = "UPCOMING" | "COMPLETED" | "CANCELLED" | "FOLLOW_UP";
 interface FollowUpAppointment {
   id: string;
   examCode: string;
-  date: string;
+  date: string | null;
+  time: string | null;
   advice: string | null;
   status: string | null;
 }
@@ -27,11 +28,20 @@ function tomorrow() {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
+function followUpSchedule({ date, time }: FollowUpAppointment) {
+  if (!date) return "Chưa có ngày tái khám";
+  const [year, month, day] = date.split("-");
+  return time ? `${day}/${month}/${year} · ${time.slice(0, 5)}` : `${day}/${month}/${year}`;
+}
+
 export default function AppointmentsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [followUps, setFollowUps] = useState<FollowUpAppointment[]>([]);
+  const [loadingFollowUps, setLoadingFollowUps] = useState(false);
+  const [followUpsError, setFollowUpsError] = useState("");
+  const [selectedFollowUpId, setSelectedFollowUpId] = useState("");
   const [activeTab, setActiveTab] = useState<TabType>("UPCOMING");
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -52,19 +62,28 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError("");
-    Promise.all([
-      axiosClient.get<Appointment[]>("/api/v1/citizen/appointments", { signal: controller.signal }),
-      axiosClient.get<FollowUpAppointment[]>("/api/v1/citizen/follow-ups", { signal: controller.signal }),
-    ])
-      .then(([appointmentsResponse, followUpsResponse]) => { if (!controller.signal.aborted) {
-        setAppointments(appointmentsResponse.data);
-        setFollowUps(followUpsResponse.data);
-        setSelectedId(current => appointmentsResponse.data.some(item => item.id === current) ? current : appointmentsResponse.data[0]?.id ?? "");
-      } })
+    axiosClient.get<Appointment[]>("/api/v1/citizen/appointments", { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setAppointments(data);
+        setSelectedId(current => data.some(item => item.id === current) ? current : data[0]?.id ?? "");
+      })
       .catch(cause => { if (!controller.signal.aborted) setError(getMessage(cause)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt]);
+
+  useEffect(() => {
+    if (activeTab !== "FOLLOW_UP") return;
+    const controller = new AbortController();
+    setLoadingFollowUps(true);
+    setFollowUpsError("");
+    axiosClient.get<FollowUpAppointment[]>("/api/v1/citizen/follow-ups", { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setFollowUps(data); })
+      .catch(cause => { if (!controller.signal.aborted) setFollowUpsError(getMessage(cause)); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingFollowUps(false); });
+    return () => controller.abort();
+  }, [activeTab, attempt]);
 
   useEffect(() => {
     if (!requestedCode || loading) return;
@@ -98,7 +117,6 @@ export default function AppointmentsPage() {
       : activeTab === "COMPLETED" ? item.status === "COMPLETED" : item.status === "CANCELLED"
   ), [appointments, activeTab]);
   const selected = filtered.find(item => item.id === selectedId) ?? filtered[0] ?? null;
-  const [selectedFollowUpId, setSelectedFollowUpId] = useState("");
   const selectedFollowUp = followUps.find(item => item.id === selectedFollowUpId) ?? followUps[0] ?? null;
   const upcomingCount = appointments.filter(item => item.status === "CONFIRMED" || item.status === "PENDING").length;
   const canModify = Boolean(selected && selected.hoursRemaining >= 24 && selected.status !== "COMPLETED");
@@ -142,14 +160,32 @@ export default function AppointmentsPage() {
     </div>
     <div className="appt-grid">
       <section className="appt-card"><h2 className="appt-card-title">{activeTab === "FOLLOW_UP" ? "Danh sách lịch tái khám" : "Danh sách phiếu đăng ký"}</h2>
-        {activeTab === "FOLLOW_UP" ? (!followUps.length ? <div className="appt-empty"><p>Chưa có lịch tái khám nào được bác sĩ đặt.</p></div>
-          : <div className="appt-list">{followUps.map(item => <button type="button" key={item.id} className={"appt-item " + (selectedFollowUp?.id === item.id ? "selected" : "")} onClick={() => setSelectedFollowUpId(item.id)}><span className="appt-badge confirmed">TÁI KHÁM</span><h3>Lịch tái khám</h3><p className="appt-item-meta">Ngày tái khám: {item.date}</p></button>)}</div>)
+        {activeTab === "FOLLOW_UP" ? (loadingFollowUps ? <p role="status">Đang tải lịch tái khám…</p>
+          : followUpsError ? <p className="appt-error" role="alert">{followUpsError} <button type="button" onClick={refresh}>Tải lại</button></p>
+          : !followUps.length ? <div className="appt-empty"><p>Chưa có lịch tái khám nào được bác sĩ đặt.</p></div>
+          : <div className="appt-list">{followUps.map(item => (
+            <button type="button" key={item.id} className={"appt-item " + (selectedFollowUp?.id === item.id ? "selected" : "")}
+              onClick={() => setSelectedFollowUpId(item.id)}>
+              <span className="appt-badge confirmed">TÁI KHÁM</span>
+              <h3>Lịch tái khám</h3>
+              <p className="appt-item-meta">{followUpSchedule(item)}</p>
+            </button>
+          ))}</div>)
           : filtered.length === 0 ? <div className="appt-empty"><p>Không có lịch hẹn nào trong mục này.</p>{activeTab === "UPCOMING" && <Link to="/citizen/book-appointment"><CalendarPlus size={16}/>Đặt lịch khám</Link>}</div>
           : <div className="appt-list">{filtered.map(item => <button type="button" key={item.id} className={"appt-item " + (selected?.id === item.id ? "selected" : "")} onClick={() => setSelectedId(item.id)}>{badge(item.status)}<h3>{item.packageName}</h3><p className="appt-item-meta">{item.code} · {item.date}, {item.startTimeShort}</p></button>)}</div>}
         {selected && activeTab === "UPCOMING" && <div className="appt-list-footer"><p className="appt-selected-code">Lịch được chọn: {selected.code}</p><div className="appt-actions"><button type="button" className="appt-btn-outline" disabled={!canModify || busyCode === selected.code} onClick={() => openReschedule(selected)}><RefreshCw size={15}/>Đổi lịch</button><button type="button" className="appt-btn-outline appt-btn-danger" disabled={!canModify || busyCode === selected.code} onClick={() => cancel(selected)}>{busyCode === selected.code ? "Đang xử lý…" : "Hủy lịch"}</button></div></div>}
       </section>
       <section className="appt-card"><h2 className="appt-card-title">Chi tiết lịch hẹn</h2>
-        {activeTab === "FOLLOW_UP" ? selectedFollowUp ? <><h3 className="appt-detail-name">Lịch tái khám</h3><span className="appt-badge confirmed">ĐÃ ĐẶT</span><div className="appt-detail-info"><div><strong>Ngày tái khám: {selectedFollowUp.date}</strong></div><div>Phiếu khám liên quan: {selectedFollowUp.examCode}</div>{selectedFollowUp.advice && <div><strong>Lời dặn:</strong> {selectedFollowUp.advice}</div>}</div></> : <div className="appt-empty"><p>Chọn lịch tái khám để xem chi tiết.</p></div>
+        {activeTab === "FOLLOW_UP" ? selectedFollowUp && !loadingFollowUps && !followUpsError ? (
+          <>
+            <h3 className="appt-detail-name">Lịch tái khám</h3>
+            <div className="appt-detail-info">
+              <div><strong>{followUpSchedule(selectedFollowUp)}</strong></div>
+              <div>Phiếu khám liên quan: {selectedFollowUp.examCode}</div>
+              {selectedFollowUp.advice && <div><strong>Lời dặn:</strong> {selectedFollowUp.advice}</div>}
+            </div>
+          </>
+        ) : <div className="appt-empty"><p>Chọn lịch tái khám để xem chi tiết.</p></div>
         : selected ? <><h3 className="appt-detail-name">{selected.packageName}</h3>{badge(selected.status)}<p className="appt-note">{selected.laKhamMienPhi ? "Lịch sử dụng lượt khám sàng lọc miễn phí." : "Lịch không sử dụng lượt khám sàng lọc miễn phí."}</p><div className="appt-detail-info"><div><strong>{selected.date} · {selected.timeSlot}</strong></div><div>{selected.locationName}</div><div>{selected.address || "Chưa có địa chỉ"}</div><div>Mã hẹn: {selected.code}</div></div>
           {selected.status === "CONFIRMED" && /^[\x20-\x7E]{1,17}$/.test(selected.qrCodeValue)
             ? <div className="appt-qr-panel"><QrCodeView value={selected.qrCodeValue} label={`Mã QR tiếp nhận phiếu ${selected.code}`} className="appt-qr"/><div><strong>Mã QR tiếp nhận</strong><span>Xuất trình mã này tại trạm y tế.</span><code>{selected.code}</code><button type="button" className="appt-qr-download" onClick={() => downloadQrPng(selected.qrCodeValue, `qr-hen-kham-${selected.code}.png`)}><Download size={14}/>Tải ảnh QR</button></div></div>

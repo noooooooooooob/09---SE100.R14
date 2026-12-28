@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 import axiosClient from "../../../services/api/axiosClient";
 import type { HealthRecord } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import type {
-  DoctorAppointment, DoctorConclusionDraft, DoctorExamCompletionDraft, DoctorPrescriptionDraft,
+  DoctorAppointment, DoctorConclusionDraft, DoctorExamCompletionDraft, DoctorIndication, DoctorLabResult, DoctorPrescriptionDraft,
   DoctorReferralDraft, DoctorRiskLevel, DoctorVitalsDraft, ReceptionMethod,
 } from "../types/doctor";
 
@@ -65,9 +65,15 @@ export interface DoctorExamDetail {
   suggestedRiskLevel: DoctorRiskLevel | null;
   adjustmentReason: string | null;
   conclusion: string | null;
+  conclusionDraft: {
+    riskLevel: DoctorRiskLevel | null;
+    adjustmentReason: string | null;
+    conclusion: string;
+  } | null;
   advice: string | null;
   vitals: HealthExam["vitals"];
-  labResults: HealthExam["labResults"];
+  labResults: DoctorLabResult[];
+  indications: DoctorIndication[];
   alerts: HealthExam["alerts"];
   prescription: HealthExam["prescriptions"][number] | null;
   referral: DoctorReferral | null;
@@ -157,9 +163,9 @@ export const doctorApi = {
     const { data } = await axiosClient.get<DoctorMedicine[]>(`${base}/medicines`, { params: { query }, signal });
     return data;
   },
-  async saveVitals(code: string, { labResults, ...vitals }: DoctorVitalsDraft) {
+  async saveVitals(code: string, { indicationResults, ...vitals }: DoctorVitalsDraft) {
     const payload = Object.fromEntries(Object.entries(vitals).map(([field, value]) => [field, measuredNumber(value)]));
-    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/vitals`, { ...payload, labResults });
+    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/vitals`, { ...payload, indicationResults });
     return data;
   },
   async saveConclusion(code: string, draft: DoctorConclusionDraft) {
@@ -184,9 +190,14 @@ export const doctorApi = {
     return data;
   },
   async complete(code: string, draft: DoctorExamCompletionDraft) {
+    const timeMatch = /^(\d{1,2}):(\d{1,2})$/.exec(draft.followUpTime.trim()) ?? /^(\d{2})(\d{2})$/.exec(draft.followUpTime.trim());
+    const formattedTime = timeMatch
+      ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2].padStart(2, "0")}`
+      : draft.followUpTime.trim();
     const { data } = await axiosClient.post<DoctorExamDetail>(`${examPath(code)}/complete`, {
       ...draft,
       followUpDate: draft.followUpScheduled ? draft.followUpDate : null,
+      followUpTime: draft.followUpScheduled ? formattedTime : null,
     });
     return data;
   },

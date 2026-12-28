@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.util.UUID;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "\"LICHTAIKHAM\"", schema = "public")
@@ -20,6 +21,9 @@ public class LichTaiKham {
 
     @Column(name = "\"ngayTaiKham\"", nullable = true)
     private LocalDate ngayTaiKham;
+
+    @Column(name = "\"gioTaiKham\"")
+    private LocalTime gioTaiKham;
 
     @Column(name = "\"loiDan\"", nullable = true)
     private String loiDan;
