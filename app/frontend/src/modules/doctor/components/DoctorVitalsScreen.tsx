@@ -297,7 +297,7 @@ export default function DoctorVitalsScreen({
             <div className="doctor-vitals-alert-row"><CheckCircle2 size={17} /><span>{configuredMetrics === null
               ? `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Đang kiểm tra ngưỡng áp dụng.`
               : configuredMetrics.includes("BMI")
-                ? `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Hệ thống sẽ rà soát theo ngưỡng UC27 khi lưu.`
+                ? `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Hệ thống sẽ rà soát các chỉ số khi lưu.`
                 : `Đã tính BMI là ${bmi.toFixed(1)} kg/m². Chưa cấu hình ngưỡng BMI; bác sĩ cần tự đánh giá.`}</span></div>
           ) : (
             <div className="doctor-vitals-alert-row is-muted"><Activity size={17} /><span>Nhập chiều cao và cân nặng để hệ thống tính BMI.</span></div>
