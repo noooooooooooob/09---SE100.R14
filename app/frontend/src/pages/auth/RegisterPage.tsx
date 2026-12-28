@@ -1,39 +1,10 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  CalendarCheck,
-  ClipboardCheck,
-  Eye,
-  EyeOff,
-  HeartPulse,
-  LogIn,
-  ShieldCheck,
-  UserPlus,
-} from "lucide-react";
+import { Eye, EyeOff, HeartPulse } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { authApi } from "../../services/auth/authApi";
 import type { Gender } from "../../types/auth";
-import "../../components/layout/PortalLayout.css";
 import "./AuthPages.css";
-import "./RegisterPage.css";
-
-const registerHighlights = [
-  {
-    label: "Định danh theo CCCD",
-    description: "1 số CCCD liên kết duy nhất 1 Sổ sức khỏe điện tử trọn đời",
-    icon: ShieldCheck,
-  },
-  {
-    label: "Đặt lịch khám sàng lọc",
-    description: "Chủ động chọn gói khám định kỳ và khung giờ tại trạm y tế",
-    icon: CalendarCheck,
-  },
-  {
-    label: "Theo dõi kết quả trực tuyến",
-    description: "Tra cứu lịch sử khám, chỉ định và kết quả mọi lúc mọi nơi",
-    icon: ClipboardCheck,
-  },
-];
 
 interface RegisterErrors {
   fullName?: string;
@@ -205,35 +176,46 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="portal-theme portal-register">
-      <header className="portal-header portal-register-header">
-        <div className="portal-brand">
-          <HeartPulse size={24} aria-hidden="true" />
-          <span>SỔ SỨC KHỎE</span>
-        </div>
+    <main className="auth-page">
+      <div className="login-card login-card--register">
+        {/* PANEL THƯƠNG HIỆU */}
+        <section className="login-brand-panel">
+          <div className="login-brand-overlay" />
 
-        <Link to="/login" className="portal-register-header-link">
-          <LogIn size={16} aria-hidden="true" />
-          <span>Đăng nhập</span>
-        </Link>
-      </header>
+          <div className="login-brand-content">
+            <div className="login-brand-badge" aria-hidden="true">
+              <HeartPulse size={36} strokeWidth={2.2} />
+            </div>
 
-      <main className="portal-register-main">
-        <section
-          className="portal-register-card"
-          aria-labelledby="register-title"
-        >
+            <h1 className="login-brand-title">
+              Sổ Sức Khỏe <span>Điện Tử</span>
+            </h1>
+
+            <p className="login-brand-tagline">
+              Mỗi công dân được cấp một tài khoản định danh theo CCCD và tự động
+              liên kết Sổ sức khỏe điện tử trọn đời.
+            </p>
+
+            <div className="login-brand-highlights">
+              <span className="login-brand-chip">1 CCCD · 1 Sổ sức khỏe</span>
+              <span className="login-brand-chip">Khám sàng lọc định kỳ</span>
+            </div>
+          </div>
+
+          <p className="login-brand-slogan">TIẾP NHẬN · SÀNG LỌC · THEO DÕI</p>
+        </section>
+
+        {/* FORM ĐĂNG KÝ */}
+        <section className="login-form-panel register-form-panel">
           <form
             onSubmit={handleSubmit}
             noValidate
             className="login-form register-form"
           >
             <header>
-              <h1 id="register-title" className="login-heading">
-                Đăng ký Người dân
-              </h1>
+              <h2 className="login-heading">Đăng ký Người dân</h2>
               <p className="login-description">
-                Tạo tài khoản và khởi tạo Sổ sức khỏe điện tử của bạn.
+                Tạo tài khoản và khởi tạo Sổ sức khỏe điện tử của bạn
               </p>
             </header>
 
@@ -260,9 +242,7 @@ export default function RegisterPage() {
                   clearFieldError("fullName");
                 }}
                 aria-invalid={Boolean(errors.fullName)}
-                aria-describedby={
-                  errors.fullName ? "fullName-error" : undefined
-                }
+                aria-describedby={errors.fullName ? "fullName-error" : undefined}
                 maxLength={120}
                 className="login-input"
               />
@@ -435,17 +415,11 @@ export default function RegisterPage() {
                     onClick={() =>
                       setShowPassword((prev) => [!prev[0], prev[1]])
                     }
-                    aria-label={
-                      showPassword[0] ? "Ẩn mật khẩu" : "Hiện mật khẩu"
-                    }
+                    aria-label={showPassword[0] ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     aria-pressed={showPassword[0]}
                     className="login-password-toggle"
                   >
-                    {showPassword[0] ? (
-                      <EyeOff size={18} aria-hidden="true" />
-                    ) : (
-                      <Eye size={18} aria-hidden="true" />
-                    )}
+                    {showPassword[0] ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {errors.password && (
@@ -493,11 +467,7 @@ export default function RegisterPage() {
                     aria-pressed={showPassword[1]}
                     className="login-password-toggle"
                   >
-                    {showPassword[1] ? (
-                      <EyeOff size={18} aria-hidden="true" />
-                    ) : (
-                      <Eye size={18} aria-hidden="true" />
-                    )}
+                    {showPassword[1] ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {errors.repeatPassword && (
@@ -513,7 +483,6 @@ export default function RegisterPage() {
               disabled={loading}
               className="login-submit-button"
             >
-              <UserPlus size={18} aria-hidden="true" />
               {loading ? "Đang đăng ký..." : "Đăng ký"}
             </button>
 
@@ -525,31 +494,7 @@ export default function RegisterPage() {
             </p>
           </form>
         </section>
-
-        <section
-          className="portal-register-overview"
-          aria-labelledby="register-overview-title"
-        >
-          <h2 id="register-overview-title">Sổ sức khỏe điện tử</h2>
-          <p>
-            Mỗi công dân được cấp một tài khoản định danh theo CCCD và tự động
-            liên kết Sổ sức khỏe điện tử trọn đời.
-          </p>
-          <ul className="portal-register-highlights">
-            {registerHighlights.map(({ label, description, icon: Icon }) => (
-              <li key={label}>
-                <span className="portal-register-highlight-icon">
-                  <Icon size={20} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>{label}</strong>
-                  <span>{description}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

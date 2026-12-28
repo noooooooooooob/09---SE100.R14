@@ -25,7 +25,7 @@ function ProfileValue({ label, value }: { label: string; value: string }) {
 
 export default function CitizenProfilePage() {
   const { profile, loading, saving, error, save, retry } = useCitizenProfile();
-  const { logout, clearSession, loggingOut } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState<CitizenProfileForm>({
     phoneNumber: "",
@@ -77,7 +77,7 @@ export default function CitizenProfilePage() {
     try {
       await authApi.changePassword({ currentPassword, newPassword });
       // Theo UC02, đổi mật khẩu thành công sẽ kết thúc phiên và quay về đăng nhập.
-      clearSession();
+      logout();
       navigate("/login", { replace: true, state: { passwordChanged: true } });
     } catch (cause) {
       setPasswordError(cause instanceof Error ? cause.message : "Đổi mật khẩu thất bại");
@@ -85,8 +85,9 @@ export default function CitizenProfilePage() {
     }
   };
 
-  const handleLogout = async () => {
-    if (await logout()) navigate("/login", { replace: true });
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
 
   const dateOfBirth = profile?.dateOfBirth
@@ -238,7 +239,7 @@ export default function CitizenProfilePage() {
 
           <div className="citizen-profile-logout">
             <strong>Đăng xuất khỏi thiết bị này</strong>
-            <button className="citizen-profile-button" onClick={handleLogout} type="button" disabled={loggingOut}><LogOut size={15} aria-hidden="true" />Đăng xuất</button>
+            <button className="citizen-profile-button" onClick={handleLogout} type="button"><LogOut size={15} aria-hidden="true" />Đăng xuất</button>
           </div>
         </section>
       </div>

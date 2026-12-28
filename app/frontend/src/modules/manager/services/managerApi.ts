@@ -96,7 +96,6 @@ export interface RiskRecord {
   ngayXacNhan?: string;
   bacSi?: string;
   tenGoi?: string;
-  gioTaiKham?: string;
   trangThaiTaiKham?: string;
   loiDanSauKham?: string;
   trangThaiGui?: string;

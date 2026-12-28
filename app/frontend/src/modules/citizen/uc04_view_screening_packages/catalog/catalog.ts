@@ -15,6 +15,7 @@ export interface PackageSummary {
   serviceCount: number;
   servicePreview: string[];
   cycleAvailable: boolean;
+  bookingPending: boolean;
   nextAvailableDate: string | null;
   monthsRemaining: number;
   daysRemaining: number;

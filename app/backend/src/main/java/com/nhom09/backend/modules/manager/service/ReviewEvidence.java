@@ -108,37 +108,17 @@ final class ReviewEvidence {
 
     static void describe(Map<String,Object> row, List<Map<String,Object>> plannedRows,
                          List<Map<String,Object>> labRows) {
-        Map<Object,Map<String,Object>> planById = new HashMap<>();
-        for (var planned : plannedRows) planById.put(planned.get("maChiDinh"), planned);
-        var plansByName = group(plannedRows);
-        Map<String,List<Map<String,Object>>> directResults = new HashMap<>();
-        Set<Object> linkedIds = new HashSet<>();
-        List<Map<String,Object>> unlinkedLegacy = new ArrayList<>();
-        List<Map<String,Object>> unresolved = new ArrayList<>();
-        for (var lab : labRows) {
-            Object id = lab.get("maChiDinh");
-            String labName = key(name(lab));
-            var namedPlans = plansByName.getOrDefault(labName, List.of());
-            // A stored ID must belong to this package. Only results without an ID may fall back to a unique name.
-            var planned = id != null ? planById.get(id) : namedPlans.size() == 1 ? namedPlans.getFirst() : null;
-            if (planned != null) {
-                linkedIds.add(planned.get("maChiDinh"));
-                directResults.computeIfAbsent(key(name(planned)), ignored -> new ArrayList<>()).add(lab);
-            } else if (id == null && namedPlans.isEmpty()) {
-                unlinkedLegacy.add(lab);
-            } else {
-                unresolved.add(lab);
-            }
-        }
-        var plans = group(plannedRows.stream()
-                .filter(planned -> yes(planned, "active") || linkedIds.contains(planned.get("maChiDinh"))).toList());
-        var legacyResults = group(unlinkedLegacy);
+        var plans = group(plannedRows);
+        var labs = group(labRows);
+        Set<String> claimed = new HashSet<>();
+        // A direct service takes priority over possible membership in a broader group.
+        for (String service : plans.keySet()) if (labs.containsKey(service)) claimed.add(service);
         Set<String> related = new HashSet<>();
         List<Map<String,Object>> items = new ArrayList<>();
         for (var entry : plans.entrySet()) {
             String service = entry.getKey();
             var planned = entry.getValue();
-            var direct = directResults.getOrDefault(service,List.of());
+            var direct = labs.getOrDefault(service,List.of());
             long directCount = values(direct);
             Match match = clinical(service,row);
             if (match == null) {
@@ -153,8 +133,8 @@ final class ReviewEvidence {
                         : List.of(GLUCOSE_FASTING,CHOLESTEROL);
                 List<Map<String,Object>> possible = new ArrayList<>();
                 for (String candidate : candidates) {
-                    if (directResults.containsKey(candidate)) continue;
-                    var results = legacyResults.getOrDefault(candidate,List.of());
+                    if (claimed.contains(candidate)) continue;
+                    var results = labs.getOrDefault(candidate,List.of());
                     if (values(results) > 0) {
                         possible.addAll(results);
                         related.add(candidate);
@@ -162,8 +142,8 @@ final class ReviewEvidence {
                 }
                 // Do not add a bundle's reference price on top of separately matched components.
                 boolean overlap = (BASIC.equals(service) && plans.containsKey(LIPID))
-                        || (BASIC.equals(service) && values(directResults.getOrDefault(GLUCOSE_FASTING,List.of())) > 0)
-                        || values(directResults.getOrDefault(CHOLESTEROL,List.of())) > 0;
+                        || (BASIC.equals(service) && claimed.contains(GLUCOSE_FASTING) && values(labs.getOrDefault(GLUCOSE_FASTING,List.of())) > 0)
+                        || (claimed.contains(CHOLESTEROL) && values(labs.getOrDefault(CHOLESTEROL,List.of())) > 0);
                 if (values(possible) > 0) {
                     match = Match.partial(values(possible) + directCount,
                             "KETQUACANLAMSANG: " + names(possible)
@@ -189,8 +169,9 @@ final class ReviewEvidence {
             items.add(result);
         }
         List<String> unmatched = new ArrayList<>();
-        unlinkedLegacy.stream().filter(lab -> !related.contains(key(name(lab)))).forEach(unresolved::add);
-        for (var results : group(unresolved).values()) {
+        for (var entry : labs.entrySet()) {
+            if (claimed.contains(entry.getKey()) || related.contains(entry.getKey())) continue;
+            var results = entry.getValue();
             String name = names(results);
             unmatched.add(name);
             items.add(item(name,null,null,false,new Match("UNMAPPED",values(results),

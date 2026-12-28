@@ -8,8 +8,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { labResultValue } from "../data/doctorVitalsConfig";
-import type { DoctorLabResult } from "../types/doctor";
+import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import type {
   DoctorAppointment,
   DoctorConclusionDraft,
@@ -25,10 +24,11 @@ import "./DoctorConclusionScreen.css";
 interface DoctorConclusionScreenProps {
   appointment: DoctorAppointment;
   vitals: DoctorVitalsDraft;
-  labResults: DoctorLabResult[];
   draft: DoctorConclusionDraft;
-  hasSavedDraft: boolean;
   suggestedRiskLevel: DoctorRiskLevel | null;
+  completedThrough?: number;
+  maxAccessibleStep?: number;
+  onStepSelect?: (step: number) => void;
   onDraftChange: (draft: DoctorConclusionDraft) => void;
   onBack: () => void;
   onSave: () => Promise<boolean>;
@@ -53,10 +53,11 @@ function formatMeasurement(value: string, unit: string) {
 export default function DoctorConclusionScreen({
   appointment,
   vitals,
-  labResults,
   draft,
-  hasSavedDraft,
   suggestedRiskLevel,
+  completedThrough = 2,
+  maxAccessibleStep,
+  onStepSelect,
   onDraftChange,
   onBack,
   onSave,
@@ -122,7 +123,7 @@ export default function DoctorConclusionScreen({
         </div>
       </header>
 
-      <DoctorWorkflowStepper currentStep={3} completedThrough={2} />
+      <DoctorWorkflowStepper currentStep={3} completedThrough={completedThrough} maxAccessibleStep={maxAccessibleStep} onStepSelect={onStepSelect} />
       <DoctorExamPatientBar appointment={appointment} onViewHealthRecord={onViewHealthRecord} />
 
       <div className="doctor-conclusion-grid">
@@ -207,7 +208,6 @@ export default function DoctorConclusionScreen({
           </section>
 
           {saveMessage && <div className="doctor-conclusion-save-message" role="status"><CheckCircle2 size={17} />{saveMessage}</div>}
-          {hasSavedDraft && <p className="doctor-conclusion-clinical-note">Bản nháp đang chờ xác nhận.</p>}
 
           <footer className="doctor-conclusion-actions">
             <button type="button" className="doctor-button doctor-button--secondary" onClick={onBack}><ArrowLeft size={16} /> Quay lại sinh hiệu</button>
@@ -243,9 +243,9 @@ export default function DoctorConclusionScreen({
 
           <div className="doctor-conclusion-lab-results">
             <strong>Kết quả cận lâm sàng</strong>
-            {labResults.length ? (
-              labResults.map((item, index) => (
-                <div key={index}><span>{item.name ?? "Kết quả"}</span><b>{labResultValue(item)}</b></div>
+            {DOCTOR_VITALS_LAB_ITEMS.some((item) => vitals.labResults[item.id]?.trim()) ? (
+              DOCTOR_VITALS_LAB_ITEMS.filter((item) => vitals.labResults[item.id]?.trim()).map((item) => (
+                <div key={item.id}><span>{item.label}</span><b>{vitals.labResults[item.id]} {item.unit}</b></div>
               ))
             ) : (
               <p>Chưa có kết quả được nhập.</p>

@@ -56,6 +56,38 @@
   background: var(--doctor-primary);
 }
 
+.doctor-workflow-step-button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 120ms ease, color 140ms ease;
+}
+
+.doctor-workflow-step-button:hover {
+  color: var(--doctor-primary-dark);
+}
+
+.doctor-workflow-step-button:hover .doctor-workflow-step-number {
+  border-color: var(--doctor-primary);
+  background: var(--doctor-primary-soft);
+  color: var(--doctor-primary-dark);
+}
+
+.doctor-workflow-step-button:focus-visible {
+  outline: 2px solid var(--doctor-primary);
+  outline-offset: 2px;
+}
+
 @media (max-width: 720px) {
   .doctor-workflow-stepper { padding-inline: 8px; }
   .doctor-workflow-step { font-size: var(--doctor-font-caption); }

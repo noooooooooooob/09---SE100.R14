@@ -24,6 +24,9 @@ interface DoctorPrescriptionScreenProps {
   appointment: DoctorAppointment;
   draft: DoctorPrescriptionDraft;
   confirmed: boolean;
+  completedThrough?: number;
+  maxAccessibleStep?: number;
+  onStepSelect?: (step: number) => void;
   onDraftChange: (draft: DoctorPrescriptionDraft) => void;
   onBack: () => void;
   onViewHealthRecord: () => void;
@@ -158,6 +161,9 @@ export default function DoctorPrescriptionScreen({
   appointment,
   draft,
   confirmed,
+  completedThrough = 3,
+  maxAccessibleStep,
+  onStepSelect,
   onDraftChange,
   onBack,
   onViewHealthRecord,
@@ -235,7 +241,7 @@ export default function DoctorPrescriptionScreen({
         </div>
       </header>
 
-      <DoctorWorkflowStepper currentStep={4} completedThrough={3} />
+      <DoctorWorkflowStepper currentStep={4} completedThrough={completedThrough} maxAccessibleStep={maxAccessibleStep} onStepSelect={onStepSelect} />
       <DoctorExamPatientBar appointment={appointment} onViewHealthRecord={onViewHealthRecord} />
 
       {confirmed ? (

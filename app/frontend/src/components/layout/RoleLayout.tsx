@@ -11,11 +11,12 @@ const ROLE_LABELS: Record<Role, string> = {
 };
 
 export default function RoleLayout({ panelTitle }: { panelTitle: string }) {
-  const { user, logout, loggingOut, logoutError } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    if (await logout()) navigate("/login", { replace: true });
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -42,7 +43,6 @@ export default function RoleLayout({ panelTitle }: { panelTitle: string }) {
           <button
             type="button"
             onClick={handleLogout}
-            disabled={loggingOut}
             className="role-logout-btn"
           >
             <LogOut size={15} />
@@ -52,7 +52,6 @@ export default function RoleLayout({ panelTitle }: { panelTitle: string }) {
       </header>
 
       <main className="role-main">
-        {logoutError && <p role="alert">{logoutError}</p>}
         <Outlet />
       </main>
     </div>

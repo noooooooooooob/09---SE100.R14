@@ -88,7 +88,7 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public AppointmentOptionsResponse getOptions(UUID idNguoiDan, String packageCode, LocalDate fromDate,
                                                 String excludeBookingCode) {
-        catalogService.requireCycleAvailable(idNguoiDan, packageCode);
+        catalogService.requireCycleAvailable(idNguoiDan, packageCode, excludeBookingCode);
         LocalDate from = fromDate == null ? LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")) : fromDate;
         ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
         LocalDate today = LocalDate.now(zone);

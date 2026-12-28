@@ -72,7 +72,19 @@ public class CatalogService {
         return new CatalogResponse.Profile(age, gender, group, missing);
     }
     public void requireCycleAvailable(UUID userId, String packageCode) {
-        CatalogResponse.Summary summary = detail(userId, packageCode).packageInfo();
+        requireCycleAvailable(userId, packageCode, null);
+    }
+
+    public void requireCycleAvailable(UUID userId, String packageCode, String excludeBookingCode) {
+        CatalogResponse.Summary summary = summary(userId, packages.findById(packageCode)
+                .filter(item -> CatalogEligibility.matches(item, profile(userId)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Gói khám không tồn tại, đã ngừng áp dụng hoặc không phù hợp với hồ sơ của bạn")),
+                services.findByMaGoiInOrderByMaChiDinhAsc(List.of(packageCode)));
+        if (packages.countActiveBookings(userId, packageCode, excludeBookingCode) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Bạn đã có phiếu đặt lịch gói này đang chờ khám. Hãy hoàn tất hoặc hủy lịch hiện tại trước khi đặt lại.");
+        }
         if (!summary.cycleAvailable()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Bạn có thể đăng ký lại gói này từ " + summary.nextAvailableDate().format(DATE_LABEL)
@@ -97,12 +109,13 @@ public class CatalogService {
                 }
             }
         }
+        boolean bookingPending = packages.countActiveBookings(userId, item.getMaGoi(), null) > 0;
         return new CatalogResponse.Summary(item.getMaGoi(), item.getTenGoi(),
                 CatalogEligibility.unrestricted(item.getDoTuoiApDung()) ? null : item.getDoTuoiApDung(),
                 CatalogEligibility.gender(item.getGioiTinhApDung()),
                 CatalogEligibility.groups(item.getNhomDoiTuongApDung()), item.getChuKy(), item.getDinhMucChiTra(),
                 instructions.size(), instructions.stream().map(ChiDinhGoiKham::getTenChiDinh).limit(3).toList(),
-                nextAvailable == null, nextAvailable, monthsRemaining, daysRemaining);
+                nextAvailable == null, bookingPending, nextAvailable, monthsRemaining, daysRemaining);
     }
 
     private static String remainingLabel(int months, int days) {

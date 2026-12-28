@@ -309,10 +309,17 @@
 
 .doctor-appointment-table {
   width: 100%;
-  min-width: 515px;
+  min-width: 680px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--doctor-font-body);
 }
+
+.doctor-appointment-table th:nth-child(1) { width: 72px; }
+.doctor-appointment-table th:nth-child(2) { width: 32%; }
+.doctor-appointment-table th:nth-child(3) { width: auto; }
+.doctor-appointment-table th:nth-child(4) { width: 155px; }
+.doctor-appointment-table th:nth-child(5) { width: 124px; text-align: right; }
 
 .doctor-appointment-table th {
   padding: 10px 9px;
@@ -354,7 +361,7 @@
 .doctor-person-cell span {
   color: var(--doctor-muted);
   font-size: var(--doctor-font-caption);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .doctor-person-cell i {
