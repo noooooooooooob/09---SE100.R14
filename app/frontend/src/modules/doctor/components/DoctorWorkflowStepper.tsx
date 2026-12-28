@@ -12,9 +12,18 @@ const WORKFLOW_STEPS = [
 interface DoctorWorkflowStepperProps {
   currentStep: number;
   completedThrough?: number;
+  maxAccessibleStep?: number;
+  onStepSelect?: (step: number) => void;
 }
 
-export default function DoctorWorkflowStepper({ currentStep, completedThrough = currentStep - 1 }: DoctorWorkflowStepperProps) {
+export default function DoctorWorkflowStepper({
+  currentStep,
+  completedThrough = currentStep - 1,
+  maxAccessibleStep,
+  onStepSelect,
+}: DoctorWorkflowStepperProps) {
+  const maxStep = maxAccessibleStep ?? Math.max(currentStep, completedThrough);
+
   return (
     <ol
       className="doctor-workflow-stepper"
@@ -24,11 +33,21 @@ export default function DoctorWorkflowStepper({ currentStep, completedThrough = 
         const step = index + 1;
         const isComplete = step <= completedThrough;
         const isCurrent = step === currentStep;
-        return (
-          <li key={label} className={`doctor-workflow-step${isComplete ? " is-complete" : ""}${isCurrent ? " is-current" : ""}`}
-            aria-current={isCurrent ? "step" : undefined}>
+        const clickable = Boolean(onStepSelect) && step <= maxStep && !isCurrent;
+        const content = (
+          <>
             <span className="doctor-workflow-step-number" aria-hidden="true">{isComplete ? <Check size={15} /> : step}</span>
             <span>{label}</span>
+          </>
+        );
+        return (
+          <li key={label} className={`doctor-workflow-step${isComplete ? " is-complete" : ""}${isCurrent ? " is-current" : ""}${clickable ? " is-clickable" : ""}`}
+            aria-current={isCurrent ? "step" : undefined}>
+            {clickable ? (
+              <button type="button" className="doctor-workflow-step-button" onClick={() => onStepSelect?.(step)}>
+                {content}
+              </button>
+            ) : content}
           </li>
         );
       })}

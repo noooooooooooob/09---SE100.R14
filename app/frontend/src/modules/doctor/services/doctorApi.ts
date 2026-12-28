@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 import axiosClient from "../../../services/api/axiosClient";
 import type { HealthRecord } from "../../citizen/uc07_view_electronic_health_record/health-record/healthRecord";
 import type {
-  DoctorAppointment, DoctorConclusionDraft, DoctorExamCompletionDraft, DoctorIndication, DoctorLabResult, DoctorPrescriptionDraft,
+  DoctorAppointment, DoctorConclusionDraft, DoctorExamCompletionDraft, DoctorPrescriptionDraft,
   DoctorReferralDraft, DoctorRiskLevel, DoctorVitalsDraft, ReceptionMethod,
 } from "../types/doctor";
 
@@ -67,8 +67,7 @@ export interface DoctorExamDetail {
   conclusion: string | null;
   advice: string | null;
   vitals: HealthExam["vitals"];
-  labResults: DoctorLabResult[];
-  indications: DoctorIndication[];
+  labResults: HealthExam["labResults"];
   alerts: HealthExam["alerts"];
   prescription: HealthExam["prescriptions"][number] | null;
   referral: DoctorReferral | null;
@@ -158,9 +157,9 @@ export const doctorApi = {
     const { data } = await axiosClient.get<DoctorMedicine[]>(`${base}/medicines`, { params: { query }, signal });
     return data;
   },
-  async saveVitals(code: string, { indicationResults, ...vitals }: DoctorVitalsDraft) {
+  async saveVitals(code: string, { labResults, ...vitals }: DoctorVitalsDraft) {
     const payload = Object.fromEntries(Object.entries(vitals).map(([field, value]) => [field, measuredNumber(value)]));
-    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/vitals`, { ...payload, indicationResults });
+    const { data } = await axiosClient.put<DoctorExamDetail>(`${examPath(code)}/vitals`, { ...payload, labResults });
     return data;
   },
   async saveConclusion(code: string, draft: DoctorConclusionDraft) {

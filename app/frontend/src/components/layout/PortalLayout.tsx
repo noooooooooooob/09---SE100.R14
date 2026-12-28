@@ -25,7 +25,7 @@ interface PortalLayoutProps {
 export default function PortalLayout({
   area, home, onHomeClick, profile, navigation, sidebarExtras, children,
 }: PortalLayoutProps) {
-  const { user, logout, loggingOut, logoutError } = useAuth();
+  const { user, logout } = useAuth();
   const { role, initials: fallbackInitials, shell } = PORTAL_AREAS[area];
   const initials = user?.fullName?.trim().split(/\s+/).filter(Boolean).slice(-2).map((word) => word[0]).join("").toLocaleUpperCase("vi-VN")
     || fallbackInitials;
@@ -38,7 +38,7 @@ export default function PortalLayout({
   );
 
   return (
-    <div className={`portal-theme portal-shell ${shell}`}>
+    <div className={`portal-shell ${shell}`}>
       <a className="portal-skip" href={`#${mainId}`}>Đến nội dung chính</a>
       <header className="portal-header">
         <Link to={home} onClick={onHomeClick} className="portal-brand">
@@ -53,8 +53,7 @@ export default function PortalLayout({
               {profileContent}
             </button>
           )}
-          <button type="button" className="portal-icon-button" onClick={() => void logout()}
-            aria-label="Đăng xuất" title="Đăng xuất" disabled={loggingOut}>
+          <button type="button" className="portal-icon-button" onClick={logout} aria-label="Đăng xuất" title="Đăng xuất">
             <LogOut size={19} aria-hidden="true" />
           </button>
         </div>
@@ -63,10 +62,7 @@ export default function PortalLayout({
         <nav aria-label={`Điều hướng ${role.toLocaleLowerCase("vi-VN")}`}>{navigation}</nav>
         {sidebarExtras}
       </aside>
-      <main id={mainId} className="portal-main" tabIndex={-1}>
-        {logoutError && <p className="portal-logout-error" role="alert">{logoutError}</p>}
-        {children}
-      </main>
+      <main id={mainId} className="portal-main" tabIndex={-1}>{children}</main>
     </div>
   );
 }

@@ -13,13 +13,13 @@ export function isValidRole(role: unknown): role is Role {
   return typeof role === "string" && VALID_ROLES.has(role);
 }
 
-function activeClaims(token: string | null) {
-  if (!token) return null;
+export function isTokenExpiredOrMalformed(token: string | null): boolean {
+  if (!token) return true;
 
   try {
     const parts = token.split(".");
     if (parts.length !== 3 || !parts[1]) {
-      return null;
+      return true;
     }
 
     const normalizedBase64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -28,19 +28,15 @@ function activeClaims(token: string | null) {
       "="
     );
 
-    const payload = JSON.parse(atob(paddedBase64)) as { exp?: unknown; managerSession?: unknown };
+    const payload = JSON.parse(atob(paddedBase64)) as { exp?: unknown };
     if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-      return null;
+      return true;
     }
 
-    return Date.now() < payload.exp * 1000 ? payload : null;
+    return Date.now() >= payload.exp * 1000;
   } catch {
-    return null;
+    return true;
   }
-}
-
-export function isTokenExpiredOrMalformed(token: string | null): boolean {
-  return activeClaims(token) === null;
 }
 
 export function readStoredAuth(): {
@@ -50,13 +46,7 @@ export function readStoredAuth(): {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY);
   const rawUser = localStorage.getItem(USER_STORAGE_KEY);
 
-  const claims = activeClaims(token);
-  // A second tab can open between the manager token and user writes.
-  if (!rawUser && typeof claims?.managerSession === "string") {
-    return { token: null, user: null };
-  }
-
-  if (!token || !rawUser || !claims) {
+  if (!token || !rawUser || isTokenExpiredOrMalformed(token)) {
     clearStoredAuth();
     return { token: null, user: null };
   }

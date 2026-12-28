@@ -9,15 +9,15 @@ export default function RoleRoute({
 }: {
   allowedRoles?: Role[];
 }) {
-  const { token, user, isAuthenticated, clearSession } = useAuth();
+  const { token, user, isAuthenticated, logout } = useAuth();
   const tokenInvalid = isTokenExpiredOrMalformed(token);
   const roleInvalid = !user || !isValidRole(user.role);
 
   useEffect(() => {
     if ((tokenInvalid || roleInvalid) && (token || user)) {
-      clearSession();
+      logout();
     }
-  }, [tokenInvalid, roleInvalid, token, user, clearSession]);
+  }, [tokenInvalid, roleInvalid, token, user, logout]);
 
   if (!isAuthenticated || !token || !user || tokenInvalid || roleInvalid) {
     return <Navigate to="/login" replace />;
