@@ -27,6 +27,7 @@ interface DoctorConclusionScreenProps {
   vitals: DoctorVitalsDraft;
   labResults: DoctorLabResult[];
   draft: DoctorConclusionDraft;
+  hasSavedDraft: boolean;
   suggestedRiskLevel: DoctorRiskLevel | null;
   onDraftChange: (draft: DoctorConclusionDraft) => void;
   onBack: () => void;
@@ -54,6 +55,7 @@ export default function DoctorConclusionScreen({
   vitals,
   labResults,
   draft,
+  hasSavedDraft,
   suggestedRiskLevel,
   onDraftChange,
   onBack,
@@ -205,6 +207,7 @@ export default function DoctorConclusionScreen({
           </section>
 
           {saveMessage && <div className="doctor-conclusion-save-message" role="status"><CheckCircle2 size={17} />{saveMessage}</div>}
+          {hasSavedDraft && <p className="doctor-conclusion-clinical-note">Bản nháp đang chờ xác nhận.</p>}
 
           <footer className="doctor-conclusion-actions">
             <button type="button" className="doctor-button doctor-button--secondary" onClick={onBack}><ArrowLeft size={16} /> Quay lại sinh hiệu</button>

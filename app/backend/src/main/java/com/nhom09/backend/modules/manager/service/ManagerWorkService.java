@@ -156,11 +156,8 @@ public class ManagerWorkService {
               g."dinhMucChiTra" cap,g."tenGoi",doctor."hoTen" "bacSi",
               (to_jsonb(r)->>'laKhamMienPhi')::boolean "mienPhi",
               (select string_agg(c."tenChiDinh" || case when c."batBuoc" then ' (bắt buộc)' else ' (khuyến nghị)' end,
-                       ', ' order by c."tenChiDinh") from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi") "danhMuc",
-              (select string_agg(distinct l."tenXetNghiem",', ' order by l."tenXetNghiem")
-                 from "KETQUACANLAMSANG" l where l."maPhieuKham"=p."maPhieuKham"
-                 and not exists (select 1 from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi"
-                   and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem")))) "canDoiChieu",
+                       ', ' order by c."tenChiDinh") from "CHIDINHGOIKHAM" c
+                 where c."maGoi"=p."maGoi" and c."dangApDung") "danhMuc",
               concat_ws(' · ', case when p."maPhieuDK" is null then 'Chưa có phiếu đăng ký'
                 when r."maGoi" is distinct from p."maGoi" then 'Khác gói đăng ký' end,
                 case when (to_jsonb(r)->>'laKhamMienPhi')::boolean and exists(
@@ -186,13 +183,14 @@ public class ManagerWorkService {
             """,id,station);
         // Current package pricing is a reference, never a historical invoice.
         var planned = db.queryForList("""
-            select p."maPhieuKham",c."tenChiDinh" name,c."donGia" price,c."batBuoc" mandatory
+            select p."maPhieuKham",c."maChiDinh",c."tenChiDinh" name,c."donGia" price,
+              c."batBuoc" mandatory,c."dangApDung" active
             from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
             join "CHIDINHGOIKHAM" c using ("maGoi")
             where k."maDot"=? and p."maTram"=?
             """,id,station);
         var labs = db.queryForList("""
-            select p."maPhieuKham",l."tenXetNghiem" name,
+            select p."maPhieuKham",l."maChiDinh",l."tenXetNghiem" name,
               nullif(trim(l."giaTri"),'') is not null "hasValue"
             from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
             join "KETQUACANLAMSANG" l using ("maPhieuKham")
