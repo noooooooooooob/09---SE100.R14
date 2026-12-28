@@ -146,17 +146,21 @@ public class ManagerWorkService {
         var rows = db.queryForList("""
             select k."maKetQua" id,k."maPhieuKham",k."ketQua",k."biGanCo",k."lyDoGanCo",k."lyDoXuatToan",
               p."maGoi",p."maPhieuDK",p."ketLuan",p."chanDoanSoBo" "chanDoan",p."mucNguyCoXacNhan" "mucNguyCo",
+              (p."trangThai"='HOAN_TAT' and nullif(trim(p."ketLuan"),'') is not null and p."mucNguyCoXacNhan" is not null) "reviewExamConclusion",
+              (nullif(trim(p."loiDanSauKham"),'') is not null) "reviewAdvice",
+              exists(select 1 from "SINHHIEU" v where v."maPhieuKham"=p."maPhieuKham" and v."huyetApTamThu" is not null and v."huyetApTamTruong" is not null and v."nhipTim" is not null and v."nhietDoC" is not null) "reviewVitalsFull",
+              exists(select 1 from "SINHHIEU" v where v."maPhieuKham"=p."maPhieuKham" and (v."huyetApTamThu" is not null or v."huyetApTamTruong" is not null or v."nhipTim" is not null or v."nhietDoC" is not null or v."bmi" is not null)) "reviewVitalsAny",
+              exists(select 1 from "SINHHIEU" v where v."maPhieuKham"=p."maPhieuKham" and v."huyetApTamThu" is not null and v."huyetApTamTruong" is not null) "reviewBloodPressure",
+              exists(select 1 from "SINHHIEU" v where v."maPhieuKham"=p."maPhieuKham" and v."bmi" is not null) "reviewBmi",
               (p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date::text "ngayKham",n."hoTen",t."tenTram" tram,
               g."dinhMucChiTra" cap,g."tenGoi",doctor."hoTen" "bacSi",
               (to_jsonb(r)->>'laKhamMienPhi')::boolean "mienPhi",
               (select string_agg(c."tenChiDinh" || case when c."batBuoc" then ' (bắt buộc)' else ' (khuyến nghị)' end,
-                       ', ' order by c."tenChiDinh") from "CHIDINHGOIKHAM" c
-                 where c."maGoi"=p."maGoi" and c."dangApDung") "danhMuc",
+                       ', ' order by c."tenChiDinh") from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi") "danhMuc",
               (select string_agg(distinct l."tenXetNghiem",', ' order by l."tenXetNghiem")
                  from "KETQUACANLAMSANG" l where l."maPhieuKham"=p."maPhieuKham"
                  and not exists (select 1 from "CHIDINHGOIKHAM" c where c."maGoi"=p."maGoi"
-                   and (c."maChiDinh"=l."maChiDinh" or
-                        (l."maChiDinh" is null and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem")))))) "canDoiChieu",
+                   and lower(trim(c."tenChiDinh"))=lower(trim(l."tenXetNghiem")))) "canDoiChieu",
               concat_ws(' · ', case when p."maPhieuDK" is null then 'Chưa có phiếu đăng ký'
                 when r."maGoi" is distinct from p."maGoi" then 'Khác gói đăng ký' end,
                 case when (to_jsonb(r)->>'laKhamMienPhi')::boolean and exists(
@@ -181,60 +185,27 @@ public class ManagerWorkService {
             where k."maDot"=? and p."maTram"=? order by k."biGanCo" desc,p."ngayKham",k."maPhieuKham"
             """,id,station);
         // Current package pricing is a reference, never a historical invoice.
-        var costs = db.queryForList("""
-            with reviewed as (
-              select p."maPhieuKham",p."maGoi"
-              from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
-              where k."maDot"=? and p."maTram"=?
-            ), planned as (
-              select r."maPhieuKham",lower(trim(c."tenChiDinh")) name_key,
-                min(c."tenChiDinh") name,
-                case when count(*)=count(c."donGia") and count(distinct c."donGia")=1
-                  then min(c."donGia") end price,
-                bool_or(c."batBuoc") mandatory
-              from reviewed r join "CHIDINHGOIKHAM" c using ("maGoi")
-              where c."dangApDung" or exists (
-                select 1 from "KETQUACANLAMSANG" l
-                where l."maPhieuKham"=r."maPhieuKham" and l."maChiDinh"=c."maChiDinh")
-              group by 1,2
-            ), raw_evidence as (
-              select r."maPhieuKham",
-                case when l."maChiDinh" is not null and c."maChiDinh" is null
-                  then 'unmatched:' || l."maChiDinh"
-                  else lower(trim(coalesce(c."tenChiDinh",l."tenXetNghiem"))) end name_key,
-                coalesce(c."tenChiDinh",l."tenXetNghiem") name
-              from reviewed r join "KETQUACANLAMSANG" l using ("maPhieuKham")
-              left join "CHIDINHGOIKHAM" c on c."maGoi"=r."maGoi" and c."maChiDinh"=l."maChiDinh"
-              where nullif(trim(l."tenXetNghiem"),'') is not null
-              union all
-              select p."maPhieuKham",p.name_key,p.name
-              from planned p join "SINHHIEU" s using ("maPhieuKham")
-              where (p.name_key='đo sinh hiệu' and s."huyetApTamThu" is not null
-                and s."huyetApTamTruong" is not null and s."nhipTim" is not null and s."nhietDoC" is not null)
-                 or (p.name_key='đo huyết áp' and s."huyetApTamThu" is not null and s."huyetApTamTruong" is not null)
-                 or (p.name_key='đánh giá bmi' and s."bmi" is not null)
-            ), evidence as (
-              select "maPhieuKham",name_key,min(name) name,count(*) "resultCount"
-              from raw_evidence group by 1,2
-            )
-            select coalesce(p."maPhieuKham",e."maPhieuKham") "maPhieuKham",
-              coalesce(p.name,e.name) name,p.price,p.mandatory,
-              p.name_key is not null "inPackage",coalesce(e."resultCount",0) "resultCount"
-            from planned p full join evidence e using ("maPhieuKham",name_key)
-            order by 1,2
+        var planned = db.queryForList("""
+            select p."maPhieuKham",c."tenChiDinh" name,c."donGia" price,c."batBuoc" mandatory
+            from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
+            join "CHIDINHGOIKHAM" c using ("maGoi")
+            where k."maDot"=? and p."maTram"=?
             """,id,station);
-        var byRecord = new HashMap<Object,List<Map<String,Object>>>();
-        for (var item : costs)
-            byRecord.computeIfAbsent(item.get("maPhieuKham"),key -> new ArrayList<>()).add(item);
+        var labs = db.queryForList("""
+            select p."maPhieuKham",l."tenXetNghiem" name,
+              nullif(trim(l."giaTri"),'') is not null "hasValue"
+            from "KETQUAGIAMDINH" k join "PHIEUKHAM" p using ("maPhieuKham")
+            join "KETQUACANLAMSANG" l using ("maPhieuKham")
+            where k."maDot"=? and p."maTram"=?
+            """,id,station);
+        var plansByRecord = new HashMap<Object,List<Map<String,Object>>>();
+        var labsByRecord = new HashMap<Object,List<Map<String,Object>>>();
+        for (var item : planned) plansByRecord.computeIfAbsent(item.get("maPhieuKham"),key -> new ArrayList<>()).add(item);
+        for (var item : labs) labsByRecord.computeIfAbsent(item.get("maPhieuKham"),key -> new ArrayList<>()).add(item);
         for (var row : rows) {
             ReviewNote.describe(row);
-            var items = byRecord.getOrDefault(row.get("maPhieuKham"),List.of());
-            row.put("costItems",items);
-            // Each evidenced service once; multiple result values do not imply multiple charges.
-            var priced = items.stream().filter(i -> ((Number)i.get("resultCount")).longValue()>0
-                    && i.get("price") instanceof Number).toList();
-            row.put("referenceCost",priced.isEmpty()?null:priced.stream()
-                    .map(i -> new BigDecimal(i.get("price").toString())).reduce(BigDecimal.ZERO,BigDecimal::add));
+            var key = row.get("maPhieuKham");
+            ReviewEvidence.describe(row,plansByRecord.getOrDefault(key,List.of()),labsByRecord.getOrDefault(key,List.of()));
         }
         return rows;
     }
