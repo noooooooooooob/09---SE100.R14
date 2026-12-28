@@ -16,6 +16,8 @@ import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.dto.re
 import com.nhom09.backend.modules.citizen.uc08_share_health_record_qr_otp.service.ShareCodeService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.request.CreateAppointmentRequest;
 import com.nhom09.backend.modules.citizen.uc06_cancel_reschedule_appointment.dto.request.RescheduleAppointmentRequest;
+import com.nhom09.backend.modules.citizen.uc06_cancel_reschedule_appointment.dto.response.FollowUpAppointmentResponse;
+import com.nhom09.backend.modules.citizen.uc06_cancel_reschedule_appointment.service.CitizenFollowUpService;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentOptionsResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.dto.response.AppointmentResponse;
 import com.nhom09.backend.modules.citizen.uc05_book_appointment.service.AppointmentService;
@@ -47,6 +49,7 @@ public class CitizenController {
     private final HealthRecordService healthRecordService;
     private final CitizenProfileService profileService;
     private final ShareCodeService shareCodeService;
+    private final CitizenFollowUpService followUpService;
 
     public CitizenController(
             AppointmentService appointmentService,
@@ -54,7 +57,8 @@ public class CitizenController {
             CitizenDashboardService dashboardService,
             HealthRecordService healthRecordService,
             CitizenProfileService profileService,
-            ShareCodeService shareCodeService
+            ShareCodeService shareCodeService,
+            CitizenFollowUpService followUpService
     ) {
         this.appointmentService = appointmentService;
         this.catalogService = catalogService;
@@ -62,11 +66,17 @@ public class CitizenController {
         this.healthRecordService = healthRecordService;
         this.profileService = profileService;
         this.shareCodeService = shareCodeService;
+        this.followUpService = followUpService;
     }
 
     @GetMapping("/appointments")
     public List<AppointmentResponse> getMyAppointments(@AuthenticationPrincipal AccountPrincipal principal) {
         return appointmentService.getMyAppointments(principal.getNguoiDungId());
+    }
+
+    @GetMapping("/follow-ups")
+    public List<FollowUpAppointmentResponse> getMyFollowUps(@AuthenticationPrincipal AccountPrincipal principal) {
+        return followUpService.list(principal.getNguoiDungId());
     }
 
     @GetMapping("/appointments/options")

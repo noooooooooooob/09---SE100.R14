@@ -9,7 +9,14 @@ import type { AppointmentOptions } from "../../uc05_book_appointment/booking/boo
 import QrCodeView, { downloadQrPng } from "../../uc08_share_health_record_qr_otp/share/QrCodeView";
 import "./AppointmentsPage.css";
 
-type TabType = "UPCOMING" | "COMPLETED" | "CANCELLED";
+type TabType = "UPCOMING" | "COMPLETED" | "CANCELLED" | "FOLLOW_UP";
+interface FollowUpAppointment {
+  id: string;
+  examCode: string;
+  date: string;
+  advice: string | null;
+  status: string | null;
+}
 function getMessage(error: unknown) {
   if (!axios.isAxiosError(error) || !error.response?.data || typeof error.response.data !== "object") return "Không thể thực hiện thao tác. Vui lòng thử lại.";
   const body = error.response.data as { message?: unknown; detail?: unknown };
@@ -24,6 +31,7 @@ export default function AppointmentsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [followUps, setFollowUps] = useState<FollowUpAppointment[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>("UPCOMING");
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -44,8 +52,15 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError("");
-    axiosClient.get<Appointment[]>("/api/v1/citizen/appointments", { signal: controller.signal })
-      .then(response => { if (!controller.signal.aborted) { setAppointments(response.data); setSelectedId(current => response.data.some(item => item.id === current) ? current : response.data[0]?.id ?? ""); } })
+    Promise.all([
+      axiosClient.get<Appointment[]>("/api/v1/citizen/appointments", { signal: controller.signal }),
+      axiosClient.get<FollowUpAppointment[]>("/api/v1/citizen/follow-ups", { signal: controller.signal }),
+    ])
+      .then(([appointmentsResponse, followUpsResponse]) => { if (!controller.signal.aborted) {
+        setAppointments(appointmentsResponse.data);
+        setFollowUps(followUpsResponse.data);
+        setSelectedId(current => appointmentsResponse.data.some(item => item.id === current) ? current : appointmentsResponse.data[0]?.id ?? "");
+      } })
       .catch(cause => { if (!controller.signal.aborted) setError(getMessage(cause)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -83,6 +98,8 @@ export default function AppointmentsPage() {
       : activeTab === "COMPLETED" ? item.status === "COMPLETED" : item.status === "CANCELLED"
   ), [appointments, activeTab]);
   const selected = filtered.find(item => item.id === selectedId) ?? filtered[0] ?? null;
+  const [selectedFollowUpId, setSelectedFollowUpId] = useState("");
+  const selectedFollowUp = followUps.find(item => item.id === selectedFollowUpId) ?? followUps[0] ?? null;
   const upcomingCount = appointments.filter(item => item.status === "CONFIRMED" || item.status === "PENDING").length;
   const canModify = Boolean(selected && selected.hoursRemaining >= 24 && selected.status !== "COMPLETED");
   const cancel = async (item: Appointment) => {
@@ -121,15 +138,19 @@ export default function AppointmentsPage() {
       <button type="button" className={"appt-tab " + (activeTab === "UPCOMING" ? "active" : "")} onClick={() => setActiveTab("UPCOMING")}>Sắp tới</button>
       <button type="button" className={"appt-tab " + (activeTab === "COMPLETED" ? "active" : "")} onClick={() => setActiveTab("COMPLETED")}>Đã hoàn thành</button>
       <button type="button" className={"appt-tab " + (activeTab === "CANCELLED" ? "active" : "")} onClick={() => setActiveTab("CANCELLED")}>Đã hủy</button>
+      <button type="button" className={"appt-tab " + (activeTab === "FOLLOW_UP" ? "active" : "")} onClick={() => setActiveTab("FOLLOW_UP")}>Lịch tái khám</button>
     </div>
     <div className="appt-grid">
-      <section className="appt-card"><h2 className="appt-card-title">Danh sách phiếu đăng ký</h2>
-        {filtered.length === 0 ? <div className="appt-empty"><p>Không có lịch hẹn nào trong mục này.</p>{activeTab === "UPCOMING" && <Link to="/citizen/book-appointment"><CalendarPlus size={16}/>Đặt lịch khám</Link>}</div>
+      <section className="appt-card"><h2 className="appt-card-title">{activeTab === "FOLLOW_UP" ? "Danh sách lịch tái khám" : "Danh sách phiếu đăng ký"}</h2>
+        {activeTab === "FOLLOW_UP" ? (!followUps.length ? <div className="appt-empty"><p>Chưa có lịch tái khám nào được bác sĩ đặt.</p></div>
+          : <div className="appt-list">{followUps.map(item => <button type="button" key={item.id} className={"appt-item " + (selectedFollowUp?.id === item.id ? "selected" : "")} onClick={() => setSelectedFollowUpId(item.id)}><span className="appt-badge confirmed">TÁI KHÁM</span><h3>Lịch tái khám</h3><p className="appt-item-meta">Ngày tái khám: {item.date}</p></button>)}</div>)
+          : filtered.length === 0 ? <div className="appt-empty"><p>Không có lịch hẹn nào trong mục này.</p>{activeTab === "UPCOMING" && <Link to="/citizen/book-appointment"><CalendarPlus size={16}/>Đặt lịch khám</Link>}</div>
           : <div className="appt-list">{filtered.map(item => <button type="button" key={item.id} className={"appt-item " + (selected?.id === item.id ? "selected" : "")} onClick={() => setSelectedId(item.id)}>{badge(item.status)}<h3>{item.packageName}</h3><p className="appt-item-meta">{item.code} · {item.date}, {item.startTimeShort}</p></button>)}</div>}
         {selected && activeTab === "UPCOMING" && <div className="appt-list-footer"><p className="appt-selected-code">Lịch được chọn: {selected.code}</p><div className="appt-actions"><button type="button" className="appt-btn-outline" disabled={!canModify || busyCode === selected.code} onClick={() => openReschedule(selected)}><RefreshCw size={15}/>Đổi lịch</button><button type="button" className="appt-btn-outline appt-btn-danger" disabled={!canModify || busyCode === selected.code} onClick={() => cancel(selected)}>{busyCode === selected.code ? "Đang xử lý…" : "Hủy lịch"}</button></div></div>}
       </section>
       <section className="appt-card"><h2 className="appt-card-title">Chi tiết lịch hẹn</h2>
-        {selected ? <><h3 className="appt-detail-name">{selected.packageName}</h3>{badge(selected.status)}<p className="appt-note">{selected.laKhamMienPhi ? "Lịch sử dụng lượt khám sàng lọc miễn phí." : "Lịch không sử dụng lượt khám sàng lọc miễn phí."}</p><div className="appt-detail-info"><div><strong>{selected.date} · {selected.timeSlot}</strong></div><div>{selected.locationName}</div><div>{selected.address || "Chưa có địa chỉ"}</div><div>Mã hẹn: {selected.code}</div></div>
+        {activeTab === "FOLLOW_UP" ? selectedFollowUp ? <><h3 className="appt-detail-name">Lịch tái khám</h3><span className="appt-badge confirmed">ĐÃ ĐẶT</span><div className="appt-detail-info"><div><strong>Ngày tái khám: {selectedFollowUp.date}</strong></div><div>Phiếu khám liên quan: {selectedFollowUp.examCode}</div>{selectedFollowUp.advice && <div><strong>Lời dặn:</strong> {selectedFollowUp.advice}</div>}</div></> : <div className="appt-empty"><p>Chọn lịch tái khám để xem chi tiết.</p></div>
+        : selected ? <><h3 className="appt-detail-name">{selected.packageName}</h3>{badge(selected.status)}<p className="appt-note">{selected.laKhamMienPhi ? "Lịch sử dụng lượt khám sàng lọc miễn phí." : "Lịch không sử dụng lượt khám sàng lọc miễn phí."}</p><div className="appt-detail-info"><div><strong>{selected.date} · {selected.timeSlot}</strong></div><div>{selected.locationName}</div><div>{selected.address || "Chưa có địa chỉ"}</div><div>Mã hẹn: {selected.code}</div></div>
           {selected.status === "CONFIRMED" && /^[\x20-\x7E]{1,17}$/.test(selected.qrCodeValue)
             ? <div className="appt-qr-panel"><QrCodeView value={selected.qrCodeValue} label={`Mã QR tiếp nhận phiếu ${selected.code}`} className="appt-qr"/><div><strong>Mã QR tiếp nhận</strong><span>Xuất trình mã này tại trạm y tế.</span><code>{selected.code}</code><button type="button" className="appt-qr-download" onClick={() => downloadQrPng(selected.qrCodeValue, `qr-hen-kham-${selected.code}.png`)}><Download size={14}/>Tải ảnh QR</button></div></div>
             : <p className="appt-qr-unavailable">{selected.status === "CANCELLED" ? "Mã QR đã bị vô hiệu hóa theo trạng thái phiếu." : selected.status === "COMPLETED" ? "Lịch đã hoàn thành; mã QR tiếp nhận không còn hiển thị." : `Mã QR chưa khả dụng cho phiếu cũ. Mã hẹn: ${selected.code}`}</p>}

@@ -276,14 +276,13 @@ public class DoctorExamService {
             throw new IllegalStateException("Kiểm tra lại lựa chọn chuyển tuyến.");
         }
         if (Boolean.TRUE.equals(input.followUpScheduled())) {
-            if (input.followUpDate() == null || input.followUpTime() == null
-                    || !LocalDateTime.of(input.followUpDate(), input.followUpTime()).isAfter(context.now().toLocalDateTime())) {
-                throw new IllegalArgumentException("Chọn ngày và giờ tái khám trong tương lai.");
+            LocalDate followUpDate = input.followUpDate();
+            if (followUpDate == null || !followUpDate.isAfter(context.today())) {
+                throw new IllegalArgumentException("Chọn ngày tái khám sau hôm nay.");
             }
             LichTaiKham followUp = new LichTaiKham();
             followUp.setMaPhieuKham(code);
-            followUp.setNgayTaiKham(input.followUpDate());
-            followUp.setGioTaiKham(input.followUpTime());
+            followUp.setNgayTaiKham(followUpDate);
             followUp.setLoiDan(input.advice().strip());
             followUp.setTrangThai("DA_LEN_LICH");
             followUps.save(followUp);
@@ -308,7 +307,7 @@ public class DoctorExamService {
                         row.getMucNguyCoGoiY(), row.getNgayTao())).toList();
         var followUpDtos = followUps.findByMaPhieuKhamIn(List.of(code)).stream()
                 .map(row -> new HealthRecordResponse.FollowUp(row.getNgayTaiKham(), row.getLoiDan(),
-                        row.getTrangThai(), row.getGioTaiKham())).toList();
+                        row.getTrangThai())).toList();
         return new ExamDetail(summary(exam), exam.getMucNguyCoDeXuat(), exam.getLyDoDieuChinh(), exam.getKetLuan(),
                 exam.getLoiDanSauKham(), vitalDto, labDtos, alertDtos, prescriptions.findByMaPhieuKham(code).map(this::prescription).orElse(null),
                 referrals.findByMaPhieuKham(code).map(this::referral).orElse(null), followUpDtos);

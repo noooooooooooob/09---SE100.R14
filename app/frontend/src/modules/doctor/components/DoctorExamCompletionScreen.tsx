@@ -73,6 +73,12 @@ function getRecordedVitals(vitals: DoctorVitalsDraft) {
   return { measurements, labs, hasValues };
 }
 
+function tomorrowIsoDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 function ChecklistItem({
   label,
   detail,
@@ -88,26 +94,6 @@ function ChecklistItem({
       <div><strong>{label}</strong><span>{detail}</span></div>
     </div>
   );
-}
-
-function normalizeTime24h(raw: string): string | null {
-  const cleaned = raw.trim();
-  const match = /^(\d{1,2}):(\d{1,2})$/.exec(cleaned) ?? /^(\d{2})(\d{2})$/.exec(cleaned);
-  if (!match) return null;
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
-function formatTimeInput(nextRaw: string, previous: string): string {
-  const cleaned = nextRaw.replace(/[^\d:]/g, "");
-  const parts = cleaned.split(":");
-  const singleColon = parts.length > 1 ? `${parts[0].slice(0, 2)}:${parts.slice(1).join("").slice(0, 2)}` : parts[0].slice(0, 4);
-  if (!singleColon.includes(":") && singleColon.length > 2 && nextRaw.length > previous.length) {
-    return `${singleColon.slice(0, 2)}:${singleColon.slice(2, 4)}`;
-  }
-  return singleColon.slice(0, 5);
 }
 
 export default function DoctorExamCompletionScreen({
@@ -132,9 +118,8 @@ export default function DoctorExamCompletionScreen({
   }, [errors]);
   const { measurements, labs, hasValues } = getRecordedVitals(vitals);
   const hasConclusion = conclusion.riskLevel !== null && Boolean(conclusion.conclusion.trim());
-  const normalizedFollowUpTime = normalizeTime24h(draft.followUpTime);
   const adviceComplete = Boolean(draft.advice.trim())
-    && (!draft.followUpScheduled || Boolean(draft.followUpDate && normalizedFollowUpTime));
+    && (!draft.followUpScheduled || Boolean(draft.followUpDate));
   const prescriptionComplete = prescriptionConfirmed || draft.noPrescription;
   const referralComplete = Boolean(referral) || draft.noReferral;
 
@@ -148,10 +133,8 @@ export default function DoctorExamCompletionScreen({
     if (!hasValues) nextErrors.push("Chưa ghi nhận sinh hiệu hoặc kết quả cận lâm sàng.");
     if (!hasConclusion) nextErrors.push("Cần xác nhận mức nguy cơ và kết luận khám.");
     if (!draft.advice.trim()) nextErrors.push("Nhập nội dung tư vấn trước khi hoàn tất.");
-    if (draft.followUpScheduled && (!draft.followUpDate || !draft.followUpTime.trim())) {
-      nextErrors.push("Chọn ngày và nhập khung giờ tái khám, hoặc bỏ chọn lịch tái khám.");
-    } else if (draft.followUpScheduled && !normalizedFollowUpTime) {
-      nextErrors.push("Khung giờ tái khám phải đúng định dạng 24 giờ (HH:mm, ví dụ 08:30 hoặc 14:30).");
+    if (draft.followUpScheduled && !draft.followUpDate) {
+      nextErrors.push("Chọn ngày tái khám hoặc bỏ chọn đặt lịch tái khám.");
     }
     if (!prescriptionComplete) nextErrors.push("Xác nhận kê đơn hoặc chọn không kê đơn.");
     if (!referralComplete) nextErrors.push("Xác nhận chuyển tuyến hoặc chọn không lập hồ sơ chuyển tuyến.");
@@ -199,24 +182,7 @@ export default function DoctorExamCompletionScreen({
             <label className="doctor-completion-toggle"><input type="checkbox" checked={draft.followUpScheduled} onChange={(event) => updateDraft({ followUpScheduled: event.target.checked })} /><span>Đặt lịch tái khám</span></label>
             {draft.followUpScheduled ? (
               <div className="doctor-completion-followup-fields">
-                <label><span>Ngày tái khám</span><input type="date" value={draft.followUpDate} onChange={(event) => updateDraft({ followUpDate: event.target.value })} /></label>
-                <label>
-                  <span>Khung giờ (24 giờ)</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={5}
-                    placeholder="VD: 08:30 hoặc 14:30"
-                    value={draft.followUpTime}
-                    onChange={(event) => updateDraft({ followUpTime: formatTimeInput(event.target.value, draft.followUpTime) })}
-                    onBlur={() => {
-                      const normalized = normalizeTime24h(draft.followUpTime);
-                      if (normalized && normalized !== draft.followUpTime) {
-                        updateDraft({ followUpTime: normalized });
-                      }
-                    }}
-                  />
-                </label>
+                <label><span>Ngày tái khám</span><input type="date" min={tomorrowIsoDate()} value={draft.followUpDate} onChange={(event) => updateDraft({ followUpDate: event.target.value })} /></label>
               </div>
             ) : <p className="doctor-completion-followup-note">Không đặt lịch tái khám cho lần này.</p>}
           </section>
@@ -250,7 +216,7 @@ export default function DoctorExamCompletionScreen({
           <div className="doctor-completion-checklist-items">
             <ChecklistItem label="Sinh hiệu và cận lâm sàng" detail={hasValues ? "Đã ghi nhận" : "Chưa ghi nhận"} complete={hasValues} />
             <ChecklistItem label="Mức nguy cơ và kết luận" detail={hasConclusion ? "Đã xác nhận" : "Chưa hoàn tất"} complete={hasConclusion} />
-            <ChecklistItem label="Tư vấn và tái khám" detail={adviceComplete ? (draft.followUpScheduled ? "Đã có tư vấn và lịch hẹn" : "Đã ghi tư vấn") : "Cần bổ sung"} complete={adviceComplete} />
+            <ChecklistItem label="Tư vấn và tái khám" detail={adviceComplete ? (draft.followUpScheduled ? `Đã chọn ngày tái khám ${draft.followUpDate}` : "Đã ghi tư vấn") : "Cần ghi tư vấn và chọn ngày tái khám"} complete={adviceComplete} />
             <ChecklistItem label="Đơn thuốc" detail={prescriptionConfirmed ? "Đã lập đơn" : draft.noPrescription ? "Không kê đơn" : "Cần xác nhận"} complete={prescriptionComplete} />
             <ChecklistItem label="Chuyển tuyến" detail={referral ? "Đã lập hồ sơ" : draft.noReferral ? "Không chuyển tuyến" : "Cần xác nhận"} complete={referralComplete} />
           </div>

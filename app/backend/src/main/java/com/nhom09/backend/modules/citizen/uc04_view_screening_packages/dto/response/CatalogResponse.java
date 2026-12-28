@@ -9,7 +9,7 @@ public record CatalogResponse(Profile profile, List<Summary> packages) {
     public record Summary(String code, String name, String ageRange, String gender,
                           List<String> targetGroups, Integer cycleMonths, BigDecimal coverageLimit,
                           int serviceCount, List<String> servicePreview,
-                          boolean cycleAvailable, LocalDate nextAvailableDate,
+                          boolean cycleAvailable, boolean bookingPending, LocalDate nextAvailableDate,
                           int monthsRemaining, int daysRemaining) {}
     public record ServiceItem(String code, String name, BigDecimal price, Boolean mandatory) {}
     public record Detail(Summary packageInfo, Profile profile, List<ServiceItem> services) {}

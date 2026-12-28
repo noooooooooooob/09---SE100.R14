@@ -86,7 +86,6 @@ export interface DoctorExamCompletionDraft {
   advice: string;
   followUpScheduled: boolean;
   followUpDate: string;
-  followUpTime: string;
   noPrescription: boolean;
   noReferral: boolean;
   confirmed: boolean;

@@ -338,6 +338,11 @@
   background: #fffdf7;
 }
 
+.doctor-vitals-alert-panel.is-complete {
+  border-color: #cbe7dc;
+  background: #f0faf5;
+}
+
 .doctor-vitals-alert-heading {
   display: flex;
   align-items: center;
@@ -352,6 +357,16 @@
   border-radius: 10px;
   color: #a06d18;
   background: #fff3d9;
+}
+
+.doctor-vitals-alert-panel.is-complete .doctor-vitals-alert-heading > span {
+  color: #197258;
+  background: #dff4e9;
+}
+
+.doctor-vitals-alert-panel.is-complete .doctor-vitals-alert-heading strong,
+.doctor-vitals-alert-panel.is-complete .doctor-vitals-alert-heading small {
+  color: #197258;
 }
 
 .doctor-vitals-alert-heading > div {
@@ -387,6 +402,14 @@
 
 .doctor-vitals-alert-row.is-muted svg {
   color: var(--doctor-muted);
+}
+
+.doctor-vitals-alert-row.is-complete {
+  color: #197258;
+}
+
+.doctor-vitals-alert-row.is-complete svg {
+  color: #197258;
 }
 
 .doctor-vitals-save-message {

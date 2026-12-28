@@ -45,6 +45,12 @@ const DoctorExamCompletionScreen = lazy(() => import("./DoctorExamCompletionScre
 type RecordTab = "chronic" | "allergies" | "vaccinations" | "history";
 type RecordView = "profile" | "health-record" | "visit-detail" | "vitals" | "conclusion" | "prescription" | "prescription-result" | "referral" | "referral-result" | "completion";
 
+function defaultFollowUpDate() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 const RECORD_TABS: Array<{ id: RecordTab; label: string }> = [
   { id: "chronic", label: "Bệnh mạn tính" },
   { id: "allergies", label: "Dị ứng" },
@@ -398,8 +404,7 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
   const [completionDraft, setCompletionDraft] = useState<DoctorExamCompletionDraft>({
     advice: "",
     followUpScheduled: false,
-    followUpDate: "",
-    followUpTime: "",
+    followUpDate: defaultFollowUpDate(),
     noPrescription: false,
     noReferral: false,
     confirmed: false,
@@ -506,6 +511,8 @@ function DoctorEncounter({ appointment, onBack, onCompleteExam, code, initial }:
       <DoctorVitalsScreen
         appointment={appointment}
         draft={vitalsDraft}
+        hasSavedMeasurements={measurementsSaved}
+        suggestedRiskLevel={suggestedRisk}
         completedThrough={completedThrough}
         maxAccessibleStep={maxAccessibleStep}
         onStepSelect={navigateToStep}

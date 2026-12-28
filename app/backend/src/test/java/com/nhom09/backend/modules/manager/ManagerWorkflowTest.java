@@ -356,8 +356,8 @@ class ManagerWorkflowTest {
            ('Mẫu','UTPK1',now()),('Mẫu','UTPK1',now()),('Điện tim (ECG)','UTPK1',now());
           insert into "HOSOCHUYENTUYEN" ("maChuyenTuyen","maPhieuKham","lyDo","ngayLap","trangThaiGui","noiTiepNhan")
            values ('CT_TEST','UTPK1','Kiểm tra mẫu','2026-12-01','CHO_GUI','Bệnh viện thử');
-          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","gioTaiKham","trangThai","loiDan")
-           values ('UTPK1','2027-01-02','09:15','DA_LEN_LICH','Lời dặn thử');
+          insert into "LICHTAIKHAM" ("maPhieuKham","ngayTaiKham","trangThai","loiDan")
+           values ('UTPK1','2027-01-02','DA_LEN_LICH','Lời dặn thử');
           insert into "DONTHUOC" ("maDonThuoc","maPhieuKham","ngayKe","trangThai")
            values ('DT_TEST','UTPK1','2026-12-01','DA_KE');
           update "PHIEUKHAM" set "trangThai"='DANG_KHAM',"mucNguyCoXacNhan"=1,"maSo"='UTSO1'
@@ -367,7 +367,7 @@ class ManagerWorkflowTest {
         assertEquals(1,list.size());
         var patient=list.get(0);
         assertEquals("Bệnh viện thử",patient.get("noiTiepNhan").asString());
-        assertEquals("09:15",patient.get("gioTaiKham").asString());
+        assertEquals("2027-01-02",patient.get("ngayTaiKham").asString());
         assertEquals("DA_KE",patient.get("trangThaiDonThuoc").asString());
         assertFalse(patient.has("diaChiThuongTru"));
         assertTrue(call(get(ROOT+"risks").param("locality","Thôn khác"),200).isEmpty());

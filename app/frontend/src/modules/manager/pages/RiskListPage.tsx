@@ -60,7 +60,6 @@ export default function RiskListPage() {
         r.ketLuan,
         r.bacSi,
         fmt(r.ngayTaiKham),
-        r.gioTaiKham,
         label(r.trangThaiTaiKham),
         label(r.trangThaiDonThuoc),
         fmt(r.ngayKe),
@@ -237,7 +236,7 @@ export default function RiskListPage() {
               <section>
                 <h3>Tái khám</h3>
                 <p>
-                  {fmt(detail.ngayTaiKham)} {detail.gioTaiKham} ·{" "}
+                  {fmt(detail.ngayTaiKham)} ·{" "}
                   {label(detail.trangThaiTaiKham)}
                 </p>
                 <p>Lời dặn: {detail.loiDanTaiKham || "Chưa ghi"}</p>
@@ -298,7 +297,7 @@ export default function RiskListPage() {
                         <RiskBadge level={r.mucNguyCo} />
                       </td>
                       <td>
-                        {fmt(r.ngayTaiKham)} {r.gioTaiKham}
+                        {fmt(r.ngayTaiKham)}
                       </td>
                       <td>{label(r.trangThaiDonThuoc)}</td>
                       <td>

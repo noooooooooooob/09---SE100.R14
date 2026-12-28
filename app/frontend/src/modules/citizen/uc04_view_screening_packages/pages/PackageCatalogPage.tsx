@@ -56,8 +56,8 @@ export default function PackageCatalogPage() {
         <p>{data.packages.length === 0 ? "Danh mục hiện chưa có gói đang áp dụng phù hợp với hồ sơ của bạn. Vui lòng xem lại sau hoặc liên hệ trạm y tế." : "Thử thay đổi từ khóa hoặc xóa bộ lọc để xem lại các gói phù hợp."}</p>
         {filters.size > 0 && <button className="catalog-button" onClick={() => setFilters({})}>Xóa bộ lọc</button>}
       </CatalogFeedback> : <div className="catalog-list">{items.map(item => <article key={item.code} className="catalog-card">
-        <div className="catalog-card-heading"><div><h2>{item.name || item.code}</h2><p>{item.serviceCount} dịch vụ</p></div><span className={`catalog-status${item.cycleAvailable ? "" : " is-cycle-wait"}`}>{item.cycleAvailable ? "ĐỦ ĐIỀU KIỆN" : "CHƯA ĐẾN CHU KỲ"}</span></div>
-        {!item.cycleAvailable && <p className="catalog-notice">{cycleWaitLabel(item)}</p>}
+        <div className="catalog-card-heading"><div><h2>{item.name || item.code}</h2><p>{item.serviceCount} dịch vụ</p></div><span className={`catalog-status${item.cycleAvailable && !item.bookingPending ? "" : " is-cycle-wait"}`}>{item.bookingPending ? "ĐANG CÓ LỊCH" : item.cycleAvailable ? "ĐỦ ĐIỀU KIỆN" : "CHƯA ĐẾN CHU KỲ"}</span></div>
+        {item.bookingPending ? <p className="catalog-notice">Bạn đã có phiếu đặt gói này đang chờ khám. Hãy hoàn tất hoặc hủy lịch trước khi đặt lại.</p> : !item.cycleAvailable && <p className="catalog-notice">{cycleWaitLabel(item)}</p>}
         <p className="catalog-service-preview">{item.servicePreview.length ? item.servicePreview.join(" · ") : "Danh mục dịch vụ đang được cập nhật"}</p>
         <dl className="catalog-eligibility">
           <div><dt>Độ tuổi</dt><dd>{ageLabel(item.ageRange)}</dd></div>

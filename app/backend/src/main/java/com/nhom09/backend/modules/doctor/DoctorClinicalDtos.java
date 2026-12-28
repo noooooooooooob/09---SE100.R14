@@ -13,7 +13,6 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +55,7 @@ public final class DoctorClinicalDtos {
 
     public record Completion(
             @NotBlank @Size(max = 8000) String advice,
-            Boolean followUpScheduled, LocalDate followUpDate, LocalTime followUpTime,
+            Boolean followUpScheduled, LocalDate followUpDate,
             Boolean noPrescription, Boolean noReferral, @NotNull Boolean confirmed) {}
 
     public record Medicine(String code, String name, String unit) {}

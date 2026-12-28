@@ -9,6 +9,16 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public interface CatalogRepository extends JpaRepository<GoiKham, String> {
+    @Query("""
+            select count(p) from PhieuDangKy p
+            where p.idNguoiDan = :citizenId and p.maGoi = :packageCode
+              and p.trangThai in ('DA_DAT', 'DA_TIEP_NHAN')
+              and (:excludeBookingCode is null or p.maPhieuDK <> :excludeBookingCode)
+            """)
+    long countActiveBookings(@Param("citizenId") UUID citizenId,
+                             @Param("packageCode") String packageCode,
+                             @Param("excludeBookingCode") String excludeBookingCode);
+
     @Query(value = """
             select max((p."ngayKham" at time zone 'Asia/Ho_Chi_Minh')::date)
             from "PHIEUKHAM" p

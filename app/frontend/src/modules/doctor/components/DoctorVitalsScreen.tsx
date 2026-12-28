@@ -14,7 +14,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { DOCTOR_VITALS_LAB_ITEMS } from "../data/doctorVitalsConfig";
 import { doctorApi } from "../services/doctorApi";
-import type { DoctorAppointment, DoctorVitalsDraft } from "../types/doctor";
+import type { DoctorAppointment, DoctorRiskLevel, DoctorVitalsDraft } from "../types/doctor";
 import { scrollToFirstError } from "../utils/scrollToError";
 import { calculateBmi } from "../utils/doctorVitals";
 import DoctorExamPatientBar from "./DoctorExamPatientBar";
@@ -24,6 +24,8 @@ import "./DoctorVitalsScreen.css";
 interface DoctorVitalsScreenProps {
   appointment: DoctorAppointment;
   draft: DoctorVitalsDraft;
+  hasSavedMeasurements: boolean;
+  suggestedRiskLevel: DoctorRiskLevel | null;
   completedThrough?: number;
   maxAccessibleStep?: number;
   onStepSelect?: (step: number) => void;
@@ -70,6 +72,8 @@ function labAssessment(itemId: string, value: string, metrics: string[] | null, 
 export default function DoctorVitalsScreen({
   appointment,
   draft,
+  hasSavedMeasurements,
+  suggestedRiskLevel,
   completedThrough = 1,
   maxAccessibleStep,
   onStepSelect,
@@ -85,6 +89,9 @@ export default function DoctorVitalsScreen({
   const [focusRequest, setFocusRequest] = useState(0);
   const [configuredMetrics, setConfiguredMetrics] = useState<string[] | null>(null);
   const [ruleStatusFailed, setRuleStatusFailed] = useState(false);
+  const [reviewState, setReviewState] = useState<"needs-save" | "reviewed">(
+    hasSavedMeasurements ? "reviewed" : "needs-save",
+  );
   const bmi = calculateBmi(draft);
 
   useEffect(() => {
@@ -103,6 +110,24 @@ export default function DoctorVitalsScreen({
   }, []);
 
   const configuredMetricLabels = configuredMetrics?.map((metric) => RISK_METRIC_LABELS[metric] ?? metric) ?? [];
+  const missingConfiguredInputs = configuredMetrics ? [
+    ...(configuredMetrics.includes("BMI") && (!draft.heightCm.trim() || !draft.weightKg.trim())
+      ? ["chiều cao và cân nặng để tính BMI"] : []),
+    ...(configuredMetrics.some((metric) => metric === "SYSTOLIC" || metric === "DIASTOLIC")
+      && (!draft.systolic.trim() || !draft.diastolic.trim())
+      ? ["huyết áp tâm thu và tâm trương"] : []),
+    ...(configuredMetrics.includes("WAIST_CM") && !draft.waistCm.trim() ? ["vòng bụng"] : []),
+    ...(configuredMetrics.includes("FASTING_GLUCOSE") && !draft.labResults["fasting-glucose"]?.trim()
+      ? ["đường huyết lúc đói"] : []),
+  ] : [];
+  const missingInputsMessage = missingConfiguredInputs.length
+    ? ` Còn thiếu: ${missingConfiguredInputs.join(", ")}.`
+    : "";
+  const reviewComplete = reviewState === "reviewed"
+    && configuredMetrics !== null
+    && configuredMetrics.length > 0
+    && missingConfiguredInputs.length === 0
+    && !ruleStatusFailed;
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -115,6 +140,7 @@ export default function DoctorVitalsScreen({
       ? { ...current, systolic: "", diastolic: "" } : { ...current, [key]: "" }));
     setSaveMessage("");
     setFormProblem("");
+    setReviewState("needs-save");
   };
 
   const setLabResult = (id: string, value: string) => {
@@ -122,6 +148,7 @@ export default function DoctorVitalsScreen({
     setErrors((current) => ({ ...current, [`lab-${id}`]: "" }));
     setSaveMessage("");
     setFormProblem("");
+    setReviewState("needs-save");
   };
 
   const validate = () => {
@@ -163,7 +190,10 @@ export default function DoctorVitalsScreen({
 
   const saveDraft = async () => {
     if (!validate()) return;
-    if (await onSave()) setSaveMessage("Đã lưu sinh hiệu vào phiếu khám.");
+    if (await onSave()) {
+      setReviewState("reviewed");
+      setSaveMessage("Đã lưu sinh hiệu vào phiếu khám.");
+    }
   };
 
   const saveVitals = async (event: FormEvent<HTMLFormElement>) => {
@@ -183,7 +213,10 @@ export default function DoctorVitalsScreen({
       setFormProblem("Chưa thể lưu: hãy nhập ít nhất một chỉ số sinh hiệu hoặc kết quả cận lâm sàng.");
       return;
     }
-    if (await onSave()) onContinue();
+    if (await onSave()) {
+      setReviewState("reviewed");
+      onContinue();
+    }
   };
 
   return (
@@ -285,13 +318,17 @@ export default function DoctorVitalsScreen({
                 : "Chưa bật ngưỡng UC27 cho các kết quả cận lâm sàng. Bác sĩ cần tự đánh giá; cholesterol và ECG chưa được hệ thống đối chiếu."}</span></div>
         </section>
 
-        <section className="doctor-vitals-alert-panel" aria-live="polite">
-          <div className="doctor-vitals-alert-heading"><span><AlertTriangle size={19} /></span><div><strong>Rà soát dữ liệu</strong><small>{ruleStatusFailed
+        <section className={`doctor-vitals-alert-panel${reviewComplete ? " is-complete" : ""}`} aria-live="polite">
+          <div className="doctor-vitals-alert-heading"><span>{reviewComplete ? <CheckCircle2 size={19} /> : <AlertTriangle size={19} />}</span><div><strong>{reviewComplete ? "Đã rà soát dữ liệu" : "Rà soát dữ liệu"}</strong><small>{ruleStatusFailed
             ? "Không tải được cấu hình UC27; kết quả rà soát tự động đang tạm thời không khả dụng."
             : configuredMetrics === null
               ? "Đang kiểm tra bộ ngưỡng đang bật trong THAMSO."
-              : configuredMetrics.length
-                ? `Đang bật ngưỡng cho: ${configuredMetricLabels.join(", ")}. Hệ thống rà soát lại khi lưu sinh hiệu.`
+              : reviewComplete
+                ? "Đã lưu và rà soát đủ các chỉ số có ngưỡng."
+                : reviewState === "reviewed" && missingConfiguredInputs.length
+                  ? `Đã rà soát số đã nhập.${missingInputsMessage}`
+                  : configuredMetrics.length
+                    ? `Có thay đổi chưa lưu. Hệ thống rà soát: ${configuredMetricLabels.join(", ")} khi lưu sinh hiệu.`
                 : "Chưa có bộ ngưỡng UC27 đang bật trong THAMSO."}</small></div></div>
           {bmi ? (
             <div className="doctor-vitals-alert-row"><CheckCircle2 size={17} /><span>{configuredMetrics === null
@@ -302,12 +339,17 @@ export default function DoctorVitalsScreen({
           ) : (
             <div className="doctor-vitals-alert-row is-muted"><Activity size={17} /><span>Nhập chiều cao và cân nặng để hệ thống tính BMI.</span></div>
           )}
-          <div className="doctor-vitals-alert-row is-muted"><ShieldCheck size={17} /><span>{ruleStatusFailed
+          <div className={`doctor-vitals-alert-row${reviewComplete ? " is-complete" : " is-muted"}`}>
+            {reviewComplete ? <CheckCircle2 size={17} /> : <ShieldCheck size={17} />}<span>{ruleStatusFailed
             ? "Không thể kiểm tra ngưỡng đang bật. Bác sĩ cần tự đánh giá các chỉ số."
             : configuredMetrics === null
               ? "Đang tải trạng thái đối chiếu các chỉ số."
+              : reviewState === "reviewed" && suggestedRiskLevel !== null
+                ? `Đã rà soát: hệ thống gợi ý mức ${suggestedRiskLevel}.${missingInputsMessage} Bác sĩ xác nhận mức cuối cùng.`
+                : reviewState === "reviewed"
+                  ? `Đã rà soát: chưa có mức nguy cơ gợi ý từ các chỉ số đã nhập.${missingInputsMessage} Bác sĩ xác nhận mức cuối cùng.`
               : configuredMetrics.length
-                ? `Các chỉ số có ngưỡng: ${configuredMetricLabels.join(", ")}. Ngưỡng khác chưa được bật sẽ cần bác sĩ tự đánh giá.`
+                ? `Chưa rà soát số đo hiện tại. Lưu để hệ thống đánh giá: ${configuredMetricLabels.join(", ")}.${missingInputsMessage}`
                 : "Chưa có ngưỡng đối chiếu nào được bật; bác sĩ cần tự đánh giá các chỉ số."}</span></div>
         </section>
 
